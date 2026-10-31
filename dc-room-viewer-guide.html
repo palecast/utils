@@ -216,6 +216,7 @@
             Place racks, PDUs, cooling units, sensors and cameras from a component library
             onto a raised-floor tile grid, draw walls, doors, cages and containment, colour
             equipment by any metadata field, watch live capacity totals in the Summary panel,
+            stand the whole hall up in a read-only 3D view,
             and export the drawing as PNG, PDF or an editable Visio (.vsdx) file. Everything is stored in plain JSON files
             on your machine — nothing leaves your browser.
         </p>
@@ -232,6 +233,7 @@
                 <li><a href="#groups">Groups and cages</a></li>
                 <li><a href="#overlay">Status overlays and the key</a></li>
                 <li><a href="#summary">The Summary panel</a></li>
+                <li><a href="#view3d">The 3D view</a></li>
                 <li><a href="#files">Saving, autosave and files</a></li>
                 <li><a href="#export">Exporting PNG, PDF and Visio</a></li>
                 <li><a href="#shortcuts">Keyboard shortcuts</a></li>
@@ -328,6 +330,10 @@
                     <em>Monitoring &amp; safety</em>, the round-marker look), footprint in mm,
                     whether instances are resizable, base fill/outline colours, the short code
                     shown on the body, and which edge carries the white front tick.</li>
+                <li><strong>Height</strong> and <strong>Mounted</strong> — used only by the
+                    <a href="#view3d">3D view</a>; the plan is unaffected. Height is the
+                    component's own height in mm, and Mounted places it on the floor, at the
+                    ceiling, or with its underside at a set height. Both are optional.</li>
                 <li><strong>Appearance</strong> — build the component's face from
                     <strong>rectangles, ellipses and lines</strong> on a mini canvas with a
                     configurable snap grid (10–100&nbsp;mm). Drag to move, handles resize, line
@@ -486,8 +492,79 @@
             </p>
         </section>
 
+        <section id="view3d">
+            <h2>10. The 3D view</h2>
+            <p class="h2-sub">The same room, stood up — to look at, not to edit.</p>
+            <p>
+                The tabs above the drawing switch between the <strong>2D plan</strong> and the
+                <strong>3D view</strong>. The plan is the only place anything is edited; 3D is a
+                live render of exactly the same data, so every change you make on the plan shows
+                up the moment you switch back (or straight away, if you change a layer or the
+                ceiling height while 3D is open).
+            </p>
+            <p>
+                The 3D engine (three.js) is fetched from a CDN the first time you open the tab, so
+                that first switch needs a working connection — after that it is cached. Nothing
+                about your room is sent anywhere.
+            </p>
+            <h3>Getting around</h3>
+            <table>
+                <tr><th>Action</th><th>How</th></tr>
+                <tr><td>Orbit</td><td>Drag</td></tr>
+                <tr><td>Pan</td><td><kbd>Shift</kbd>+drag, or right-drag</td></tr>
+                <tr><td>Zoom</td><td>Scroll, or pinch on a touch screen</td></tr>
+                <tr><td>Inspect an object</td><td>Hover for a tooltip; click to select it and fill the Inspector</td></tr>
+                <tr><td>Preset views</td><td>Iso, Top, and the four elevations, in the 3D view panel</td></tr>
+            </table>
+            <p>
+                The elevation buttons follow the drawing-office convention: <strong>North</strong>
+                puts you to the north of the hall looking south, so you are looking at its north
+                face. The compass in the corner always points to hall north.
+            </p>
+            <h3>Where the heights come from</h3>
+            <p>
+                A plan carries no height, so 3D reads three optional fields that the 2D drawing
+                ignores entirely:
+            </p>
+            <ul>
+                <li><strong>Height (mm)</strong> on each component, in the component editor.</li>
+                <li><strong>Mounted</strong> on each component — on the floor, at the ceiling
+                    (overhead busway, dome cameras, smoke detectors) or at a set height above the
+                    floor (a temperature sensor at 1 800 mm, an access reader at 1 200 mm).</li>
+                <li><strong>Ceiling (mm)</strong> in Room properties, which sets the height of the
+                    walls and columns and anchors anything mounted at the ceiling.</li>
+            </ul>
+            <p>
+                Every one of them is optional. A room saved before heights existed still stands up
+                correctly: components with no height fall back to a sensible default for their
+                category (2 000 mm for a rack, PDU or cooling unit, and so on), and a room with no
+                ceiling height gets 3 000 mm.
+            </p>
+            <h3>What you see, and what you don't</h3>
+            <ul>
+                <li>Perimeter walls between you and the room are hidden automatically, so the hall
+                    is never trapped inside its own box. Doors are cut out of the walls, with a
+                    lintel left above them, and their leaves swing as drawn.</li>
+                <li>Cages appear as translucent enclosures and aisle zones as translucent volumes;
+                    both can be switched off, along with walls and the floor grid. The ceiling is
+                    off by default.</li>
+                <li><strong>Use status overlay colours</strong> colours equipment by the same field
+                    and palette as the plan's status overlay, so 3D matches the key.</li>
+                <li>Labels, dimensions and a component's custom plan artwork stay in the 2D
+                    drawing: in 3D a component is its footprint, extruded. Aisle zones and cages
+                    are not clickable, so a translucent volume can never swallow a click meant for
+                    the rack behind it.</li>
+            </ul>
+            <h3>Snapshots</h3>
+            <p>
+                <strong>Save PNG snapshot</strong> writes the current camera view to a PNG at twice
+                screen resolution, named after the room with a <code>-3d</code> suffix. The
+                Export menu is unchanged and still produces the 2D drawing.
+            </p>
+        </section>
+
         <section id="files">
-            <h2>10. Saving, autosave and files</h2>
+            <h2>11. Saving, autosave and files</h2>
             <ul>
                 <li>In Chrome/Edge, <strong>Open</strong> and <strong>Save As…</strong> use real file handles — <strong>Save</strong> then overwrites the file in place. In other browsers, Save downloads the file instead.</li>
                 <li>Unsaved work is snapshotted to the browser's local storage every second while you edit. After a crash or accidental tab close, reopening the tool offers to <strong>restore</strong> the snapshot.</li>
@@ -497,7 +574,7 @@
         </section>
 
         <section id="export">
-            <h2>11. Exporting PNG, PDF and Visio</h2>
+            <h2>12. Exporting PNG, PDF and Visio</h2>
             <p>
                 <em>Export ▾ → PNG image</em> renders the room at print quality with a title block —
                 room name, site, dimensions, floor area, contracted power, grid pitch, export date,
@@ -526,10 +603,11 @@
         </section>
 
         <section id="shortcuts">
-            <h2>12. Keyboard shortcuts</h2>
+            <h2>13. Keyboard shortcuts</h2>
             <table>
                 <tr><th>Keys</th><th>Action</th></tr>
-                <tr><td><kbd>V</kbd> / <kbd>W</kbd> / <kbd>D</kbd> / <kbd>C</kbd> / <kbd>M</kbd> / <kbd>T</kbd></td><td>Select / Wall / Door / Cage / Dimension / Label tool</td></tr>
+                <tr><td><kbd>2</kbd> / <kbd>3</kbd></td><td>Switch to the 2D plan / the 3D view</td></tr>
+                <tr><td><kbd>V</kbd> / <kbd>W</kbd> / <kbd>D</kbd> / <kbd>C</kbd> / <kbd>M</kbd> / <kbd>T</kbd></td><td>Select / Wall / Door / Cage / Dimension / Label tool (2D only)</td></tr>
                 <tr><td>Double-click</td><td>Open an object's properties dialog</td></tr>
                 <tr><td><kbd>Enter</kbd></td><td>Open properties for the selected object</td></tr>
                 <tr><td><kbd>Alt</kbd>+double-click</td><td>Insert a vertex on the selected wall</td></tr>
@@ -547,11 +625,12 @@
                 <tr><td><kbd>Space</kbd>+drag, middle-drag</td><td>Pan</td></tr>
                 <tr><td><kbd>Alt</kbd> while dragging</td><td>Bypass grid and edge snapping</td></tr>
                 <tr><td><kbd>Enter</kbd> / double-click</td><td>Finish wall, polygon or outline drawing</td></tr>
+                <tr><td><kbd>F</kbd> / <kbd>I</kbd> / <kbd>T</kbd></td><td>In the 3D view: fit room / isometric / top</td></tr>
             </table>
         </section>
 
         <section id="json">
-            <h2>13. JSON file reference</h2>
+            <h2>14. JSON file reference</h2>
             <p class="h2-sub">Both formats are versioned; unknown fields survive a load/save round-trip.</p>
             <h3>Component library (<code>dc-room-library</code>)</h3>
             <pre><code>{
@@ -563,9 +642,11 @@
       "id": "rack-600x1200",
       "name": "Rack 600×1200",
       "category": "rack",   // rack | pdu | cooling | structural | monitoring | other
-      "footprint": { "w": 600, "d": 1200 },   // mm
+      "footprint": { "w": 600, "d": 1200, "h": 2000 },   // mm; "h" is optional, 3D only
       "visual": { "fill": "#5B7A9D", "stroke": "#3A4A5D",
                   "shortCode": "R", "front": "south",
+                  "mount": "ceiling",      // optional, 3D only: hangs the top at the ceiling
+                  "mountHeight": 1800,     // optional, 3D only: underside above the floor
                   "shapes": [    // optional custom artwork, footprint mm, drawn in order
                     { "kind": "rect",    "x": 200, "y": 200, "w": 200, "h": 200,
                       "fill": "#FFFFFF", "stroke": "#6B5F54", "strokeWidth": 20 },
@@ -592,7 +673,10 @@
             <div class="callout">
                 <code>category: "monitoring"</code> components render as round point markers on the
                 Monitoring layer; schema fields with <code>"type": "select"</code> render as a
-                dropdown of their <code>options</code>.
+                dropdown of their <code>options</code>. <code>footprint.h</code>,
+                <code>visual.mount</code> and <code>visual.mountHeight</code> are read only by the
+                3D view and are all optional — leave them out and it falls back to a default for
+                the component's category.
             </div>
             <h3>Room (<code>dc-room</code>)</h3>
             <pre><code>{
@@ -610,7 +694,8 @@
               "labels": { "show": true, "skip": "IU" } },  // hall coordinates
     "outline": [[0,0],[24000,0],[24000,12000],
                 [15000,12000],[15000,18000],[0,18000]],    // optional L-shape
-    "wallThickness": 200
+    "wallThickness": 200,
+    "ceilingHeight": 3000                    // optional, 3D only; defaults to 3000
   },
   "defs": { "rack-600x1200": { …component copied from library… } },
   "objects": [
@@ -677,7 +762,7 @@
         </section>
 
         <section id="privacy">
-            <h2>14. Privacy</h2>
+            <h2>15. Privacy</h2>
             <p>
                 All data handling happens locally in your browser. Room and library files live on
                 your machine; the crash-recovery snapshot lives in your browser's local storage.

@@ -32,6 +32,33 @@ npx serve .
 - `dc-room-viewer-guide.html` — Static how-to guide for the DC Room Viewer tool, linked from its header Help button
 - `dc-inventory.html` — **Obsolete**: unmaintained, deliberately absent from `index.html` (role-gated in `staticwebapp.config.json`); do not extend
 
+### DC Room Viewer: 2D plan vs 3D view
+
+`dc-room-viewer.html` has two tabs over the drawing area. The **2D plan** (Konva) is the only
+authoritative editor — it owns `doc` and every mutation. The **3D view** (three.js) is a pure
+render of the same `doc`: it never writes to it, and `markDirty()` marks the 3D scene stale so it
+rebuilds on the next tab switch (or immediately, if 3D is already showing). Keep it that way — put
+new editing affordances in the 2D path only.
+
+Because a plan has no Z, three **optional** keys carry height, read only by the 3D view and
+ignored by the plan and all 2D exports:
+
+| Key | Where | Meaning |
+|-----|-------|---------|
+| `footprint.h` | component def | Component height in mm |
+| `visual.mount` | component def | `'ceiling'` hangs the top at the ceiling (default: floor) |
+| `visual.mountHeight` | component def | Underside height above the floor in mm; wins over `mount` |
+| `room.ceilingHeight` | room | Wall/column height, and the anchor for ceiling mounts (default 3000) |
+
+All are optional and absence is normal: `objectHeight()` / `objectBaseZ()` fall back to
+`CATEGORY_HEIGHTS`, so rooms saved before heights existed still render correctly. `ensureDocDefaults`
+backfills `room.ceilingHeight` the same way it backfills `wallThickness`. Equipment is drawn as its
+extruded footprint — custom `visual.shapes` artwork, labels and dimensions stay in the 2D drawing.
+
+Equipment is rendered with `InstancedMesh` (one unit box scaled per instance, plus one for
+monitoring markers and one for front faces), which keeps a 2,000-rack hall at ~6 draw calls while
+still giving per-object picking via `instanceId` → `userData.instanceIds`.
+
 ### Visual Design Conventions
 
 See [DESIGN.md](DESIGN.md) for the full style guide (colors, typography, components, motion, responsive rules). Quick summary:
@@ -55,6 +82,7 @@ When adding or modifying a tool, follow DESIGN.md rather than copying styles fro
 - **SheetJS (xlsx)** (`cdn.jsdelivr.net/npm/xlsx@0.18.5`, SRI-pinned; the npm package is frozen at 0.18.5) — used by `org-chart.html` for Excel import/export
 - **pdf-lib** (`cdn.jsdelivr.net/npm/pdf-lib@1.17.1`, SRI-pinned) — used by `pdf-toolbox.html` for PDF assembly (merge/split/rotate/extract, embedding redacted pages as images) and by `dc-room-viewer.html` for PDF export (embeds the rendered PNG on an A3 page)
 - **Konva** (`cdn.jsdelivr.net/npm/konva@10.3.0`, SRI-pinned) — used by `dc-room-viewer.html` as its canvas engine (stage, layers, selection/transform, export raster). Its Visio (.vsdx) export needs no dependency: the OPC/XML is built inline and zipped by a built-in store-only ZIP writer (adapted from MIT-licensed `McMarius11/svgtovisio`)
+- **three.js** (`cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js`, ESM dynamic `import()` on first use) — used by `dc-room-viewer.html` for its read-only 3D view. No SRI is possible: jsDelivr minifies these modules on the fly and the entry pulls in `three.core.min.js`, so the exact version pin is the mitigation (same reasoning as `pdfjs-dist` below). It is loaded lazily, so rooms only ever edited in 2D never fetch it
 - **pdfjs-dist** (`cdn.jsdelivr.net/npm/pdfjs-dist@6.1.200`, ESM dynamic import + CDN worker via `GlobalWorkerOptions.workerSrc`) — used by `pdf-toolbox.html` for page thumbnails, the redaction editor, and rasterising redacted pages on export (redaction flattens a page to an image so covered content is truly removed; pages are copied by ref through one `PDFObjectCopier` per source so internal links land on the exported page; links to a redacted page are retargeted to its image page, links to deleted or unexported pages are removed, and any stray page left outside the page tree is stripped to its geometry before unreachable objects are dropped, so that content never ships). v4+ is ESM-only, so no SRI is possible on the dynamic import; the exact version pin is the mitigation
 - **fflate** (`cdn.jsdelivr.net/npm/fflate@0.8.3`, SRI-pinned) — used by `pdf-toolbox.html` for the split-to-ZIP export (store-only zipping), and by `org-chart.html` to repack Excel exports with a real table (ListObject), frozen header and sized columns
 - **frankfurter.dev API** (`api.frankfurter.dev/v1`) — live and historical ECB exchange rates, used by both currency tools. No API key required.
@@ -75,7 +103,7 @@ Several tools persist user state to `localStorage`:
 | `org-chart.html` | `orgChartTagColors` | Browser-global mirror of per-tag colour overrides (the file's "Tag colours" sheet is the source of truth; this keeps colours across CSV round trips) |
 | `org-chart.html` | `orgChartDiffIgnoredFields` | Fields ignored by Compare's "Show on chart" view (stored as the ignored set, so new fields count by default) |
 | `org-chart.html` | `orgChartAutosave:<tabId>` | Per-tab crash-recovery snapshot of unsaved working data (debounced; cleared on save/open; restore offered on next visit for snapshots whose tab is dead, judged via the `orgChartAutosaveHb:<tabId>` heartbeat key; tab id lives in `sessionStorage` as `orgChartTabId`) |
-| `dc-room-viewer.html` | `dcRoomViewerUiState` | UI chrome only (sidebar/section collapse state) |
+| `dc-room-viewer.html` | `dcRoomViewerUiState` | UI chrome only (sidebar/section collapse state) plus the 3D view's show/hide toggles |
 | `dc-room-viewer.html` | `dcRoomAutosave:<tabId>` | Per-tab crash-recovery snapshot of the unsaved room document (same heartbeat scheme as org-chart, via `dcRoomAutosaveHb:<tabId>` and `sessionStorage` `dcRoomTabId`) |
 
 `org-chart.html` also uses a `BroadcastChannel` (`org-chart-tabs`) to warn when the same file appears to be open in more than one tab; `dc-room-viewer.html` does the same on `dc-room-tabs`.

@@ -376,7 +376,64 @@
 
         /* Workspace */
         .workspace { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+        /* --- View tabs (2D plan / 3D view) --- */
+        #view-tabs {
+            display: flex; gap: 4px; align-items: center;
+            padding: 5px 8px; flex: 0 0 auto;
+            background: var(--surface); border-bottom: 1px solid var(--border);
+        }
+        .view-tab {
+            font: inherit; font-size: 13px; font-weight: 500;
+            padding: 5px 14px; border-radius: 8px; cursor: pointer;
+            background: transparent; border: 1px solid transparent; color: var(--text-muted);
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .view-tab:hover { background: var(--tint); color: var(--text); }
+        .view-tab.active {
+            background: var(--accent); border-color: var(--accent); color: #fff;
+        }
+        .view-tab-hint {
+            font-size: 11px; color: var(--text-muted); margin-left: auto;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
         #canvas-container { flex: 1; min-height: 0; background: var(--bg); position: relative; outline: none; }
+        #view3d-container {
+            flex: 1; min-height: 0; position: relative; outline: none;
+            background: #E8E5DF; overflow: hidden; cursor: grab;
+        }
+        #view3d-container.dragging { cursor: grabbing; }
+        #view3d-container.over-object { cursor: pointer; }
+        #view3d-container canvas { display: block; }
+        #view3d-container[hidden], #canvas-container[hidden] { display: none; }
+        #view3d-status {
+            position: absolute; inset: 0; display: flex;
+            align-items: center; justify-content: center; text-align: center;
+            padding: 24px; color: var(--text-muted); font-size: 13px; line-height: 1.6;
+        }
+        #view3d-tooltip {
+            position: absolute; pointer-events: none; z-index: 5;
+            background: rgba(58, 47, 40, 0.94); color: #fff;
+            padding: 6px 9px; border-radius: 8px; font-size: 12px; line-height: 1.45;
+            max-width: 280px; box-shadow: 0 4px 14px rgba(58, 47, 40, 0.25);
+        }
+        #view3d-tooltip b { font-weight: 600; }
+        #view3d-compass {
+            position: absolute; right: 12px; bottom: 12px; z-index: 4;
+            width: 54px; height: 54px; pointer-events: none;
+            background: rgba(255, 255, 255, 0.82); border: 1px solid var(--border-strong);
+            border-radius: 50%; box-shadow: 0 2px 8px rgba(74, 93, 71, 0.14);
+        }
+        #view3d-compass-dial { position: absolute; inset: 0; }
+        #view3d-compass-dial .compass-needle {
+            position: absolute; left: 50%; top: 7px; width: 2px; height: 20px;
+            margin-left: -1px; background: var(--accent); border-radius: 1px;
+        }
+        #view3d-compass-dial .compass-n {
+            position: absolute; left: 0; right: 0; top: 24px; text-align: center;
+            font-size: 10px; font-weight: 600; color: var(--accent);
+        }
+        .view3d-preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+        .comp-note { margin-top: 6px; font-size: 11px; color: var(--text-muted); line-height: 1.5; }
         #canvas-container.tool-crosshair { cursor: crosshair; }
         #canvas-container.tool-pan { cursor: grab; }
         #canvas-container.tool-panning { cursor: grabbing; }
@@ -615,6 +672,10 @@
                     </div>
                 </div>
             </div>
+            <div class="control-section" data-section="view3d" id="view3d-section" hidden>
+                <label class="section-head">3D view <span class="chevron">▾</span></label>
+                <div class="section-body" id="view3d-panel"></div>
+            </div>
             <div class="control-section" data-section="palette">
                 <label class="section-head">Component palette <span class="chevron">▾</span></label>
                 <div class="section-body"><div id="palette"></div></div>
@@ -649,7 +710,13 @@
         </aside>
         <button id="sidebar-toggle" title="Toggle sidebar">◀</button>
         <div class="workspace">
+            <div id="view-tabs" role="tablist" aria-label="View">
+                <button class="view-tab active" id="tab-2d" role="tab" aria-selected="true" title="Plan — the editable drawing  [2]">2D plan</button>
+                <button class="view-tab" id="tab-3d" role="tab" aria-selected="false" title="3D view — read-only  [3]">3D view</button>
+                <span class="view-tab-hint" id="view-tab-hint"></span>
+            </div>
             <div id="canvas-container" tabindex="-1"></div>
+            <div id="view3d-container" tabindex="-1" hidden></div>
             <div id="status-bar">
                 <span id="sb-pos"></span>
                 <span id="sb-zoom"></span>
@@ -851,22 +918,22 @@
             name: 'Standard DC components',
             components: [
                 { id: 'rack-600x1070', name: 'Rack 600×1070', category: 'rack',
-                  footprint: { w: 600, d: 1070 },
+                  footprint: { w: 600, d: 1070, h: 2000 },
                   visual: { fill: '#5B7A9D', stroke: '#3A4A5D', shortCode: 'R', front: 'south' },
                   resizable: false, metadata: { uSpace: 42 },
                   metadataSchema: RACK_SCHEMA },
                 { id: 'rack-600x1200', name: 'Rack 600×1200', category: 'rack',
-                  footprint: { w: 600, d: 1200 },
+                  footprint: { w: 600, d: 1200, h: 2000 },
                   visual: { fill: '#5B7A9D', stroke: '#3A4A5D', shortCode: 'R', front: 'south' },
                   resizable: false, metadata: { uSpace: 42 },
                   metadataSchema: RACK_SCHEMA },
                 { id: 'rack-800x1200', name: 'Rack 800×1200 (network)', category: 'rack',
-                  footprint: { w: 800, d: 1200 },
+                  footprint: { w: 800, d: 1200, h: 2200 },
                   visual: { fill: '#4E6E8F', stroke: '#3A4A5D', shortCode: 'N', front: 'south' },
                   resizable: false, metadata: { uSpace: 45 },
                   metadataSchema: RACK_SCHEMA },
                 { id: 'pdu-600x1070', name: 'PDU cabinet', category: 'pdu',
-                  footprint: { w: 600, d: 1070 },
+                  footprint: { w: 600, d: 1070, h: 2000 },
                   visual: { fill: '#8B6F47', stroke: '#6B5F54', shortCode: 'P', front: 'south' },
                   resizable: false, metadata: {},
                   metadataSchema: [
@@ -875,7 +942,7 @@
                       { key: 'capacityKw', label: 'Capacity (kW)', type: 'number' }
                   ] },
                 { id: 'rpp-800x300', name: 'Remote power panel', category: 'pdu',
-                  footprint: { w: 800, d: 300 },
+                  footprint: { w: 800, d: 300, h: 1800 },
                   visual: { fill: '#A0855B', stroke: '#6B5F54', shortCode: 'RPP', front: 'south' },
                   resizable: false, metadata: {},
                   metadataSchema: [
@@ -883,7 +950,7 @@
                       { key: 'feed', label: 'Feed (A/B)', type: 'string' }
                   ] },
                 { id: 'ups-1200x800', name: 'UPS cabinet', category: 'pdu',
-                  footprint: { w: 1200, d: 800 },
+                  footprint: { w: 1200, d: 800, h: 1900 },
                   visual: { fill: '#7D6A4F', stroke: '#5D4F3A', shortCode: 'UPS', front: 'south' },
                   resizable: false, metadata: {},
                   metadataSchema: [
@@ -891,7 +958,7 @@
                       { key: 'capacityKw', label: 'Capacity (kW)', type: 'number' }
                   ] },
                 { id: 'crac-1800x900', name: 'CRAC unit', category: 'cooling',
-                  footprint: { w: 1800, d: 900 },
+                  footprint: { w: 1800, d: 900, h: 2200 },
                   visual: { fill: '#5F8D87', stroke: '#3F6D67', shortCode: 'AC', front: 'south' },
                   resizable: false, metadata: {},
                   metadataSchema: [
@@ -899,7 +966,7 @@
                       { key: 'coolingKw', label: 'Cooling (kW)', type: 'number' }
                   ] },
                 { id: 'inrow-300x1070', name: 'In-row cooler', category: 'cooling',
-                  footprint: { w: 300, d: 1070 },
+                  footprint: { w: 300, d: 1070, h: 2000 },
                   visual: { fill: '#6FA39C', stroke: '#3F6D67', shortCode: 'IR', front: 'south' },
                   resizable: false, metadata: {},
                   metadataSchema: [
@@ -907,11 +974,11 @@
                       { key: 'coolingKw', label: 'Cooling (kW)', type: 'number' }
                   ] },
                 { id: 'column-400', name: 'Column 400×400', category: 'structural',
-                  footprint: { w: 400, d: 400 },
+                  footprint: { w: 400, d: 400, h: 3000 },
                   visual: { fill: '#9B948B', stroke: '#6B5F54', shortCode: '', front: null },
                   resizable: false, metadata: {}, metadataSchema: [] },
                 { id: 'sts-1200x400', name: 'STS (static transfer switch)', category: 'pdu',
-                  footprint: { w: 1200, d: 400 },
+                  footprint: { w: 1200, d: 400, h: 2000 },
                   visual: { fill: '#A0522D', stroke: '#6B3A1F', shortCode: 'STS', front: 'south' },
                   resizable: false, metadata: {},
                   metadataSchema: [
@@ -921,7 +988,7 @@
                       { key: 'feed', label: 'Feed (A/B)', type: 'string' }
                   ] },
                 { id: 'panel-1200x300', name: 'Distribution board', category: 'pdu',
-                  footprint: { w: 1200, d: 300 },
+                  footprint: { w: 1200, d: 300, h: 1800 },
                   visual: { fill: '#96795A', stroke: '#6B5F54', shortCode: 'DB', front: 'south' },
                   resizable: false, metadata: {},
                   metadataSchema: [
@@ -930,7 +997,7 @@
                       { key: 'ampacityA', label: 'Ampacity (A)', type: 'number' }
                   ] },
                 { id: 'pdu-board-3000x900', name: 'PDU power board', category: 'pdu',
-                  footprint: { w: 3000, d: 900 },
+                  footprint: { w: 3000, d: 900, h: 2000 },
                   visual: { fill: '#8A8563', stroke: '#5D5940', shortCode: 'PDU', front: 'south' },
                   resizable: true, metadata: {},
                   metadataSchema: [
@@ -939,15 +1006,15 @@
                       { key: 'capacityKw', label: 'Capacity (kW)', type: 'number' }
                   ] },
                 { id: 'busway-2400x300', name: 'Overhead busway', category: 'pdu',
-                  footprint: { w: 2400, d: 300 },
-                  visual: { fill: '#C9A227', stroke: '#8B6F47', shortCode: 'BW', front: null },
+                  footprint: { w: 2400, d: 300, h: 250 },
+                  visual: { fill: '#C9A227', stroke: '#8B6F47', shortCode: 'BW', front: null, mount: 'ceiling' },
                   resizable: true, metadata: {},
                   metadataSchema: [
                       { key: 'buswayId', label: 'Busway ID', type: 'string' },
                       { key: 'ampacityA', label: 'Ampacity (A)', type: 'number' }
                   ] },
                 { id: 'rcu-3000x900', name: 'RCU perimeter cooler', category: 'cooling',
-                  footprint: { w: 3000, d: 900 },
+                  footprint: { w: 3000, d: 900, h: 2200 },
                   visual: { fill: '#4E7A9B', stroke: '#365D7A', shortCode: 'RCU', front: 'south' },
                   resizable: true, metadata: {},
                   metadataSchema: [
@@ -955,7 +1022,7 @@
                       { key: 'coolingKw', label: 'Cooling (kW)', type: 'number' }
                   ] },
                 { id: 'odf-900x300', name: 'ODF frame', category: 'other',
-                  footprint: { w: 900, d: 300 },
+                  footprint: { w: 900, d: 300, h: 2200 },
                   visual: { fill: '#7D7A8C', stroke: '#55526B', shortCode: 'ODF', front: 'south' },
                   resizable: false, metadata: {},
                   metadataSchema: [
@@ -963,16 +1030,16 @@
                       { key: 'fibreCount', label: 'Fibre count', type: 'number' }
                   ] },
                 { id: 'ramp-1800x1200', name: 'Access ramp', category: 'structural',
-                  footprint: { w: 1800, d: 1200 },
+                  footprint: { w: 1800, d: 1200, h: 150 },
                   visual: { fill: '#C4BEB4', stroke: '#8A8378', shortCode: 'RAMP', front: 'south' },
                   resizable: true, metadata: {}, metadataSchema: [] },
                 { id: 'vent-tile-600', name: 'Perforated / vent tile', category: 'structural',
-                  footprint: { w: 600, d: 600 },
+                  footprint: { w: 600, d: 600, h: 20 },
                   visual: { fill: '#AECBAE', stroke: '#6E8F6E', shortCode: 'V', front: null },
                   resizable: false, metadata: {}, metadataSchema: [] },
                 { id: 'cam-dome-300', name: 'CCTV dome camera', category: 'monitoring',
-                  footprint: { w: 300, d: 300 },
-                  visual: { fill: '#3B8749', stroke: '#28632F', shortCode: 'CAM', front: null },
+                  footprint: { w: 300, d: 300, h: 180 },
+                  visual: { fill: '#3B8749', stroke: '#28632F', shortCode: 'CAM', front: null, mount: 'ceiling' },
                   resizable: false, metadata: {},
                   metadataSchema: [
                       { key: 'cameraId', label: 'Camera ID', type: 'string' },
@@ -981,36 +1048,36 @@
                       { key: 'termination', label: 'Termination', type: 'string' }
                   ] },
                 { id: 'sensor-temp-300', name: 'Temperature sensor', category: 'monitoring',
-                  footprint: { w: 300, d: 300 },
-                  visual: { fill: '#C0663B', stroke: '#8F4826', shortCode: 'T', front: null },
+                  footprint: { w: 300, d: 300, h: 120 },
+                  visual: { fill: '#C0663B', stroke: '#8F4826', shortCode: 'T', front: null, mountHeight: 1800 },
                   resizable: false, metadata: {}, metadataSchema: SENSOR_SCHEMA },
                 { id: 'sensor-humidity-300', name: 'Humidity sensor', category: 'monitoring',
-                  footprint: { w: 300, d: 300 },
-                  visual: { fill: '#4E8FB5', stroke: '#376B8A', shortCode: 'H', front: null },
+                  footprint: { w: 300, d: 300, h: 120 },
+                  visual: { fill: '#4E8FB5', stroke: '#376B8A', shortCode: 'H', front: null, mountHeight: 1800 },
                   resizable: false, metadata: {}, metadataSchema: SENSOR_SCHEMA },
                 { id: 'sensor-th-300', name: 'Temp / humidity sensor', category: 'monitoring',
-                  footprint: { w: 300, d: 300 },
-                  visual: { fill: '#7B6FA0', stroke: '#5A5178', shortCode: 'TH', front: null },
+                  footprint: { w: 300, d: 300, h: 120 },
+                  visual: { fill: '#7B6FA0', stroke: '#5A5178', shortCode: 'TH', front: null, mountHeight: 1800 },
                   resizable: false, metadata: {}, metadataSchema: SENSOR_SCHEMA },
                 { id: 'smoke-detector-300', name: 'Smoke detector', category: 'monitoring',
-                  footprint: { w: 300, d: 300 },
-                  visual: { fill: '#A65D5D', stroke: '#7A3F3F', shortCode: 'SD', front: null },
+                  footprint: { w: 300, d: 300, h: 120 },
+                  visual: { fill: '#A65D5D', stroke: '#7A3F3F', shortCode: 'SD', front: null, mount: 'ceiling' },
                   resizable: false, metadata: {}, metadataSchema: SENSOR_SCHEMA },
                 { id: 'leak-sensor-300', name: 'Water leak sensor', category: 'monitoring',
-                  footprint: { w: 300, d: 300 },
+                  footprint: { w: 300, d: 300, h: 60 },
                   visual: { fill: '#3F7D8C', stroke: '#2C5A66', shortCode: 'LK', front: null },
                   resizable: false, metadata: {}, metadataSchema: SENSOR_SCHEMA },
                 { id: 'door-contact-300', name: 'Door contact', category: 'monitoring',
-                  footprint: { w: 300, d: 300 },
-                  visual: { fill: '#8B6F47', stroke: '#655030', shortCode: 'DC', front: null },
+                  footprint: { w: 300, d: 300, h: 100 },
+                  visual: { fill: '#8B6F47', stroke: '#655030', shortCode: 'DC', front: null, mountHeight: 2100 },
                   resizable: false, metadata: {}, metadataSchema: SENSOR_SCHEMA },
                 { id: 'motion-pir-300', name: 'Motion sensor (PIR)', category: 'monitoring',
-                  footprint: { w: 300, d: 300 },
-                  visual: { fill: '#6B8E5A', stroke: '#4C6940', shortCode: 'PIR', front: null },
+                  footprint: { w: 300, d: 300, h: 120 },
+                  visual: { fill: '#6B8E5A', stroke: '#4C6940', shortCode: 'PIR', front: null, mount: 'ceiling' },
                   resizable: false, metadata: {}, metadataSchema: SENSOR_SCHEMA },
                 { id: 'access-reader-300', name: 'Access-control reader', category: 'monitoring',
-                  footprint: { w: 300, d: 300 },
-                  visual: { fill: '#5D5D80', stroke: '#42425E', shortCode: 'ACC', front: null },
+                  footprint: { w: 300, d: 300, h: 150 },
+                  visual: { fill: '#5D5D80', stroke: '#42425E', shortCode: 'ACC', front: null, mountHeight: 1200 },
                   resizable: false, metadata: {},
                   metadataSchema: [
                       { key: 'readerId', label: 'Reader ID', type: 'string' },
@@ -1018,8 +1085,8 @@
                       { key: 'notes', label: 'Notes', type: 'string' }
                   ] },
                 { id: 'exit-sign-300', name: 'Emergency exit sign', category: 'monitoring',
-                  footprint: { w: 300, d: 300 },
-                  visual: { fill: '#2E9E4F', stroke: '#1F7038', shortCode: 'EXIT', front: null },
+                  footprint: { w: 300, d: 300, h: 200 },
+                  visual: { fill: '#2E9E4F', stroke: '#1F7038', shortCode: 'EXIT', front: null, mount: 'ceiling' },
                   resizable: false, metadata: {}, metadataSchema: [] }
             ]
         };
@@ -1047,7 +1114,8 @@
                     width: widthMm, depth: depthMm,
                     grid: { pitch: pitchMm, originX: 0, originY: 0, show: true, snap: true,
                             labels: { show: true, skip: '' } },
-                    wallThickness: 200
+                    wallThickness: 200,
+                    ceilingHeight: DEFAULT_CEILING_MM
                 },
                 defs: {},
                 objects: [],
@@ -1085,6 +1153,7 @@
             if (typeof d.room.grid.pitch !== 'number' || d.room.grid.pitch <= 0) d.room.grid.pitch = 600;
             if (!d.room.grid.labels) d.room.grid.labels = { show: true, skip: '' };
             if (typeof d.room.wallThickness !== 'number') d.room.wallThickness = 200;
+            if (typeof d.room.ceilingHeight !== 'number' || d.room.ceilingHeight <= 0) d.room.ceilingHeight = DEFAULT_CEILING_MM;
             if (!d.defs) d.defs = {};
             if (!Array.isArray(d.objects)) d.objects = [];
             if (!Array.isArray(d.groups)) d.groups = [];
@@ -1143,6 +1212,41 @@
         }
         function isLayerLocked(key) { return !!(key && doc.layers[key] && doc.layers[key].locked); }
         function isLayerVisible(key) { return !(key && doc.layers[key] && doc.layers[key].visible === false); }
+
+        // --- Heights (mm) ---
+        // The 2D plan is the authoritative drawing and carries no Z, so heights are
+        // optional data read only by the 3D view: `def.footprint.h` per component,
+        // `def.visual.mount`/`mountHeight` for things that aren't on the floor, and
+        // `room.ceilingHeight`. Anything missing falls back to a category default, so
+        // rooms saved before heights existed still stand up in 3D.
+        const DEFAULT_CEILING_MM = 3000;
+        const CATEGORY_HEIGHTS = {
+            rack: 2000, pdu: 2000, cooling: 2000,
+            structural: 1000, monitoring: 150, other: 1000
+        };
+        function ceilingHeight() {
+            const h = doc && doc.room && doc.room.ceilingHeight;
+            return (typeof h === 'number' && h > 0) ? h : DEFAULT_CEILING_MM;
+        }
+        // Height of one placed object in mm. Per-object `h` overrides the component's,
+        // which overrides the category default.
+        function objectHeight(obj) {
+            if (typeof obj.h === 'number' && obj.h > 0) return obj.h;
+            const def = getDef(obj.defId);
+            const fh = def && def.footprint && def.footprint.h;
+            if (typeof fh === 'number' && fh > 0) return fh;
+            return CATEGORY_HEIGHTS[(def && def.category) || 'other'] || 1000;
+        }
+        // Height of the object's underside above the floor, in mm. `mountHeight` wins;
+        // otherwise a 'ceiling' mount hangs the object's top at the ceiling.
+        function objectBaseZ(obj) {
+            const def = getDef(obj.defId);
+            const v = (def && def.visual) || {};
+            if (typeof obj.z === 'number') return obj.z;
+            if (typeof v.mountHeight === 'number') return v.mountHeight;
+            if (v.mount === 'ceiling') return Math.max(0, ceilingHeight() - objectHeight(obj));
+            return 0;
+        }
 
         // --- Geometry (all mm, world space; +x right, +y down; origin = room top-left) ---
         function snapMm(v) {
@@ -1312,6 +1416,7 @@
         function markDirty() {
             scheduleAutosave(); // every mutation refreshes the crash-recovery snapshot
             scheduleSummaryRefresh();
+            view3dMarkDirty();  // the 3D view is a render of doc, so it follows every edit
             if (isDirty) return;
             isDirty = true;
             updateFilenameIndicator();
@@ -1520,7 +1625,7 @@
         // --- UI chrome persistence (never document data) ---
         const UI_STATE_KEY = 'dcRoomViewerUiState';
         const UI_STATE_VERSION = 1;
-        const SECTION_KEYS = ['view', 'palette', 'tools', 'layers', 'summary', 'inspector', 'overlay'];
+        const SECTION_KEYS = ['view', 'view3d', 'palette', 'tools', 'layers', 'summary', 'inspector', 'overlay'];
         // Palette categories are rendered dynamically, so their collapse state
         // lives in its own map rather than SECTION_KEYS.
         let paletteCatsCollapsed = {};
@@ -1543,7 +1648,8 @@
                 sidebarCollapsed: document.getElementById('sidebar').classList.contains('collapsed'),
                 rightSidebarCollapsed: document.getElementById('right-sidebar').classList.contains('collapsed'),
                 sectionsCollapsed: sectionsCollapsed,
-                paletteCats: paletteCatsCollapsed
+                paletteCats: paletteCatsCollapsed,
+                view3d: view3dPrefs
             };
             try { localStorage.setItem(UI_STATE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
         }
@@ -1553,6 +1659,7 @@
             if (s.sidebarCollapsed) document.getElementById('sidebar').classList.add('collapsed');
             if (s.rightSidebarCollapsed) document.getElementById('right-sidebar').classList.add('collapsed');
             if (s.paletteCats && typeof s.paletteCats === 'object') paletteCatsCollapsed = s.paletteCats;
+            if (s.view3d && typeof s.view3d === 'object') Object.assign(view3dPrefs, s.view3d);
             SECTION_KEYS.forEach(function(k) {
                 if (s.sectionsCollapsed && s.sectionsCollapsed[k]) {
                     const sec = document.querySelector('.control-section[data-section="' + k + '"]');
@@ -1611,6 +1718,9 @@
             overlayLayer.add(transformer);
 
             new ResizeObserver(function() {
+                // Skip the 0x0 the observer reports while the 3D tab has the plan
+                // hidden: resizing the stage to nothing would throw the zoom away.
+                if (!container.clientWidth || !container.clientHeight) return;
                 stage.size({ width: container.clientWidth, height: container.clientHeight });
                 // Container size changes the fit reference, so refresh the zoom badge.
                 // Guard: the observer fires once on observe(), before doc exists.
@@ -2343,6 +2453,7 @@
             attachTransformer();
             renderInspector();
             updateObjectCount();
+            if (v3) refresh3dSelection();
         }
         function refreshSelectionOverlay() {
             selOutlineGroup.destroyChildren();
@@ -4071,6 +4182,13 @@
             root.appendChild(fieldRow('Contract kW', optNum('contractedKw')));
             root.appendChild(fieldRow('Usable m²', optNum('usableM2')));
             root.appendChild(fieldRow('Floor load', optText('floorLoading')));
+            root.appendChild(fieldRow('Ceiling (mm)', numInput(doc.room.ceilingHeight, function(v) {
+                if (v == null || !isFinite(v) || v <= 0) return;
+                pushUndo('Edit ceiling height');
+                doc.room.ceilingHeight = Math.round(v);
+                markDirty();
+                if (viewMode === '3d') view3dMarkDirty();
+            }, { step: 100 })));
             root.appendChild(fieldRow('Notes', textInput(meta.notes, function(v) {
                 commitMeta('Edit room', function() { meta.notes = v; });
             })));
@@ -4469,7 +4587,7 @@
             const isNew = !def;
             const work = isNew ? {
                 id: '', name: 'New component', category: 'other',
-                footprint: { w: 600, d: 600 },
+                footprint: { w: 600, d: 600, h: 2000 },
                 visual: { fill: '#7A8B99', stroke: '#55626E', shortCode: '', front: null },
                 resizable: false, metadata: {}, metadataSchema: []
             } : JSON.parse(JSON.stringify(def));
@@ -4531,6 +4649,28 @@
             root.appendChild(fieldRow('Depth (mm)', numInput(c.work.footprint.d, function(x) {
                 if (x >= 50) { c.work.footprint.d = Math.round(x); compRebuildCanvas(); }
             }, { step: 50 })));
+            // Height and mount are used only by the 3D view; the plan ignores them.
+            root.appendChild(fieldRow('Height (mm)', numInput(c.work.footprint.h, function(x) {
+                if (x != null && isFinite(x) && x > 0) c.work.footprint.h = Math.round(x);
+                else delete c.work.footprint.h;
+            }, { step: 50 })));
+            root.appendChild(fieldRow('Mounted', selectInput(
+                typeof v.mountHeight === 'number' ? 'height' : (v.mount === 'ceiling' ? 'ceiling' : 'floor'), [
+                    { value: 'floor', label: 'On the floor' },
+                    { value: 'ceiling', label: 'At the ceiling' },
+                    { value: 'height', label: 'At a set height' }
+                ], function(x) {
+                    if (x === 'ceiling') { v.mount = 'ceiling'; delete v.mountHeight; }
+                    else if (x === 'height') { delete v.mount; v.mountHeight = typeof v.mountHeight === 'number' ? v.mountHeight : 1800; }
+                    else { delete v.mount; delete v.mountHeight; }
+                    compRenderBasics();
+                })));
+            if (typeof v.mountHeight === 'number') {
+                root.appendChild(fieldRow('Underside (mm)', numInput(v.mountHeight, function(x) {
+                    if (x != null && isFinite(x) && x >= 0) v.mountHeight = Math.round(x);
+                }, { step: 50 })));
+            }
+            root.appendChild(el('p', { class: 'comp-note', text: 'Height and mounting are only used by the 3D view — the plan is unaffected.' }));
             const resiz = el('input', { type: 'checkbox', checked: !!c.work.resizable });
             resiz.addEventListener('change', function() { c.work.resizable = resiz.checked; });
             root.appendChild(el('label', { class: 'checkbox-row' }, [resiz, el('span', { text: 'Resizable when placed' })]));
@@ -5275,6 +5415,23 @@
             // While a modal dialog is open, canvas shortcuts must not fire —
             // e.g. Delete inside the component editor edits shapes, not the room.
             if (document.querySelector('dialog[open]')) return;
+            if (isTypingTarget(e)) return;
+            // Switching views works from either side. Everything below this block is
+            // a 2D editing shortcut, so the read-only 3D view takes its own keys and
+            // stops there.
+            if (e.key === '2') { setViewMode('2d'); return; }
+            if (e.key === '3') { setViewMode('3d'); return; }
+            if (viewMode === '3d') {
+                if (!v3) return;
+                switch (e.key) {
+                    case 'f': case 'F': fit3dView(true); break;
+                    case 'i': case 'I': set3dPreset('iso'); break;
+                    case 't': case 'T': set3dPreset('top'); break;
+                    default: return;
+                }
+                update3dStatusBar();
+                return;
+            }
             if (e.key === ' ' && !isTypingTarget(e)) {
                 if (!spaceDown) {
                     spaceDown = true;
@@ -6871,10 +7028,1009 @@ ${rows}      </Section>
             });
         }
 
+        // --- 3D view (read-only) ---
+        // The 2D plan stays the authoritative drawing: this view never writes to
+        // doc, it only reads it. three.js is imported on demand the first time the
+        // 3D tab is opened, so rooms that are only ever edited in 2D never pay for
+        // it. SRI is impossible here — jsDelivr minifies these modules on the fly
+        // and three.module.min.js pulls in three.core.min.js — so the exact version
+        // pin is the mitigation, as with pdfjs in pdf-toolbox.
+        const THREE_VERSION = '0.187.0';
+        const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@' + THREE_VERSION + '/build/three.module.min.js';
+        const MM = 0.001;                // document mm -> three.js metres
+        const DOOR_HEIGHT_MM = 2100;
+        const CAGE_HEIGHT_MM = 2400;
+        const ZONE_HEIGHT_MM = { 'cold-aisle': 2000, 'hot-aisle': 2000, 'restricted': 1200 };
+        let THREE = null;
+        let threeLoad = null;
+        let viewMode = '2d';
+        let v3 = null;                   // live 3D state, null until first opened
+        let view3dStale = true;          // doc changed since the scene was built
+        let view3dPrefs = { walls: true, ceiling: false, zones: true, cages: true, grid: true, statusColors: null };
+
+        function loadThree() {
+            if (THREE) return Promise.resolve(THREE);
+            if (!threeLoad) {
+                threeLoad = import(THREE_URL).then(function(mod) {
+                    THREE = mod;
+                    return mod;
+                }, function(err) {
+                    threeLoad = null;
+                    throw err;
+                });
+            }
+            return threeLoad;
+        }
+
+        // Mark the 3D scene out of date. Called from markDirty and from the view
+        // toggles that don't go through it, so switching tabs always shows current
+        // data; while the 3D tab is open it rebuilds straight away.
+        function view3dMarkDirty() {
+            view3dStale = true;
+            if (viewMode === '3d' && v3) rebuild3dScene();
+        }
+
+        function objectVisibleInView(obj) {
+            if (obj.visible === false) return false;
+            return isLayerVisible(layerKeyFor(obj));
+        }
+        // Equipment colour in 3D: the status overlay wins when it is on, so the view
+        // matches the plan's key.
+        function object3dColor(obj, def) {
+            if (use3dStatusColors()) {
+                const v = overlayValue(obj);
+                if (v !== undefined && v !== null && v !== '') {
+                    const c = overlayColorFor(v);
+                    if (c) return c;
+                }
+            }
+            return (def && def.visual && def.visual.fill) || '#9B948B';
+        }
+        function use3dStatusColors() {
+            if (view3dPrefs.statusColors === null) return !!(doc.statusOverlay && doc.statusOverlay.enabled);
+            return !!view3dPrefs.statusColors;
+        }
+        // The room's footprint as doc-space points, rectangle or custom outline.
+        function roomFootprintPoints() {
+            const outline = roomOutline();
+            if (outline) return outline.map(function(p) { return [p[0], p[1]]; });
+            const w = doc.room.width, d = doc.room.depth;
+            return [[0, 0], [w, 0], [w, d], [0, d]];
+        }
+
+        // --- Scene construction ---
+        function disposeNode(node) {
+            node.traverse(function(n) {
+                // InstancedMesh holds its own matrix/colour buffers, which disposing
+                // the geometry and material does not release.
+                if (n.isInstancedMesh) n.dispose();
+                if (n.geometry) n.geometry.dispose();
+                if (n.material) {
+                    (Array.isArray(n.material) ? n.material : [n.material]).forEach(function(m) {
+                        if (m.map) m.map.dispose();
+                        m.dispose();
+                    });
+                }
+            });
+        }
+
+        function makeFloorTexture(pitchMm) {
+            const px = 128;
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = px;
+            const g = cv.getContext('2d');
+            g.fillStyle = '#F2EFE9';
+            g.fillRect(0, 0, px, px);
+            // A heavy line: mip-mapping thins it out fast as the camera pulls back.
+            g.strokeStyle = 'rgba(74, 93, 71, 0.45)';
+            g.lineWidth = 5;
+            g.beginPath();
+            g.moveTo(2, 0); g.lineTo(2, px);
+            g.moveTo(0, 2); g.lineTo(px, 2);
+            g.stroke();
+            const tex = new THREE.CanvasTexture(cv);
+            tex.anisotropy = v3 ? v3.renderer.capabilities.getMaxAnisotropy() : 1;
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.colorSpace = THREE.SRGBColorSpace;
+            const pitchM = Math.max(0.05, pitchMm * MM);
+            tex.repeat.set(1 / pitchM, 1 / pitchM);
+            const gx = (doc.room.grid.originX || 0) * MM, gy = (doc.room.grid.originY || 0) * MM;
+            tex.offset.set(-gx / pitchM, gy / pitchM);
+            return tex;
+        }
+
+        // A doc-space polygon as a THREE.Shape. Doc y runs south (down); the shape is
+        // built with y negated and the mesh rotated -90deg about X, which puts doc y on
+        // +z with surface normals pointing up.
+        function docShape(points) {
+            const shape = new THREE.Shape();
+            points.forEach(function(p, i) {
+                const x = p[0] * MM, y = -p[1] * MM;
+                if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+            });
+            shape.closePath();
+            return shape;
+        }
+
+        function addFloor(root) {
+            const pts = roomFootprintPoints();
+            const geo = new THREE.ShapeGeometry(docShape(pts));
+            const mat = new THREE.MeshLambertMaterial({
+                color: 0xffffff, side: THREE.DoubleSide,
+                map: view3dPrefs.grid && doc.room.grid.show !== false ? makeFloorTexture(doc.room.grid.pitch) : null
+            });
+            if (!mat.map) mat.color = new THREE.Color('#F2EFE9');
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.rotation.x = -Math.PI / 2;
+            mesh.renderOrder = -1;
+            root.add(mesh);
+        }
+
+        // Door openings that fall on a wall segment, as [start, end] distances along it.
+        function doorGapsOnSegment(ax, ay, bx, by, thicknessMm) {
+            const dx = bx - ax, dy = by - ay;
+            const len = Math.hypot(dx, dy);
+            if (!len) return [];
+            const ux = dx / len, uy = dy / len;
+            const gaps = [];
+            doc.objects.forEach(function(o) {
+                if (o.type !== 'door' || !objectVisibleInView(o)) return;
+                const w = o.width || 900;
+                const rad = (o.rotation || 0) * Math.PI / 180;
+                // The door spans from its anchor along its own rotation (see the 2D node).
+                const ends = [[o.x, o.y], [o.x + w * Math.cos(rad), o.y + w * Math.sin(rad)]];
+                const ts = [], offs = [];
+                ends.forEach(function(p) {
+                    const vx = p[0] - ax, vy = p[1] - ay;
+                    ts.push(vx * ux + vy * uy);
+                    offs.push(Math.abs(vx * -uy + vy * ux));
+                });
+                // Both jambs must sit on (or very near) this wall line.
+                const tol = thicknessMm / 2 + 150;
+                if (offs[0] > tol || offs[1] > tol) return;
+                const t0 = Math.min(ts[0], ts[1]), t1 = Math.max(ts[0], ts[1]);
+                if (t1 <= 0 || t0 >= len) return;
+                gaps.push([Math.max(0, t0), Math.min(len, t1)]);
+            });
+            return gaps.sort(function(a, b) { return a[0] - b[0]; });
+        }
+
+        // One straight run of wall, with door openings cut out and lintels left above
+        // them. Returns the meshes so the caller can tag them (perimeter walls fade).
+        function wallSegmentMeshes(ax, ay, bx, by, thicknessMm, heightMm, material) {
+            const dx = bx - ax, dy = by - ay;
+            const len = Math.hypot(dx, dy);
+            if (len < 1) return [];
+            const angle = Math.atan2(dy, dx);
+            const gaps = doorGapsOnSegment(ax, ay, bx, by, thicknessMm);
+            const meshes = [];
+            // Solid runs between the openings.
+            const solids = [];
+            let cursor = 0;
+            gaps.forEach(function(g) {
+                if (g[0] > cursor) solids.push([cursor, g[0]]);
+                cursor = Math.max(cursor, g[1]);
+            });
+            if (cursor < len) solids.push([cursor, len]);
+            const lintelH = Math.max(0, heightMm - DOOR_HEIGHT_MM);
+            function addBox(t0, t1, baseMm, hMm) {
+                const runLen = t1 - t0;
+                if (runLen < 1 || hMm < 1) return;
+                const geo = new THREE.BoxGeometry(runLen * MM, hMm * MM, thicknessMm * MM);
+                const mesh = new THREE.Mesh(geo, material);
+                const mid = (t0 + t1) / 2;
+                mesh.position.set(
+                    (ax + Math.cos(angle) * mid) * MM,
+                    (baseMm + hMm / 2) * MM,
+                    (ay + Math.sin(angle) * mid) * MM
+                );
+                mesh.rotation.y = -angle;
+                meshes.push(mesh);
+            }
+            solids.forEach(function(r) { addBox(r[0], r[1], 0, heightMm); });
+            gaps.forEach(function(g) { addBox(g[0], g[1], DOOR_HEIGHT_MM, lintelH); });
+            return meshes;
+        }
+
+        function addWalls(root) {
+            if (!view3dPrefs.walls) return;
+            const mat = new THREE.MeshLambertMaterial({ color: '#D8D2C7', transparent: true, opacity: 1 });
+            const innerMat = new THREE.MeshLambertMaterial({ color: '#C6BFB2' });
+            // Perimeter: the room outline itself is a wall in the plan, drawn at
+            // room.wallThickness. Each side is its own mesh so it can fade on its own.
+            const pts = roomFootprintPoints();
+            let cx = 0, cy = 0;
+            pts.forEach(function(p) { cx += p[0]; cy += p[1]; });
+            cx /= pts.length; cy /= pts.length;
+            const thick = doc.room.wallThickness || 200;
+            const h = ceilingHeight();
+            for (let i = 0; i < pts.length; i++) {
+                const a = pts[i], b = pts[(i + 1) % pts.length];
+                const meshes = wallSegmentMeshes(a[0], a[1], b[0], b[1], thick, h, mat);
+                // Outward normal, taken as the side away from the room centre.
+                const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+                const dx = b[0] - a[0], dy = b[1] - a[1];
+                let nx = -dy, ny = dx;
+                const nl = Math.hypot(nx, ny) || 1;
+                nx /= nl; ny /= nl;
+                if ((mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; }
+                meshes.forEach(function(m) {
+                    m.userData.perimeter = { nx: nx, nz: ny, mx: mx * MM, mz: my * MM };
+                    root.add(m);
+                    v3.fadeable.push(m);
+                });
+            }
+            // Interior walls drawn with the Wall tool.
+            doc.objects.forEach(function(o) {
+                if (o.type !== 'wall' || !objectVisibleInView(o)) return;
+                const p = o.points || [];
+                for (let i = 0; i < p.length - 1; i++) {
+                    wallSegmentMeshes(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1],
+                        o.thickness || 150, ceilingHeight(), innerMat)
+                        .forEach(function(m) { root.add(m); });
+                }
+            });
+        }
+
+        function addCeiling(root) {
+            if (!view3dPrefs.ceiling) return;
+            const geo = new THREE.ShapeGeometry(docShape(roomFootprintPoints()));
+            const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+                color: '#EDEAE4', side: THREE.DoubleSide, transparent: true, opacity: 0.55
+            }));
+            mesh.rotation.x = -Math.PI / 2;
+            mesh.position.y = ceilingHeight() * MM;
+            root.add(mesh);
+        }
+
+        function addDoors(root) {
+            const frameMat = new THREE.MeshLambertMaterial({ color: '#8B6F47' });
+            const leafMat = new THREE.MeshLambertMaterial({ color: '#B59B74' });
+            const vestMat = new THREE.MeshLambertMaterial({
+                color: '#8B6F47', transparent: true, opacity: 0.16,
+                side: THREE.DoubleSide, depthWrite: false
+            });
+            doc.objects.forEach(function(obj) {
+                if (obj.type !== 'door' || !objectVisibleInView(obj)) return;
+                const w = obj.width || 900;
+                const kind = obj.kind || 'single';
+                const swing = obj.swingAngle || 90;
+                const dirIn = obj.swing === 'out' ? 1 : -1;
+                const hingeRight = obj.hinge === 'right';
+                const group = new THREE.Group();
+                group.position.set(obj.x * MM, 0, obj.y * MM);
+                group.rotation.y = -(obj.rotation || 0) * Math.PI / 180;
+                group.userData.objId = obj.id;
+                // One swinging leaf: a thin slab hinged at pivotX on the door line y0.
+                function addLeaf(pivotX, leafW, right, dir, y0) {
+                    const openDeg = right
+                        ? (dir === -1 ? 180 + swing : 180 - swing)
+                        : (dir === -1 ? -swing : swing);
+                    const pivot = new THREE.Group();
+                    pivot.position.set(pivotX * MM, 0, y0 * MM);
+                    pivot.rotation.y = -openDeg * Math.PI / 180;
+                    const geo = new THREE.BoxGeometry(leafW * MM, DOOR_HEIGHT_MM * MM, 45 * MM);
+                    const leaf = new THREE.Mesh(geo, leafMat);
+                    leaf.position.set(leafW * MM / 2, DOOR_HEIGHT_MM * MM / 2, 0);
+                    pivot.add(leaf);
+                    group.add(pivot);
+                }
+                // Jamb posts either side of an opening on door line y0.
+                function addJambs(y0) {
+                    [0, w].forEach(function(x) {
+                        const geo = new THREE.BoxGeometry(80 * MM, DOOR_HEIGHT_MM * MM, 220 * MM);
+                        const m = new THREE.Mesh(geo, frameMat);
+                        m.position.set(x * MM, DOOR_HEIGHT_MM * MM / 2, y0 * MM);
+                        group.add(m);
+                    });
+                }
+                if (kind === 'double') {
+                    addJambs(0);
+                    addLeaf(0, w / 2, false, dirIn, 0);
+                    addLeaf(w, w / 2, true, dirIn, 0);
+                } else if (kind === 'airlock') {
+                    const off = dirIn * (obj.vestibuleDepth || 1500);
+                    const vest = new THREE.Mesh(
+                        new THREE.PlaneGeometry(w * MM, Math.abs(off) * MM), vestMat);
+                    vest.rotation.x = -Math.PI / 2;
+                    vest.position.set(w * MM / 2, 10 * MM, (off / 2) * MM);
+                    group.add(vest);
+                    addJambs(0);
+                    addJambs(off);
+                    addLeaf(hingeRight ? w : 0, w, hingeRight, -dirIn, 0);
+                    addLeaf(hingeRight ? w : 0, w, hingeRight, dirIn, off);
+                } else {
+                    addJambs(0);
+                    addLeaf(hingeRight ? w : 0, w, hingeRight, dirIn, 0);
+                }
+                root.add(group);
+                v3.picks.push(group);
+            });
+        }
+
+        function addColumns(root) {
+            const mat = new THREE.MeshLambertMaterial({ color: '#B5AFA6' });
+            const h = ceilingHeight();
+            doc.objects.forEach(function(obj) {
+                if (obj.type !== 'column' || !objectVisibleInView(obj)) return;
+                const w = obj.w || 400, d = obj.d || 400;
+                const geo = obj.shape === 'circle'
+                    ? new THREE.CylinderGeometry(w * MM / 2, w * MM / 2, h * MM, 20)
+                    : new THREE.BoxGeometry(w * MM, h * MM, d * MM);
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(obj.x * MM, h * MM / 2, obj.y * MM);
+                mesh.userData.objId = obj.id;
+                root.add(mesh);
+                v3.picks.push(mesh);
+            });
+        }
+
+        // Cages and aisle zones as translucent volumes. They are deliberately not
+        // pickable: a volume in front of a rack would swallow every click.
+        function addZonesAndCages(root) {
+            doc.objects.forEach(function(obj) {
+                const isCage = obj.type === 'cage';
+                if (!isCage && obj.type !== 'zone') return;
+                if (isCage ? !view3dPrefs.cages : !view3dPrefs.zones) return;
+                if (!objectVisibleInView(obj)) return;
+                const pts = obj.points || [];
+                if (pts.length < 3) return;
+                const styleKey = zoneStyleKey(obj);
+                const color = (obj.style && obj.style.stroke) || ZONE_STYLES[styleKey].stroke;
+                const hMm = (typeof obj.height === 'number' && obj.height > 0) ? obj.height
+                    : (isCage ? CAGE_HEIGHT_MM : (ZONE_HEIGHT_MM[styleKey] || 2000));
+                if (isCage) {
+                    // Mesh panels on each run, so the cage reads as an enclosure
+                    // rather than a solid block.
+                    const mat = new THREE.MeshLambertMaterial({
+                        color: color, transparent: true, opacity: 0.2,
+                        side: THREE.DoubleSide, depthWrite: false
+                    });
+                    const railMat = new THREE.MeshLambertMaterial({ color: color });
+                    for (let i = 0; i < pts.length; i++) {
+                        const a = pts[i], b = pts[(i + 1) % pts.length];
+                        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+                        if (len < 1) continue;
+                        const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+                        const panel = new THREE.Mesh(new THREE.PlaneGeometry(len * MM, hMm * MM), mat);
+                        panel.position.set((a[0] + b[0]) / 2 * MM, hMm * MM / 2, (a[1] + b[1]) / 2 * MM);
+                        panel.rotation.y = -angle;
+                        root.add(panel);
+                        const rail = new THREE.Mesh(
+                            new THREE.BoxGeometry(len * MM, 50 * MM, 50 * MM), railMat);
+                        rail.position.set((a[0] + b[0]) / 2 * MM, hMm * MM, (a[1] + b[1]) / 2 * MM);
+                        rail.rotation.y = -angle;
+                        root.add(rail);
+                    }
+                } else {
+                    const geo = new THREE.ExtrudeGeometry(docShape(pts), {
+                        depth: hMm * MM, bevelEnabled: false
+                    });
+                    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+                        color: color, transparent: true, opacity: 0.14,
+                        side: THREE.DoubleSide, depthWrite: false
+                    }));
+                    mesh.rotation.x = -Math.PI / 2;
+                    mesh.renderOrder = 2;
+                    root.add(mesh);
+                }
+            });
+        }
+
+        // Equipment, as instanced unit boxes (plus spheres for monitoring markers and
+        // thin slabs for front faces). One draw call each keeps big halls fast and
+        // still gives per-object picking through instanceId.
+        function addEquipment(root) {
+            const boxes = [], markers = [], fronts = [];
+            doc.objects.forEach(function(obj) {
+                if (obj.type !== 'equipment' || !objectVisibleInView(obj)) return;
+                const def = getDef(obj.defId);
+                const size = equipmentSize(obj);
+                const h = objectHeight(obj);
+                const base = objectBaseZ(obj);
+                const rot = -(obj.rotation || 0) * Math.PI / 180;
+                const color = object3dColor(obj, def);
+                const isMonitoring = def && def.category === 'monitoring';
+                const entry = { obj: obj, w: size.w, d: size.d, h: h, base: base, rot: rot, color: color };
+                if (isMonitoring) markers.push(entry); else boxes.push(entry);
+                const front = def && def.visual && def.visual.front;
+                if (front && !isMonitoring) fronts.push(Object.assign({ front: front }, entry));
+            });
+            const m4 = new THREE.Matrix4();
+            const quat = new THREE.Quaternion();
+            const euler = new THREE.Euler();
+            const pos = new THREE.Vector3();
+            const scale = new THREE.Vector3();
+            const col = new THREE.Color();
+
+            function instance(geo, list, build) {
+                if (!list.length) return null;
+                const mat = new THREE.MeshLambertMaterial({});
+                const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+                const ids = [];
+                list.forEach(function(e, i) {
+                    build(e, i, mesh);
+                    ids.push(e.obj.id);
+                });
+                mesh.instanceMatrix.needsUpdate = true;
+                if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+                mesh.userData.instanceIds = ids;
+                root.add(mesh);
+                v3.picks.push(mesh);
+                return mesh;
+            }
+
+            // Cabinets stand flush in the plan, which in 3D fuses a row into one
+            // slab. A 10 mm shave (under 2% of a rack) puts a seam back between them.
+            const GAP = 10;
+            instance(new THREE.BoxGeometry(1, 1, 1), boxes, function(e, i, mesh) {
+                euler.set(0, e.rot, 0);
+                quat.setFromEuler(euler);
+                pos.set(e.obj.x * MM, (e.base + e.h / 2) * MM, e.obj.y * MM);
+                scale.set(Math.max(1, e.w - GAP) * MM, e.h * MM, Math.max(1, e.d - GAP) * MM);
+                mesh.setMatrixAt(i, m4.compose(pos, quat, scale));
+                mesh.setColorAt(i, col.set(e.color));
+            });
+            instance(new THREE.SphereGeometry(0.5, 12, 8), markers, function(e, i, mesh) {
+                const r = Math.max(e.w, e.d);
+                euler.set(0, e.rot, 0);
+                quat.setFromEuler(euler);
+                pos.set(e.obj.x * MM, (e.base + e.h / 2) * MM, e.obj.y * MM);
+                scale.set(r * MM, Math.max(e.h, r * 0.6) * MM, r * MM);
+                mesh.setMatrixAt(i, m4.compose(pos, quat, scale));
+                mesh.setColorAt(i, col.set(e.color));
+            });
+            // Front faces: a darker slab just inside the cabinet's front edge, so you
+            // can read which way a row of racks is facing.
+            const FRONT_T = 60;
+            instance(new THREE.BoxGeometry(1, 1, 1), fronts, function(e, i, mesh) {
+                let lx = 0, lz = 0, sx, sz;
+                if (e.front === 'south') { lz = (e.d - FRONT_T) / 2; sx = e.w * 0.92; sz = FRONT_T; }
+                else if (e.front === 'north') { lz = -(e.d - FRONT_T) / 2; sx = e.w * 0.92; sz = FRONT_T; }
+                else if (e.front === 'east') { lx = (e.w - FRONT_T) / 2; sx = FRONT_T; sz = e.d * 0.92; }
+                else { lx = -(e.w - FRONT_T) / 2; sx = FRONT_T; sz = e.d * 0.92; }
+                const c = Math.cos(e.rot), s = Math.sin(e.rot);
+                euler.set(0, e.rot, 0);
+                quat.setFromEuler(euler);
+                pos.set(
+                    (e.obj.x + (lx * c + lz * s)) * MM,
+                    (e.base + e.h / 2) * MM,
+                    (e.obj.y + (-lx * s + lz * c)) * MM
+                );
+                scale.set(sx * MM, e.h * 0.88 * MM, sz * MM);
+                mesh.setMatrixAt(i, m4.compose(pos, quat, scale));
+                mesh.setColorAt(i, col.set(e.color).multiplyScalar(0.62));
+            });
+        }
+
+        function rebuild3dScene() {
+            if (!v3) return;
+            disposeNode(v3.root);
+            v3.root.clear();
+            v3.picks = [];
+            v3.fadeable = [];
+            addFloor(v3.root);
+            addZonesAndCages(v3.root);
+            addWalls(v3.root);
+            addCeiling(v3.root);
+            addColumns(v3.root);
+            addDoors(v3.root);
+            addEquipment(v3.root);
+            view3dStale = false;
+            refresh3dSelection();
+            updateWallFade();
+            request3dRender();
+            update3dStatusBar();
+        }
+
+        // --- Selection highlight (a read-only reflection of the 2D selection) ---
+        function refresh3dSelection() {
+            if (!v3) return;
+            disposeNode(v3.selGroup);
+            v3.selGroup.clear();
+            const mat = new THREE.LineBasicMaterial({ color: '#2F3D2D' });
+            selectionObjects().forEach(function(obj) {
+                const box = selection3dBox(obj);
+                if (!box) return;
+                const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(box.w, box.h, box.d));
+                const line = new THREE.LineSegments(geo, mat);
+                line.position.set(box.x, box.y, box.z);
+                line.rotation.y = box.rot || 0;
+                v3.selGroup.add(line);
+            });
+            request3dRender();
+        }
+        // The outline box for one selected object, in three.js metres, or null for
+        // things the 3D view doesn't draw (labels, dimensions).
+        function selection3dBox(obj) {
+            const pad = 60 * MM;
+            if (obj.type === 'equipment') {
+                const size = equipmentSize(obj), h = objectHeight(obj), base = objectBaseZ(obj);
+                return {
+                    x: obj.x * MM, y: (base + h / 2) * MM, z: obj.y * MM,
+                    w: size.w * MM + pad, h: h * MM + pad, d: size.d * MM + pad,
+                    rot: -(obj.rotation || 0) * Math.PI / 180
+                };
+            }
+            if (obj.type === 'column') {
+                const h = ceilingHeight();
+                return {
+                    x: obj.x * MM, y: h * MM / 2, z: obj.y * MM,
+                    w: (obj.w || 400) * MM + pad, h: h * MM, d: (obj.d || 400) * MM + pad, rot: 0
+                };
+            }
+            if (obj.type === 'door') {
+                const w = (obj.width || 900) * MM;
+                const rad = (obj.rotation || 0) * Math.PI / 180;
+                return {
+                    x: (obj.x * MM) + Math.cos(rad) * w / 2,
+                    y: DOOR_HEIGHT_MM * MM / 2,
+                    z: (obj.y * MM) + Math.sin(rad) * w / 2,
+                    w: w + pad, h: DOOR_HEIGHT_MM * MM, d: 0.4, rot: -rad
+                };
+            }
+            if (obj.type === 'wall' || obj.type === 'cage' || obj.type === 'zone') {
+                const bb = objectAABB(obj);
+                const h = obj.type === 'wall' ? ceilingHeight()
+                    : (obj.type === 'cage' ? CAGE_HEIGHT_MM : (ZONE_HEIGHT_MM[zoneStyleKey(obj)] || 2000));
+                return {
+                    x: (bb.x1 + bb.x2) / 2 * MM, y: h * MM / 2, z: (bb.y1 + bb.y2) / 2 * MM,
+                    w: (bb.x2 - bb.x1) * MM, h: h * MM, d: (bb.y2 - bb.y1) * MM, rot: 0
+                };
+            }
+            return null;
+        }
+
+        // --- Camera ---
+        function cam3dPosition() {
+            const c = v3.cam;
+            const sp = Math.sin(c.phi), cp = Math.cos(c.phi);
+            return new THREE.Vector3(
+                c.target.x + c.radius * sp * Math.sin(c.theta),
+                c.target.y + c.radius * cp,
+                c.target.z + c.radius * sp * Math.cos(c.theta)
+            );
+        }
+        function apply3dCamera() {
+            const pos = cam3dPosition();
+            v3.camera.position.copy(pos);
+            v3.camera.lookAt(v3.cam.target);
+            updateWallFade();
+            updateCompass();
+            request3dRender();
+        }
+        function fit3dView(keepAngles) {
+            const pts = roomFootprintPoints();
+            let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+            pts.forEach(function(p) {
+                x1 = Math.min(x1, p[0]); y1 = Math.min(y1, p[1]);
+                x2 = Math.max(x2, p[0]); y2 = Math.max(y2, p[1]);
+            });
+            const w = (x2 - x1) * MM, d = (y2 - y1) * MM;
+            const h = ceilingHeight() * MM;
+            v3.cam.target.set((x1 + x2) / 2 * MM, h * 0.35, (y1 + y2) / 2 * MM);
+            const span = Math.max(w, d, h);
+            const fov = v3.camera.fov * Math.PI / 180;
+            v3.cam.radius = clamp(span / (2 * Math.tan(fov / 2)) * 1.5, 2, 4000);
+            if (!keepAngles) { v3.cam.theta = -Math.PI / 4; v3.cam.phi = 1.0; }
+            apply3dCamera();
+        }
+        const VIEW3D_PRESETS = {
+            top:   { theta: 0, phi: 0.02 },
+            iso:   { theta: -Math.PI / 4, phi: 1.0 },
+            south: { theta: 0, phi: 1.45 },
+            north: { theta: Math.PI, phi: 1.45 },
+            east:  { theta: Math.PI / 2, phi: 1.45 },
+            west:  { theta: -Math.PI / 2, phi: 1.45 }
+        };
+        function set3dPreset(name) {
+            const p = VIEW3D_PRESETS[name];
+            if (!p || !v3) return;
+            v3.cam.theta = p.theta;
+            v3.cam.phi = p.phi;
+            fit3dView(true);
+            update3dStatusBar();
+        }
+        // Perimeter walls between the viewer and the room are faded, so the hall is
+        // not hidden inside its own box.
+        function updateWallFade() {
+            if (!v3 || !v3.fadeable.length) return;
+            const cp = v3.camera.position;
+            v3.fadeable.forEach(function(m) {
+                const p = m.userData.perimeter;
+                if (!p) return;
+                // Positive dot product means the camera is on the wall's outer side.
+                const outside = (cp.x - p.mx) * p.nx + (cp.z - p.mz) * p.nz > 0;
+                m.visible = !outside;
+            });
+        }
+        const COMPASS_DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        // theta 0 puts the camera due south of its target, looking north, so the
+        // camera's bearing is -theta and north sits at +theta on screen (clockwise
+        // from straight up).
+        function updateCompass() {
+            if (!v3 || !v3.compassDial) return;
+            const deg = v3.cam.theta * 180 / Math.PI;
+            v3.compassDial.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
+        }
+        function cameraFacingLabel() {
+            const bearing = ((-v3.cam.theta * 180 / Math.PI) % 360 + 360) % 360;
+            return COMPASS_DIRS[Math.round(bearing / 45) % 8];
+        }
+
+        // --- Render ---
+        function request3dRender() {
+            if (!v3 || v3.pendingFrame) return;
+            v3.pendingFrame = requestAnimationFrame(function() {
+                v3.pendingFrame = 0;
+                if (!v3) return;
+                v3.renderer.render(v3.scene, v3.camera);
+            });
+        }
+        function resize3d() {
+            if (!v3) return;
+            const c = v3.container;
+            const w = c.clientWidth, h = c.clientHeight;
+            if (!w || !h) return;
+            v3.renderer.setSize(w, h);   // updates the canvas CSS size too, so it fits the pane
+            v3.camera.aspect = w / h;
+            v3.camera.updateProjectionMatrix();
+            request3dRender();
+        }
+
+        // --- Pointer interaction: orbit, pan, zoom, hover, pick ---
+        function wire3dPointer() {
+            const c = v3.container;
+            let drag = null;
+            const pointers = new Map();
+            let pinchStart = 0;
+
+            function worldPan(dxPx, dyPx) {
+                // Pan in the camera's screen plane, projected onto the floor.
+                const scale = (v3.cam.radius * 2 * Math.tan(v3.camera.fov * Math.PI / 360)) / c.clientHeight;
+                const right = new THREE.Vector3(Math.cos(v3.cam.theta), 0, -Math.sin(v3.cam.theta));
+                const fwd = new THREE.Vector3(Math.sin(v3.cam.theta), 0, Math.cos(v3.cam.theta));
+                v3.cam.target.addScaledVector(right, -dxPx * scale);
+                v3.cam.target.addScaledVector(fwd, -dyPx * scale);
+                apply3dCamera();
+            }
+            c.addEventListener('pointerdown', function(e) {
+                c.focus({ preventScroll: true });
+                pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (pointers.size === 2) {
+                    const p = Array.from(pointers.values());
+                    pinchStart = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+                    drag = null;
+                    return;
+                }
+                drag = {
+                    x: e.clientX, y: e.clientY, moved: 0,
+                    pan: e.button === 1 || e.button === 2 || e.shiftKey
+                };
+                c.setPointerCapture(e.pointerId);
+                c.classList.add('dragging');
+            });
+            c.addEventListener('pointermove', function(e) {
+                if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (pointers.size === 2) {
+                    const p = Array.from(pointers.values());
+                    const dist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+                    if (pinchStart > 0 && dist > 0) {
+                        v3.cam.radius = clamp(v3.cam.radius * (pinchStart / dist), 0.5, 6000);
+                        pinchStart = dist;
+                        apply3dCamera();
+                    }
+                    return;
+                }
+                if (!drag) { hover3dAt(e); return; }
+                const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+                drag.x = e.clientX; drag.y = e.clientY;
+                drag.moved += Math.abs(dx) + Math.abs(dy);
+                if (drag.pan) {
+                    worldPan(dx, dy);
+                } else {
+                    v3.cam.theta -= dx * 0.006;
+                    v3.cam.phi = clamp(v3.cam.phi - dy * 0.006, 0.02, Math.PI / 2 - 0.02);
+                    apply3dCamera();
+                }
+                update3dStatusBar();
+            });
+            function endDrag(e) {
+                pointers.delete(e.pointerId);
+                if (pointers.size < 2) pinchStart = 0;
+                if (!drag) return;
+                const wasClick = drag.moved < 5 && !drag.pan;
+                drag = null;
+                c.classList.remove('dragging');
+                if (c.hasPointerCapture && c.hasPointerCapture(e.pointerId)) c.releasePointerCapture(e.pointerId);
+                if (wasClick) pick3dAt(e);
+            }
+            c.addEventListener('pointerup', endDrag);
+            c.addEventListener('pointercancel', endDrag);
+            c.addEventListener('pointerleave', function() { hide3dTooltip(); });
+            c.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+            c.addEventListener('wheel', function(e) {
+                e.preventDefault();
+                const f = Math.pow(1.0015, e.deltaY);
+                v3.cam.radius = clamp(v3.cam.radius * f, 0.5, 6000);
+                apply3dCamera();
+                update3dStatusBar();
+            }, { passive: false });
+        }
+
+        function pointerNdc(e) {
+            const r = v3.container.getBoundingClientRect();
+            return new THREE.Vector2(
+                ((e.clientX - r.left) / r.width) * 2 - 1,
+                -((e.clientY - r.top) / r.height) * 2 + 1
+            );
+        }
+        // Nearest pickable object under the pointer, as a doc object id.
+        function pick3dObjectId(e) {
+            if (!v3.picks.length) return null;
+            v3.raycaster.setFromCamera(pointerNdc(e), v3.camera);
+            const hits = v3.raycaster.intersectObjects(v3.picks, true);
+            for (let i = 0; i < hits.length; i++) {
+                const h = hits[i];
+                if (h.object.isInstancedMesh && h.instanceId != null) {
+                    const ids = h.object.userData.instanceIds;
+                    if (ids && ids[h.instanceId]) return ids[h.instanceId];
+                }
+                let n = h.object;
+                while (n) {
+                    if (n.userData && n.userData.objId) return n.userData.objId;
+                    n = n.parent;
+                }
+            }
+            return null;
+        }
+        function pick3dAt(e) {
+            const id = pick3dObjectId(e);
+            if (id) setSelection([id]); else clearSelection();
+        }
+        function hover3dAt(e) {
+            const id = pick3dObjectId(e);
+            v3.container.classList.toggle('over-object', !!id);
+            if (!id) { hide3dTooltip(); return; }
+            const obj = getObj(id);
+            if (!obj) { hide3dTooltip(); return; }
+            show3dTooltip(e, obj);
+        }
+        function show3dTooltip(e, obj) {
+            const tip = v3.tooltip;
+            tip.textContent = '';
+            const def = getDef(obj.defId);
+            const title = obj.type === 'equipment'
+                ? (equipmentDisplayText(obj) || (def && def.name) || 'Equipment')
+                : (obj.name || obj.type.charAt(0).toUpperCase() + obj.type.slice(1));
+            tip.appendChild(el('div', {}, [el('b', { text: title })]));
+            const lines = [];
+            if (obj.type === 'equipment' && def) {
+                lines.push(def.name);
+                const size = equipmentSize(obj);
+                lines.push(size.w + ' × ' + size.d + ' × ' + objectHeight(obj) + ' mm');
+                const schema = Array.isArray(def.metadataSchema) ? def.metadataSchema : [];
+                schema.slice(0, 4).forEach(function(f) {
+                    const v = obj.metadata && obj.metadata[f.key];
+                    if (v !== undefined && v !== null && v !== '') lines.push(f.label + ': ' + v);
+                });
+            } else if (obj.type === 'door') {
+                lines.push((obj.kind === 'airlock' ? 'Air-lock' : obj.kind === 'double' ? 'Double door' : 'Door')
+                    + ' — ' + (obj.width || 900) + ' mm');
+            } else if (obj.type === 'column') {
+                lines.push((obj.w || 400) + ' × ' + (obj.d || 400) + ' mm');
+            }
+            lines.forEach(function(t) { tip.appendChild(el('div', { text: t })); });
+            tip.style.display = 'block';
+            const r = v3.container.getBoundingClientRect();
+            const x = e.clientX - r.left, y = e.clientY - r.top;
+            tip.style.left = Math.min(x + 14, r.width - tip.offsetWidth - 8) + 'px';
+            tip.style.top = Math.max(8, y - tip.offsetHeight - 10) + 'px';
+        }
+        function hide3dTooltip() {
+            if (v3 && v3.tooltip) v3.tooltip.style.display = 'none';
+            if (v3) v3.container.classList.remove('over-object');
+        }
+
+        // --- Set-up ---
+        function create3dView() {
+            const container = document.getElementById('view3d-container');
+            const renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                preserveDrawingBuffer: true    // so the PNG snapshot can read the buffer
+            });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setClearColor(new THREE.Color('#E8E5DF'));
+            container.appendChild(renderer.domElement);
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 8000);
+            const root = new THREE.Group();
+            const selGroup = new THREE.Group();
+            scene.add(root, selGroup);
+            const hemi = new THREE.HemisphereLight(0xffffff, 0x9a948b, 2.1);
+            const dir = new THREE.DirectionalLight(0xffffff, 1.5);
+            dir.position.set(-0.4, 1, 0.6);
+            scene.add(hemi, dir);
+
+            const tooltip = el('div', { id: 'view3d-tooltip' });
+            tooltip.style.display = 'none';
+            container.appendChild(tooltip);
+            const compassDial = el('div', { id: 'view3d-compass-dial' }, [
+                el('span', { class: 'compass-n', text: 'N' }),
+                el('span', { class: 'compass-needle' })
+            ]);
+            container.appendChild(el('div', { id: 'view3d-compass' }, [compassDial]));
+
+            v3 = {
+                container: container, renderer: renderer, scene: scene, camera: camera,
+                root: root, selGroup: selGroup, tooltip: tooltip, compassDial: compassDial,
+                raycaster: new THREE.Raycaster(),
+                cam: { target: new THREE.Vector3(), radius: 30, theta: -Math.PI / 4, phi: 1.0 },
+                picks: [], fadeable: [], pendingFrame: 0
+            };
+            new ResizeObserver(resize3d).observe(container);
+            wire3dPointer();
+            resize3d();
+            rebuild3dScene();
+            fit3dView(false);
+        }
+
+        // --- View switching ---
+        function setViewMode(mode) {
+            if (mode === viewMode) return;
+            if (mode === '3d') {
+                open3dView();
+                return;
+            }
+            viewMode = '2d';
+            document.getElementById('canvas-container').hidden = false;
+            document.getElementById('view3d-container').hidden = true;
+            document.getElementById('view3d-section').hidden = true;
+            hide3dTooltip();
+            sync3dTabs();
+            setHint('');
+            // sb-pos only refreshes on pointer moves over the plan, so the 3D
+            // readout would otherwise linger there until the mouse moved.
+            document.getElementById('sb-pos').textContent = '';
+            updateZoomIndicator();
+            updateObjectCount();
+        }
+        function open3dView() {
+            const container = document.getElementById('view3d-container');
+            // Drop a message left behind by a load the user switched away from.
+            const stale = document.getElementById('view3d-status');
+            if (stale) stale.remove();
+            const statusEl = el('div', { id: 'view3d-status', text: 'Loading the 3D engine…' });
+            if (!THREE) container.appendChild(statusEl);
+            viewMode = '3d';
+            document.getElementById('canvas-container').hidden = true;
+            container.hidden = false;
+            sync3dTabs();
+            loadThree().then(function() {
+                if (viewMode !== '3d') return;
+                statusEl.remove();
+                if (!v3) create3dView();
+                else if (view3dStale) rebuild3dScene();
+                document.getElementById('view3d-section').hidden = false;
+                render3dPanel();
+                resize3d();
+                apply3dCamera();
+                update3dStatusBar();
+            }, function(err) {
+                statusEl.textContent = 'The 3D view needs three.js from cdn.jsdelivr.net, which could not be loaded. '
+                    + 'Check your connection (or any content blocker) and try again. '
+                    + ((err && err.message) || '');
+                showToast('Could not load the 3D engine.');
+            });
+        }
+        // Sections that only drive the 2D editor are hidden in 3D; layers and the
+        // status overlay stay, because both change what the 3D view shows.
+        const EDIT_ONLY_SECTIONS = ['view', 'palette', 'tools'];
+        function syncSidebarForView() {
+            const is3d = viewMode === '3d';
+            EDIT_ONLY_SECTIONS.forEach(function(k) {
+                const sec = document.querySelector('.control-section[data-section="' + k + '"]');
+                if (sec) sec.hidden = is3d;
+            });
+        }
+        function sync3dTabs() {
+            const is3d = viewMode === '3d';
+            const t2 = document.getElementById('tab-2d'), t3 = document.getElementById('tab-3d');
+            t2.classList.toggle('active', !is3d);
+            t3.classList.toggle('active', is3d);
+            t2.setAttribute('aria-selected', String(!is3d));
+            t3.setAttribute('aria-selected', String(is3d));
+            document.getElementById('view-tab-hint').textContent = is3d
+                ? 'Read-only — switch to the 2D plan to edit'
+                : '';
+            syncSidebarForView();
+        }
+        function update3dStatusBar() {
+            if (viewMode !== '3d' || !v3) return;
+            document.getElementById('sb-pos').textContent = 'Ceiling ' + (ceilingHeight() / 1000).toFixed(2) + ' m';
+            document.getElementById('sb-zoom').textContent = 'Looking ' + cameraFacingLabel()
+                + ' · ' + v3.cam.radius.toFixed(0) + ' m out';
+            setHint('Drag to orbit · Shift-drag or right-drag to pan · Scroll to zoom · Click an object to inspect it');
+        }
+
+        // --- 3D sidebar panel ---
+        function render3dPanel() {
+            const root = document.getElementById('view3d-panel');
+            if (!root) return;
+            root.textContent = '';
+            const presets = el('div', { class: 'view3d-preset-grid' });
+            [['iso', 'Iso'], ['top', 'Top'], ['north', 'North'],
+             ['south', 'South'], ['east', 'East'], ['west', 'West']].forEach(function(p) {
+                const b = el('button', { class: 'tool-btn', text: p[1] });
+                b.addEventListener('click', function() { set3dPreset(p[0]); });
+                presets.appendChild(b);
+            });
+            root.appendChild(presets);
+            const fit = el('button', { class: 'tool-btn', text: 'Fit room  [F]', style: 'width:100%;margin-top:4px' });
+            fit.addEventListener('click', function() { fit3dView(true); });
+            root.appendChild(fit);
+
+            root.appendChild(el('div', { class: 'comp-section-head', text: 'Show', style: 'margin-top:12px' }));
+            [['walls', 'Walls'], ['ceiling', 'Ceiling'], ['zones', 'Aisle zones'],
+             ['cages', 'Cages'], ['grid', 'Floor grid']].forEach(function(p) {
+                const cb = el('input', { type: 'checkbox', checked: !!view3dPrefs[p[0]] });
+                cb.addEventListener('change', function() {
+                    view3dPrefs[p[0]] = cb.checked;
+                    saveUiState();
+                    rebuild3dScene();
+                });
+                root.appendChild(el('label', { class: 'checkbox-row' }, [cb, el('span', { text: p[1] })]));
+            });
+            const sc = el('input', { type: 'checkbox', checked: use3dStatusColors() });
+            sc.addEventListener('change', function() {
+                view3dPrefs.statusColors = sc.checked;
+                saveUiState();
+                rebuild3dScene();
+            });
+            root.appendChild(el('label', { class: 'checkbox-row' }, [sc, el('span', { text: 'Use status overlay colours' })]));
+
+            const snap = el('button', { class: 'tool-btn', text: 'Save PNG snapshot', style: 'width:100%;margin-top:10px' });
+            snap.addEventListener('click', export3dPng);
+            root.appendChild(snap);
+            root.appendChild(el('p', {
+                class: 'comp-note',
+                text: 'Heights come from each component’s Height field and the room’s ceiling height. '
+                    + 'Labels, dimensions and custom plan symbols stay in the 2D drawing.'
+            }));
+        }
+
+        function export3dPng() {
+            if (!v3) return;
+            const prevRatio = v3.renderer.getPixelRatio();
+            try {
+                v3.renderer.setPixelRatio(Math.min(3, (window.devicePixelRatio || 1) * 2));
+                resize3d();
+                v3.renderer.render(v3.scene, v3.camera);
+                v3.renderer.domElement.toBlob(function(blob) {
+                    if (!blob) { showToast('PNG snapshot failed.'); return; }
+                    const url = URL.createObjectURL(blob);
+                    triggerDownload(url, exportBaseName() + '-3d.png');
+                    URL.revokeObjectURL(url);
+                }, 'image/png');
+            } catch (err) {
+                showToast('PNG snapshot failed: ' + ((err && err.message) || err));
+            } finally {
+                v3.renderer.setPixelRatio(prevRatio);
+                resize3d();
+            }
+        }
+
+        function wireViewTabs() {
+            document.getElementById('tab-2d').addEventListener('click', function() { setViewMode('2d'); });
+            document.getElementById('tab-3d').addEventListener('click', function() { setViewMode('3d'); });
+        }
+
         // --- Document lifecycle ---
         function afterDocReplaced() {
             clearSelection();
             buildScene();
+            view3dMarkDirty();
             renderPalette();
             renderLayersPanel();
             renderOverlayPanel();
@@ -6896,6 +8052,7 @@ ${rows}      </Section>
         createStage();
         wireTransformerEvents();
         wireHeader();
+        wireViewTabs();
         doc = newRoomDoc('Untitled hall', 24000, 18000, 600);
         afterDocReplaced();
         fitRoom();
@@ -6923,6 +8080,10 @@ ${rows}      </Section>
                 summary: function() { return computeSummary(); },
                 openProps: function(id) { openPropertiesDialog(getObj(id)); },
                 get activeTool() { return activeTool; },
+                get viewMode() { return viewMode; },
+                get v3() { return v3; },
+                setViewMode: setViewMode,
+                preset3d: set3dPreset,
                 get drawPts() { return drawPts.slice(); },
                 rebuild: function() {
                     const t0 = performance.now();
