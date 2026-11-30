@@ -184,6 +184,31 @@
             outline: none;
         }
 
+        .duration-breakdown {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin: 4px 0 14px;
+        }
+
+        .duration-part {
+            background: rgba(255,255,255,0.12);
+            border-radius: 8px;
+            padding: 8px 4px;
+        }
+
+        .duration-part .value {
+            font-size: 1.3em;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .duration-part .unit {
+            font-size: 0.75em;
+            color: rgba(255,255,255,0.85);
+            margin-top: 2px;
+        }
+
         .working-days {
             background: rgba(255,255,255,0.2);
             padding: 15px;
@@ -546,7 +571,14 @@
             <div class="card result-card">
                 <div class="label">Days Between</div>
                 <div class="editable-number" id="daysBetween" onclick="makeEditable('daysBetween', 'total')" title="Click to edit">0</div>
-                
+
+                <div class="duration-breakdown" id="durationBreakdown" role="group" aria-label="Duration breakdown">
+                    <div class="duration-part"><div class="value" id="durYears">0</div><div class="unit" id="durYearsUnit">years</div></div>
+                    <div class="duration-part"><div class="value" id="durMonths">0</div><div class="unit" id="durMonthsUnit">months</div></div>
+                    <div class="duration-part"><div class="value" id="durWeeks">0</div><div class="unit" id="durWeeksUnit">weeks</div></div>
+                    <div class="duration-part"><div class="value" id="durDays">0</div><div class="unit" id="durDaysUnit">days</div></div>
+                </div>
+
                 <div class="working-days">
                     <div class="number" id="workingDays" onclick="makeEditable('workingDays', 'working')" title="Click to edit">0</div>
                     <div class="sublabel">Working Days</div>
@@ -724,6 +756,61 @@
             const diffTime = Math.abs(d2 - d1);
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
             return diffDays;
+        }
+
+        // Add whole months to a Y/M/D (1-based month), clamping the day to the target
+        // month's length (e.g. 31 Jan + 1 month = 28/29 Feb)
+        function addMonthsClamped(y, m, d, n) {
+            const total = (m - 1) + n;
+            const ny = y + Math.floor(total / 12);
+            const nm = ((total % 12) + 12) % 12; // 0-based
+            const daysInMonth = new Date(ny, nm + 1, 0).getDate();
+            const nd = Math.min(d, daysInMonth);
+            return `${ny}-${String(nm + 1).padStart(2, '0')}-${String(nd).padStart(2, '0')}`;
+        }
+
+        // Break the span between two dates into calendar years, months, weeks and days.
+        // Whole months are counted from the earlier date (never cumulatively, so there's
+        // no drift), then the leftover days are split into weeks + days.
+        function calculateDurationBreakdown(date1, date2) {
+            const [start, end] = date1 <= date2 ? [date1, date2] : [date2, date1];
+            const [sy, sm, sd] = start.split('-').map(Number);
+            const [ey, em] = end.split('-').map(Number);
+
+            let totalMonths = (ey - sy) * 12 + (em - sm);
+            let anchor = addMonthsClamped(sy, sm, sd, totalMonths);
+            if (anchor > end) {
+                totalMonths--;
+                anchor = addMonthsClamped(sy, sm, sd, totalMonths);
+            }
+
+            const remainingDays = calculateDaysBetween(anchor, end);
+            return {
+                years: Math.floor(totalMonths / 12),
+                months: totalMonths % 12,
+                weeks: Math.floor(remainingDays / 7),
+                days: remainingDays % 7
+            };
+        }
+
+        function updateDurationBreakdown(startDate, endDate) {
+            const parts = calculateDurationBreakdown(startDate, endDate);
+            const units = [
+                ['durYears', parts.years, 'year'],
+                ['durMonths', parts.months, 'month'],
+                ['durWeeks', parts.weeks, 'week'],
+                ['durDays', parts.days, 'day']
+            ];
+            const summary = [];
+            units.forEach(([id, value, unit]) => {
+                const label = value === 1 ? unit : unit + 's';
+                document.getElementById(id).textContent = value;
+                document.getElementById(id + 'Unit').textContent = label;
+                summary.push(`${value} ${label}`);
+            });
+            const el = document.getElementById('durationBreakdown');
+            el.title = summary.join(', ');
+            el.setAttribute('aria-label', summary.join(', '));
         }
 
         // Calculate working days (Monday-Friday, excluding public holidays)
@@ -1214,6 +1301,7 @@
 
                 document.getElementById('daysBetween').textContent = days;
                 document.getElementById('workingDays').textContent = workingDays;
+                updateDurationBreakdown(startDate, endDate);
 
                 updateDayOfWeek();
                 updateHolidaysList();
