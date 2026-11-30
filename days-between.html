@@ -131,6 +131,60 @@
             font-size: 0.95em;
         }
 
+        .date-steppers {
+            display: flex;
+            gap: 8px;
+        }
+
+        .step-group {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: stretch;
+            border: 2px solid rgba(74, 93, 71, 0.12);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .step-group button {
+            background: white;
+            border: none;
+            color: #4A5D47;
+            font-family: inherit;
+            font-size: 1.1em;
+            font-weight: 600;
+            line-height: 1;
+            padding: 6px 10px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .step-group button:hover {
+            background: rgba(74, 93, 71, 0.08);
+        }
+
+        .step-group button:active {
+            background: rgba(74, 93, 71, 0.16);
+        }
+
+        .step-group button:focus-visible {
+            outline: 2px solid #4A5D47;
+            outline-offset: -2px;
+        }
+
+        .step-group .step-label {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8em;
+            font-weight: 500;
+            color: #6B5F54;
+            border-left: 1px solid rgba(74, 93, 71, 0.12);
+            border-right: 1px solid rgba(74, 93, 71, 0.12);
+            user-select: none;
+        }
+
         .day-of-week {
             margin-top: 8px;
             color: #6B5F54;
@@ -303,6 +357,14 @@
 
             .date-inputs {
                 gap: 15px;
+            }
+
+            .date-steppers {
+                gap: 6px;
+            }
+
+            .step-group button {
+                padding: 6px 7px;
             }
         }
 
@@ -557,12 +619,14 @@
                     <div class="date-input-group">
                         <label for="startDate">Start Date:</label>
                         <input type="date" id="startDate">
+                        <div class="date-steppers" data-target="startDate" data-name="Start date"></div>
                         <div class="day-of-week" id="startDayOfWeek"></div>
                     </div>
 
                     <div class="date-input-group">
                         <label for="endDate">End Date:</label>
                         <input type="date" id="endDate">
+                        <div class="date-steppers" data-target="endDate" data-name="End date"></div>
                         <div class="day-of-week" id="endDayOfWeek"></div>
                     </div>
                 </div>
@@ -1309,6 +1373,53 @@
             }
         }
 
+        // Move a date input back/forward by days, weeks or months.
+        // Months clamp to the target month's length (31 Jan + 1 month = 28/29 Feb).
+        function stepDate(inputId, unit, direction) {
+            const input = document.getElementById(inputId);
+            const current = input.value || getTodayString();
+            let next;
+            if (unit === 'month') {
+                const [y, m, d] = current.split('-').map(Number);
+                next = addMonthsClamped(y, m, d, direction);
+            } else {
+                next = addDays(current, direction * (unit === 'week' ? 7 : 1));
+            }
+            input.value = next;
+            updateDisplay();
+        }
+
+        // Build the ‹ Day › / ‹ Week › / ‹ Month › controls under each date input
+        function buildDateSteppers() {
+            const units = [['day', 'Day'], ['week', 'Week'], ['month', 'Month']];
+            document.querySelectorAll('.date-steppers').forEach(container => {
+                const target = container.dataset.target;
+                const name = container.dataset.name;
+                units.forEach(([unit, label]) => {
+                    const group = document.createElement('div');
+                    group.className = 'step-group';
+
+                    const makeButton = (direction, symbol) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.textContent = symbol;
+                        const text = `${direction < 0 ? 'Back' : 'Forward'} 1 ${unit}`;
+                        btn.title = text;
+                        btn.setAttribute('aria-label', `${name}: ${text.toLowerCase()}`);
+                        btn.addEventListener('click', () => stepDate(target, unit, direction));
+                        return btn;
+                    };
+
+                    const labelEl = document.createElement('span');
+                    labelEl.className = 'step-label';
+                    labelEl.textContent = label;
+
+                    group.append(makeButton(-1, '‹'), labelEl, makeButton(1, '›'));
+                    container.appendChild(group);
+                });
+            });
+        }
+
         // Make a number editable
         function makeEditable(elementId, type) {
             if (isEditingDays) return;
@@ -1530,6 +1641,7 @@
             // Set default dates
             document.getElementById('startDate').value = getTodayString();
             document.getElementById('endDate').value = getNextChristmas();
+            buildDateSteppers();
 
             // Fetch countries and set up country selector
             await fetchCountries();
