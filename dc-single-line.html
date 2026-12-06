@@ -1854,6 +1854,13 @@ const SLD = {};
     // XML needs exactly the same five escapes for text and attribute values.
     const escapeXml = escapeHtml;
 
+    // Colours come from opened design files and end up in SVG/HTML attributes and style values, so
+    // only plain hex colours are ever accepted; anything else falls back.
+    const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+    function safeColor(c, fallback) {
+        return typeof c === 'string' && HEX_COLOR.test(c) ? c : (fallback === undefined ? null : fallback);
+    }
+
     function debounce(fn, ms) {
         let t = null;
         const d = function () {
@@ -1954,7 +1961,7 @@ const SLD = {};
     }
 
     SLD.util = {
-        uid, clone, clamp, round, snap, escapeHtml, escapeXml, debounce, sum,
+        uid, clone, clamp, round, snap, escapeHtml, escapeXml, safeColor, debounce, sum,
         fmtNum, fmtPower, fmtApparent, fmtVoltage, fmtPct, fmtAmps, lerpCurve,
         isNum
     };
@@ -2856,7 +2863,7 @@ const SLD = {};
             if (typeof st.id !== 'string' || !st.id || streamIds.has(st.id)) st.id = freshId('s', streamIds);
             streamIds.add(st.id);
             st.name = str(st.name, String.fromCharCode(65 + (i % 26)));
-            st.color = typeof st.color === 'string' && st.color ? st.color : C.streamPalette[i % C.streamPalette.length];
+            st.color = SLD.util.safeColor(st.color, C.streamPalette[i % C.streamPalette.length]);   // hex only: it is written into markup
             return st;
         });
 
@@ -6168,7 +6175,7 @@ const SLD = {};
         });
         const pack = (sid, name, color, R) => ({ streamId: sid, name, color, sourceKw: R.sourceKw, upsFirmKw: R.upsFirmKw,
             upsLoadKw: R.upsLoadKw, itKw: R.itKw, lossKw: R.lossKw, maxLoadingPct: R.maxLoadingPct });
-        const out = streams.map(s => pack(s.id, s.name, s.color || null, row(s.id)));
+        const out = streams.map(s => pack(s.id, s.name, SLD.util.safeColor(s.color), row(s.id)));
         const un = rows.get(null);
         if (un && (un.used || un.maxLoadingPct > 0 || un.upsFirmKw > 0)) out.push(pack(null, 'Unassigned', null, un));
         return out;
@@ -6366,7 +6373,7 @@ const SLD = {};
                 if (!indeg.get(w)) stack.push(w);
             });
         }
-        const streamColor = new Map((Array.isArray(doc.streams) ? doc.streams : []).map(s => [s.id, s.color]));
+        const streamColor = new Map((Array.isArray(doc.streams) ? doc.streams : []).map(s => [s.id, SLD.util.safeColor(s.color)]));
         const nodes = [];
         const order = id => (id.indexOf('sink:') === 0 ? 1 : id.indexOf('loss:') === 0 ? 2 : 0);
         Array.from(ids).sort((a, b) => order(a) - order(b)).forEach(id => {
@@ -8851,7 +8858,7 @@ const SLD = {};
         const byId = new Map();
         (doc.components || []).forEach(function (c) { byId.set(c.id, c); });
         const streamColor = new Map();
-        (doc.streams || []).forEach(function (s) { streamColor.set(s.id, s.color); });
+        (doc.streams || []).forEach(function (s) { const col = SLD.util.safeColor(s.color); if (col) streamColor.set(s.id, col); });
         const sc = activeScenario(doc);
         const sel = opts.selection || { comps: [], conns: [] };
         return {
@@ -9719,7 +9726,7 @@ const SLD = {};
             const used = new Set(comps.map(function (c) { return c.streamId; }));
             const streams = (ctx.doc.streams || []).filter(function (s) { return used.has(s.id); });
             if (streams.length) rows.push({ title: 'Streams' });
-            streams.forEach(function (s) { rows.push({ color: s.color, label: s.name || s.id }); });
+            streams.forEach(function (s) { rows.push({ color: SLD.util.safeColor(s.color, '#3A2F28'), label: s.name || s.id }); });
             if (streams.length && comps.some(function (c) { return !c.streamId || !ctx.streamColor.has(c.streamId); })) {
                 rows.push({ color: INK, label: 'Unassigned' });
             }
@@ -11682,7 +11689,7 @@ const SLD = {};
         }
         if (it.swatch) {
             const sw = el('span', 'menu-swatch');
-            sw.style.background = it.swatch;
+            sw.style.background = (SLD.util && SLD.util.safeColor) ? (SLD.util.safeColor(it.swatch) || 'transparent') : 'transparent';
             b.appendChild(sw);
         }
         const lab = el('span', 'menu-label', it.label);
@@ -17947,7 +17954,7 @@ const SLD = {};
         item(C.source, 'Sources');
         if (view.mode === 'component') {
             const streams = (data.doc && data.doc.streams) || [];
-            streams.forEach(function (s) { if (s.color) item(s.color, 'Stream ' + s.name); });
+            streams.forEach(function (s) { const col = SLD.util.safeColor(s.color); if (col) item(col, 'Stream ' + s.name); });
             item(C.neutral, 'Unassigned');
         } else {
             item(C.neutral, 'Distribution stages');
@@ -18107,7 +18114,7 @@ const SLD = {};
         // Legend line (swatch + text), measured with the same glyph estimate as labels.
         let legend = [[C.source, 'Sources']];
         if (view.mode === 'component') {
-            (a.doc.streams || []).forEach(function (s) { if (s.color) legend.push([s.color, 'Stream ' + s.name]); });
+            (a.doc.streams || []).forEach(function (s) { const col = SLD.util.safeColor(s.color); if (col) legend.push([col, 'Stream ' + s.name]); });
             legend.push([C.neutral, 'Unassigned']);
         } else legend.push([C.neutral, 'Distribution stages']);
         legend = legend.concat([[C.it, 'IT load'], [C.cooling, 'Cooling'], [C.facility, 'Facility'], [C.loss, 'Losses']]);
@@ -18373,6 +18380,7 @@ const SLD = {};
     }
     function chip(color) {
         const s = h('span', 'an-chip');
+        color = SLD.util.safeColor(color);
         if (color) s.style.background = color; else s.classList.add('is-none');
         return s;
     }
@@ -19363,7 +19371,7 @@ const SLD = {};
             const room = rooms.get(c.roomId);
             return {
                 id: c.id, name: c.name || c.id, type: t ? t.label : c.type, typeKey: c.type,
-                stream: s ? s.name : '', streamColor: s ? s.color : null, room: room ? room.name : '',
+                stream: s ? s.name : '', streamColor: s ? SLD.util.safeColor(s.color) : null, room: room ? room.name : '',
                 rating: rating,
                 kw: isSource ? num(r.genKw || r.pOutKw) : num(r.pInKw),
                 kva: isSource ? num(r.sOutKva) : num(r.sInKva),
