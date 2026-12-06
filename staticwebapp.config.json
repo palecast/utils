@@ -73,6 +73,14 @@
       "rewrite": "/dc-room-viewer-guide.html"
     },
     {
+      "route": "/dc-single-line",
+      "rewrite": "/dc-single-line.html"
+    },
+    {
+      "route": "/dc-single-line-guide",
+      "rewrite": "/dc-single-line-guide.html"
+    },
+    {
       "route": "/disclaimer",
       "rewrite": "/disclaimer.html"
     },
@@ -169,6 +177,16 @@
     {
       "route": "/dc-room-viewer-guide.html",
       "redirect": "/dc-room-viewer-guide",
+      "statusCode": 301
+    },
+    {
+      "route": "/dc-single-line.html",
+      "redirect": "/dc-single-line",
+      "statusCode": 301
+    },
+    {
+      "route": "/dc-single-line-guide.html",
+      "redirect": "/dc-single-line-guide",
       "statusCode": 301
     },
     {

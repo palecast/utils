@@ -30,6 +30,8 @@ npx serve .
 - `disclaimer.html` — Shared terms/disclaimer page linked from tool footers
 - `org-chart-guide.html` — Static how-to guide for the Org Chart tool, linked from its header Help button
 - `dc-room-viewer-guide.html` — Static how-to guide for the DC Room Viewer tool, linked from its header Help button
+- `dc-single-line.html` — DC Single-Line Designer: electrical single-line diagrams for 5–50 MW data centres with a power-balance solver, scenarios, Sankey and PUE (see below)
+- `dc-single-line-guide.html` — Static how-to guide for the DC Single-Line Designer, linked from its header Help button
 - `dc-inventory.html` — **Obsolete**: unmaintained, deliberately absent from `index.html` (role-gated in `staticwebapp.config.json`); do not extend
 
 ### DC Room Viewer: 2D plan vs 3D view
@@ -59,6 +61,28 @@ Equipment is rendered with `InstancedMesh` (one unit box scaled per instance, pl
 monitoring markers and one for front faces), which keeps a 2,000-rack hall at ~6 draw calls while
 still giving per-object picking via `instanceId` → `userData.instanceIds`.
 
+### DC Single-Line Designer: module layout
+
+`dc-single-line.html` is one inline `<script>` that starts `const SLD = {};`. Each module is an
+IIFE that attaches one namespace to `SLD` (e.g. `SLD.engine`), separated by
+`// ===================== MODULE: <name> =====================` banners, in this order: util, catalog, model, rules, templates,
+engine, layout, symbols, render, app, ui, fileio, editor, inspector, scenarios, sankey, analysis,
+main. Modules only reference each other inside functions, never at load time, and optional modules
+are called behind existence guards.
+
+- `SLD.app.doc` is the single authoritative document (the saved `.sld.json`). Every edit goes
+  through `SLD.app.commit(label, fn)` (one undo step; re-runs auto-layout on topology changes when
+  `settings.autoArrange` is on, then re-solves and redraws).
+- **engine** (`SLD.engine.solve`, capacity, contingency, annual, sankey…) and **layout**
+  (`SLD.layout.auto` / `route`) are pure functions of `doc`: no DOM, no mutation (`layout.apply`
+  is the only writer of positions). util, catalog, model, rules and templates are pure as well.
+  Render, the Sankey and the analysis view only read `doc` and the solve result.
+- **Adding a component type:** define it in the catalog's type list (ports, defaults, inspector
+  `fields` with `help`) and add palette presets; allow its connections in the rules' feeder matrix
+  (`SLD.rules.ALLOWED`); give it a drawing in the symbols module; then teach the engine its
+  demand/loss/loading. `model.ensureDefaults` drops unknown types, so all four steps are needed.
+- Zero JS dependencies: SVG drawing, auto-layout, Sankey and charts are hand-built.
+
 ### Visual Design Conventions
 
 See [DESIGN.md](DESIGN.md) for the full style guide (colors, typography, components, motion, responsive rules). Quick summary:
@@ -85,6 +109,7 @@ When adding or modifying a tool, follow DESIGN.md rather than copying styles fro
 - **three.js** (`cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js`, ESM dynamic `import()` on first use) — used by `dc-room-viewer.html` for its read-only 3D view. No SRI is possible: jsDelivr minifies these modules on the fly and the entry pulls in `three.core.min.js`, so the exact version pin is the mitigation (same reasoning as `pdfjs-dist` below). It is loaded lazily, so rooms only ever edited in 2D never fetch it
 - **pdfjs-dist** (`cdn.jsdelivr.net/npm/pdfjs-dist@6.1.200`, ESM dynamic import + CDN worker via `GlobalWorkerOptions.workerSrc`) — used by `pdf-toolbox.html` for page thumbnails, the redaction editor, and rasterising redacted pages on export (redaction flattens a page to an image so covered content is truly removed; pages are copied by ref through one `PDFObjectCopier` per source so internal links land on the exported page; links to a redacted page are retargeted to its image page, links to deleted or unexported pages are removed, and any stray page left outside the page tree is stripped to its geometry before unreachable objects are dropped, so that content never ships). v4+ is ESM-only, so no SRI is possible on the dynamic import; the exact version pin is the mitigation
 - **fflate** (`cdn.jsdelivr.net/npm/fflate@0.8.3`, SRI-pinned) — used by `pdf-toolbox.html` for the split-to-ZIP export (store-only zipping), and by `org-chart.html` to repack Excel exports with a real table (ListObject), frozen header and sized columns
+- **None for `dc-single-line.html`** — it loads only Inter from Google Fonts; no JS libraries and no network calls
 - **frankfurter.dev API** (`api.frankfurter.dev/v1`) — live and historical ECB exchange rates, used by both currency tools. No API key required.
 - **Open-Meteo APIs** (`marine-api.open-meteo.com`, `api.open-meteo.com`, `geocoding-api.open-meteo.com`) — marine conditions, weather forecast, and place search, used only by `coastal-conditions.html`. No API key required.
 
@@ -105,8 +130,11 @@ Several tools persist user state to `localStorage`:
 | `org-chart.html` | `orgChartAutosave:<tabId>` | Per-tab crash-recovery snapshot of unsaved working data (debounced; cleared on save/open; restore offered on next visit for snapshots whose tab is dead, judged via the `orgChartAutosaveHb:<tabId>` heartbeat key; tab id lives in `sessionStorage` as `orgChartTabId`) |
 | `dc-room-viewer.html` | `dcRoomViewerUiState` | UI chrome only (sidebar/section collapse state) plus the 3D view's show/hide toggles |
 | `dc-room-viewer.html` | `dcRoomAutosave:<tabId>` | Per-tab crash-recovery snapshot of the unsaved room document (same heartbeat scheme as org-chart, via `dcRoomAutosaveHb:<tabId>` and `sessionStorage` `dcRoomTabId`) |
+| `dc-single-line.html` | `dcSldUiState` | UI chrome only (sidebar/section collapse state) |
+| `dc-single-line.html` | `dcSldAutosave:<tabId>` | Per-tab crash-recovery snapshot of the unsaved design (same heartbeat scheme, via `dcSldAutosaveHb:<tabId>` and `sessionStorage` `dcSldTabId`) |
+| `dc-single-line.html` | `dcSldMinimap` | Diagram minimap collapsed (`'1'`) or expanded |
 
-`org-chart.html` also uses a `BroadcastChannel` (`org-chart-tabs`) to warn when the same file appears to be open in more than one tab; `dc-room-viewer.html` does the same on `dc-room-tabs`.
+`org-chart.html` also uses a `BroadcastChannel` (`org-chart-tabs`) to warn when the same file appears to be open in more than one tab; `dc-room-viewer.html` does the same on `dc-room-tabs`, and `dc-single-line.html` on `dc-sld-tabs`.
 
 `cost-splitter.html` and `days-between.html` do **not** persist state.
 
@@ -126,7 +154,7 @@ function escapeHtml(str) {
 
 Similarly, `qr-generator.html` has `escapeVCardField()` (escapes `\`, `;`, `,`) and `escapeWiFiString()` (escapes `\`, `;`, `,`, `:`, `"`) for format-specific output.
 
-`org-chart.html` carries a Content-Security-Policy `<meta>` tag guaranteeing org data cannot leave the browser: network access is limited to same-origin, the SRI-pinned jsDelivr libraries, and Google Fonts (`connect-src 'self' cdn.jsdelivr.net`). `dc-room-viewer.html` carries a similar (slightly tighter, `connect-src 'self'`) CSP. When changing either tool's CDN dependencies or adding network calls, update both the CSP and the SRI hashes.
+`org-chart.html` carries a Content-Security-Policy `<meta>` tag guaranteeing org data cannot leave the browser: network access is limited to same-origin, the SRI-pinned jsDelivr libraries, and Google Fonts (`connect-src 'self' cdn.jsdelivr.net`). `dc-room-viewer.html` carries a similar (slightly tighter, `connect-src 'self'`) CSP. When changing either tool's CDN dependencies or adding network calls, update both the CSP and the SRI hashes. `dc-single-line.html` is the strictest: `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'none'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'` — no network access at all beyond the font; exports are built in-page as blobs.
 
 ### No Back-End
 

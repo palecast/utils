@@ -32,6 +32,9 @@ Design and model org structures. Import/export Excel/CSV, filter by department o
 ### 🗄️ DC Room Viewer
 Design and visualise data-centre room layouts to scale: place racks, PDUs and cooling from a component library onto a tile grid, draw walls, doors, cages and containment, colour equipment by customer or power draw, and export to PNG or PDF. Rooms and component libraries are plain JSON files. Has its own [how-to guide](https://www.duplessis.uk/dc-room-viewer-guide).
 
+### ⚡ DC Single-Line Designer
+Design and visualise electrical single-line diagrams for 5–50 MW data centres, from the grid incomer through transformers, MV/LV switchgear, UPS or DRUPS and PDUs to the IT, cooling and facility loads. Generate a sized 2N, catcher or distributed-redundant design from a template, then edit it on an auto-arranged diagram. A power-balance solver gives kW/kVA, losses and loading for every part; scenarios cover stream loss, utility failure and a single-failure sweep; a Sankey view and an analysis page show the power flow, design-point and annualised PUE. Designs are plain `.sld.json` files and nothing leaves the browser. Has its own [how-to guide](https://www.duplessis.uk/dc-single-line-guide).
+
 ### ☀️ Daylight Hours
 Visualize sunrise and sunset for every day of the year for any city, as a ribbon chart with hover details.
 

@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DC Single-Line Designer — How-To Guide</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #FAF8F5;
+            --surface: #FFFFFF;
+            --text: #3A2F28;
+            --text-muted: #6B5F54;
+            --accent: #4A5D47;
+            --accent-hover: #3D4E3B;
+            --border: rgba(74, 93, 71, 0.12);
+            --tint: rgba(232, 229, 223, 0.4);
+            --pill-bg: #E8E5DF;
+        }
+
+        html { scroll-padding-top: 88px; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                         Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        header {
+            position: sticky; top: 0; z-index: 50;
+            padding: 16px 24px;
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .logo-box {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: var(--accent); color: var(--bg);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: 14px;
+        }
+        .brand-title { font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
+        .brand-sub { font-size: 12px; color: var(--text-muted); }
+        .open-app {
+            padding: 10px 20px;
+            border: none; border-radius: 8px;
+            background: var(--accent); color: #fff;
+            font: 600 14px 'Inter', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .open-app:hover { background: var(--accent-hover); transform: translateY(-1px); }
+
+        main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px 20px 60px;
+        }
+
+        .lead {
+            font-size: 1.1rem; font-weight: 300; color: var(--text-muted);
+            line-height: 1.7;
+            margin: 24px 0 28px;
+        }
+
+        .toc {
+            background: var(--tint);
+            border: 1px solid rgba(74, 93, 71, 0.06);
+            border-radius: 16px;
+            padding: 24px 28px;
+            margin-bottom: 36px;
+        }
+        .toc .toc-label {
+            font-size: 11px; font-weight: 600; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 1.1px;
+            margin-bottom: 12px;
+        }
+        .toc ol {
+            columns: 2; column-gap: 32px;
+            padding-left: 20px;
+            font-size: 14px;
+        }
+        .toc li { margin-bottom: 6px; break-inside: avoid; }
+        .toc a { color: var(--accent); text-decoration: none; }
+        .toc a:hover { text-decoration: underline; }
+
+        section { margin-bottom: 44px; }
+        h2 {
+            font-size: 1.4rem; font-weight: 600; color: var(--accent);
+            margin-bottom: 6px;
+            padding-top: 12px;
+        }
+        .h2-sub { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 16px; }
+        h3 { font-size: 1.02rem; font-weight: 600; color: var(--text); margin: 22px 0 8px; }
+        p { margin-bottom: 12px; font-size: 15px; }
+        ul, ol { padding-left: 24px; margin-bottom: 12px; font-size: 15px; }
+        li { margin-bottom: 6px; }
+        a { color: var(--accent); }
+
+        .steps {
+            counter-reset: step;
+            list-style: none;
+            padding-left: 0;
+        }
+        .steps li {
+            counter-increment: step;
+            position: relative;
+            padding-left: 40px;
+            margin-bottom: 10px;
+        }
+        .steps li::before {
+            content: counter(step);
+            position: absolute; left: 0; top: 1px;
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            background: var(--accent); color: #fff;
+            font-size: 13px; font-weight: 600;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        kbd {
+            display: inline-block;
+            padding: 1px 7px;
+            border: 1px solid rgba(74, 93, 71, 0.25);
+            border-bottom-width: 2px;
+            border-radius: 6px;
+            background: var(--surface);
+            font: 500 12.5px 'Inter', sans-serif;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        .table-wrap { overflow-x: auto; margin: 14px 0 18px; border-radius: 12px; }
+        .table-wrap table { margin: 0; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0 18px;
+            font-size: 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        th, td { padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+        th {
+            font-size: 11.5px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.8px; color: var(--text-muted);
+            background: var(--tint);
+        }
+        tr:last-child td { border-bottom: none; }
+        td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+        code {
+            font-family: 'SF Mono', Menlo, Consolas, monospace;
+            font-size: 13px;
+            background: var(--pill-bg);
+            padding: 1px 6px;
+            border-radius: 5px;
+        }
+        pre {
+            background: #33302B;
+            color: #EDE9E2;
+            border-radius: 12px;
+            padding: 16px 18px;
+            overflow-x: auto;
+            margin: 12px 0 18px;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+        pre code { background: none; padding: 0; color: inherit; }
+
+        .callout {
+            background: var(--tint);
+            border-left: 4px solid var(--accent);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin: 14px 0;
+            font-size: 14px;
+        }
+        .callout p { font-size: 14px; margin-bottom: 6px; }
+        .callout p:last-child { margin-bottom: 0; }
+        .callout-warn { border-left-color: #C9A227; background: rgba(201, 162, 39, 0.08); }
+
+        /* Symbol legend: drawings generated from the tool's own symbol module. */
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 14px 0 18px;
+        }
+        .sym {
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+            text-align: center;
+            padding: 8px 4px;
+            border-radius: 8px;
+        }
+        .sym svg { display: block; overflow: visible; }
+        .sym figcaption { font-size: 12.5px; color: var(--text-muted); line-height: 1.35; }
+        .sym-wide { grid-column: span 2; }
+
+        .swatch {
+            display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+            vertical-align: -1px; margin-right: 6px;
+        }
+
+        dl.faq dt { font-weight: 600; margin-top: 16px; font-size: 15px; }
+        dl.faq dd { margin: 4px 0 0; font-size: 15px; color: var(--text); }
+
+        footer {
+            border-top: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.3);
+            padding: 32px 24px;
+            text-align: center;
+            font-size: 0.875rem;
+            font-weight: 300;
+            color: var(--text-muted);
+        }
+        footer a { color: var(--text-muted); }
+        footer a:hover { color: var(--text); }
+
+        @media (max-width: 768px) {
+            .toc ol { columns: 1; }
+            /* The title wraps on a phone, so a sticky header would hide anchor targets. */
+            header { flex-wrap: wrap; gap: 10px; position: static; }
+            html { scroll-padding-top: 12px; }
+            th, td { padding: 8px 10px; }
+            .sym-wide { grid-column: span 1; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <div class="logo-box">SL</div>
+            <div>
+                <div class="brand-title">DC Single-Line Designer — How-To Guide</div>
+                <div class="brand-sub">Data-centre power topology, power balance &amp; PUE</div>
+            </div>
+        </div>
+        <a class="open-app" href="/dc-single-line">Open the tool →</a>
+    </header>
+
+    <main>
+        <p class="lead">
+            DC Single-Line Designer draws and checks the electrical single-line diagram of a
+            5–50 MW data centre: grid incomers, transformers, MV and LV switchgear, UPS or DRUPS,
+            PDUs and the IT racks, together with the cooling and facility loads they carry. A
+            power-balance solver gives kW, kvar, kVA, losses and loading against firm capacity for
+            every part; scenarios test stream loss, utility failure and every single failure; a
+            Sankey view and an analysis page turn the result into PUE and an annual energy
+            estimate. Designs are plain JSON files on your machine — nothing leaves your browser.
+        </p>
+
+        <div class="toc">
+            <div class="toc-label">Contents</div>
+            <ol>
+                <li><a href="#what">What it is, and what it is not</a></li>
+                <li><a href="#quick-start">Quick start</a></li>
+                <li><a href="#screen">The screen</a></li>
+                <li><a href="#diagram">Reading the diagram</a></li>
+                <li><a href="#editing">Building and editing</a></li>
+                <li><a href="#shortcuts">Keyboard and mouse</a></li>
+                <li><a href="#components">Component reference</a></li>
+                <li><a href="#topologies">Streams and redundancy topologies</a></li>
+                <li><a href="#calculation">How the calculation works</a></li>
+                <li><a href="#scenarios">Scenarios</a></li>
+                <li><a href="#sankey">The Sankey view</a></li>
+                <li><a href="#analysis">The Analysis view</a></li>
+                <li><a href="#files">Files, exports and privacy</a></li>
+                <li><a href="#worked-example">Worked example: 10 MW 2N</a></li>
+                <li><a href="#faq">Troubleshooting and FAQ</a></li>
+            </ol>
+        </div>
+
+        <!-- ============================================================ 1 -->
+        <section id="what">
+            <h2>1. What it is, and what it is not</h2>
+            <p class="h2-sub">A concept-stage topology and power-balance tool.</p>
+            <p>
+                Use it to lay out a critical power architecture, size the main plant, see where the
+                power goes and check that the design survives the failures it is meant to survive.
+                It is built for the early stages of a project — option studies, basis-of-design
+                reviews, capacity planning, "what if we add a hall" questions — where a full
+                electrical analysis package is too slow and a spreadsheet hides the topology.
+            </p>
+            <p>The solver is a <strong>steady-state power balance</strong>. It works out, for each operating scenario:</p>
+            <ul>
+                <li>which parts are energised, which breakers are open or closed, and which input every ATS/STS is on;</li>
+                <li>real, reactive and apparent power through every component and connection;</li>
+                <li>transformer, UPS/DRUPS, PDU, busbar and cable losses;</li>
+                <li>loading of every rated part against its <em>firm</em> capacity (redundant units excluded);</li>
+                <li>IT load served and shed, cooling and facility demand, grid import and power factor, and PUE.</li>
+            </ul>
+            <div class="callout callout-warn">
+                <p><strong>It is not</strong> a short-circuit / fault-level study, a protection or
+                discrimination study, a voltage-drop or cable-sizing calculation, an arc-flash
+                assessment, a harmonic study or a transient/ride-through simulation. It does not
+                model battery autonomy, generator start times, phase unbalance or frequency.</p>
+                <p>All results are engineering estimates from the inputs you give it. Use them to
+                compare options and frame a design, then verify the design with proper studies by a
+                qualified engineer. See the <a href="/disclaimer">disclaimer</a>.</p>
+            </div>
+        </section>
+
+        <!-- ============================================================ 2 -->
+        <section id="quick-start">
+            <h2>2. Quick start</h2>
+            <p class="h2-sub">From nothing to a sized design and its PUE in about two minutes.</p>
+            <ol class="steps">
+                <li><strong>Open the tool.</strong> On a first visit it loads an example: a 10 MW,
+                    two-hall, 2N design with static UPS, standby generators and chilled-water cooling.
+                    To make your own, choose <strong>New ▾ → From template…</strong>, set
+                    <em>Design IT load</em>, <em>Data halls</em>, <em>Topology</em>, <em>UPS</em>,
+                    voltages, <em>Power block</em>, <em>Load per rack</em> and <em>Cooling</em>, and
+                    press <strong>Generate design</strong>. The template sizes every part for normal
+                    operation, the loss of any one stream and utility failure.</li>
+                <li><strong>Read the diagram.</strong> Power flows top to bottom. Press <kbd>F</kbd>
+                    (or <strong>Fit</strong>) to see everything, then zoom in with the mouse wheel and
+                    <kbd>Ctrl/Cmd</kbd> or a trackpad pinch. Each part shows its name, its rating and,
+                    on the third line, what it is doing: <code>1.01 MW · 47 %</code> means 1.01 MW
+                    delivered at 47 % of firm capacity. Click a part to see the full figures in the
+                    inspector on the right.</li>
+                <li><strong>Change the IT load.</strong> Drag the <strong>IT load</strong> slider in
+                    the toolbar (5–100 % of design). Everything re-solves as you drag: the KPI strip
+                    (<em>Grid</em>, <em>IT load</em>, <em>PUE</em>, <em>Peak</em>) updates and the
+                    loads, losses and loadings on the diagram follow.</li>
+                <li><strong>Try a failure.</strong> Pick <em>Loss of stream A</em> in the
+                    <strong>Scenario</strong> list. The A side turns grey and crossed out, stream B
+                    carries everything, and any part above 90 % of firm capacity is flagged.</li>
+                <li><strong>Look at Sankey and Analysis.</strong> The <strong>Sankey</strong> tab
+                    shows where every kW goes from the grid to the racks. <strong>Analysis</strong>
+                    gives PUE at the design point and annualised, the "MVA in → IT kW out"
+                    waterfall, a scenario table, the single-failure sweep and a component schedule.</li>
+                <li><strong>Save.</strong> <strong>Save</strong> (<kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd>)
+                    writes a <code>.sld.json</code> file. In Chrome and Edge the file stays linked, so
+                    later saves overwrite it in place; other browsers download a fresh copy.</li>
+            </ol>
+        </section>
+
+        <!-- ============================================================ 3 -->
+        <section id="screen">
+            <h2>3. The screen</h2>
+            <div class="table-wrap"><table>
+                <tr><th>Area</th><th>What it holds</th></tr>
+                <tr><td>Header</td><td>File name (a dot means unsaved changes), <em>New ▾</em> (Blank design / From template…), <em>Open…</em>, <em>Save</em>, <em>Save As…</em>, <em>Export ▾</em>, undo / redo, <em>Help</em> (this page) and <em>Disclaimer</em>. The <em>i</em> button explains how your data is handled.</td></tr>
+                <tr><td>Toolbar</td><td>View tabs <em>Diagram / Sankey / Analysis</em>; the <em>Scenario</em> list and <em>Scenarios…</em> manager; the <em>IT load</em> slider with the MW it represents; <em>Overlay</em> (Streams / Loading / Voltage) and <em>Flows</em>; <em>Auto-layout</em> and <em>Auto-arrange</em>; zoom − / % / + and <em>Fit</em>.</td></tr>
+                <tr><td>KPI strip</td><td><em>Grid</em> (MVA imported, with <em>+ gen</em> kW when generators run alongside; when nothing comes from the grid it changes to <em>Source … on gen</em>, the apparent power from generators or DRUPS engines), <em>IT load</em> served (with the shed amount in red if any), design-point <em>PUE</em>, <em>Peak</em> loading and the part that reaches it (click to select it), and the issues badge (click to open the issues list).</td></tr>
+                <tr><td>Left panel</td><td><em>Components</em> palette with a filter box; <em>Streams</em> manager; <em>Rooms</em> manager. Collapse it with the ◀ handle.</td></tr>
+                <tr><td>Canvas</td><td>The single-line diagram, with a legend bottom-left and an <em>Overview</em> minimap bottom-right whenever the diagram is larger than the window.</td></tr>
+                <tr><td>Right panel</td><td>The <em>Inspector</em>: properties and live results of the selection; with nothing selected, the design settings, key results and the issues list.</td></tr>
+            </table></div>
+            <p>The side panels belong to the diagram: the Sankey and Analysis tabs hide them and use the
+            full width. Below 768 px wide both panels start collapsed and open over the canvas.</p>
+        </section>
+
+        <!-- ============================================================ 4 -->
+        <section id="diagram">
+            <h2>4. Reading the diagram</h2>
+            <p class="h2-sub">IEC-style line symbols, drawn in the colour of their stream.</p>
+
+            <h3>Symbols</h3>
+            <p>These are the tool's own drawings. Mechanical and facility loads take the symbol of
+            their <em>Equipment</em> / <em>Load type</em> setting; the symbol never changes the maths.</p>
+            <div class="legend" role="list" aria-label="Component symbols">
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-grid" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="5" width="28" height="22" rx="1.5"/><path d="M25.33 5 V27 M34.67 5 V27 M16 12.33 H44 M16 19.67 H44" stroke-width="1.1"/><path d="M30 27 V60"/><path d="M24.5 38 L30 47 L35.5 38 Z" fill="#FFFFFF"/></g></svg><figcaption>Grid incomer</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-generator" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="25" r="17"/><text x="30" y="27.5" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="currentColor" stroke="none">G</text><path d="M24 33.5 q3 -3.9 6 0 t6 0" stroke-width="1.3"/><path d="M30 42 V60"/></g></svg><figcaption>Standby generator</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-transformer" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V9"/><circle cx="30" cy="21" r="12"/><circle cx="30" cy="39" r="12"/><path d="M30 51 V60"/></g></svg><figcaption>Transformer</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-ups" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V6 M30 48 V60"/><rect x="14" y="6" width="32" height="42" rx="1.5"/><path d="M14 27 H46 M14 27 L46 6 M14 48 L46 27" stroke-width="1.2"/><path d="M17 13 q2 -2.6 4 0 t4 0 M36 19.5 h7 M36 22.5 h7 M18 33 h7 M18 36 h7 M35 43.5 q2 -2.6 4 0 t4 0" stroke-width="1.15"/><path d="M46 27 H53 V31.5"/><path d="M48 31.5 H58" stroke-width="1.6"/><path d="M50.5 35.5 H55.5" stroke-width="2.6"/></g></svg><figcaption>Static UPS</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-drups" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V18 M30 42 V60"/><circle cx="30" cy="30" r="12"/><path d="M24 31.5 q3 -3.9 6 0 t6 0" stroke-width="1.4"/><path d="M18 30 H12.5 M42 30 H45.5 M47.5 30 H49"/><path d="M45.5 25.5 V34.5 M47.5 25.5 V34.5" stroke-width="1.3"/><rect x="6.5" y="18.5" width="6" height="23" rx="1.5" fill="#FFFFFF"/><rect x="49" y="22.5" width="10" height="15" rx="1.5" fill="#FFFFFF"/><text x="54" y="33.6" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="currentColor" stroke="none">D</text></g></svg><figcaption>DRUPS</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-ats" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="13" width="44" height="33" rx="2" stroke-width="1.1" stroke-dasharray="2.5 2"/><path d="M20 0 V20 M40 0 V20 M30 37 V60"/><path d="M30 37 L20.8 21.6" stroke-width="1.8"/><circle cx="20" cy="20" r="1.7" fill="#FFFFFF"/><circle cx="40" cy="20" r="1.7" fill="#FFFFFF"/><circle cx="30" cy="37" r="1.9" fill="currentColor" stroke="none"/></g></svg><figcaption>ATS</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-sts" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="13" width="44" height="33" rx="2" stroke-width="1.1" stroke-dasharray="2.5 2"/><g><path d="M20 0 V20 M15 20 H25 L20 28 Z M15 28 H25 M20 28 V34"/><path d="M22.5 26 l3.5 3" stroke-width="1.1"/></g><g><path d="M40 0 V20 M35 20 H45 L40 28 Z M35 28 H45 M40 28 V34"/><path d="M42.5 26 l3.5 3" stroke-width="1.1"/></g><path d="M20 34 H40 M30 34 V60"/></g></svg><figcaption>STS</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-pdu" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V6 M30 50 V60"/><rect x="12" y="6" width="36" height="44" rx="2"/><path d="M30 6 V18"/><path d="M17 18 H43" stroke-width="2.6"/><path d="M19 18 V31 M24.5 18 V31 M35.5 18 V31 M41 18 V31 M30 18 V31" stroke-width="1.2"/><circle cx="19" cy="31" r="1.5" fill="#FFFFFF" stroke-width="1.1"/><circle cx="24.5" cy="31" r="1.5" fill="#FFFFFF" stroke-width="1.1"/><circle cx="30" cy="31" r="1.5" fill="#FFFFFF" stroke-width="1.1"/><circle cx="35.5" cy="31" r="1.5" fill="#FFFFFF" stroke-width="1.1"/><circle cx="41" cy="31" r="1.5" fill="#FFFFFF" stroke-width="1.1"/></g></svg><figcaption>PDU</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-pdu-tx" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V6 M30 50 V60"/><rect x="12" y="6" width="36" height="44" rx="2"/><path d="M30 6 V9"/><circle cx="30" cy="15" r="6" stroke-width="1.3"/><circle cx="30" cy="23" r="6" stroke-width="1.3"/><path d="M30 29 V34"/><path d="M17 34 H43" stroke-width="2.6"/><path d="M19 34 V43 M24.5 34 V43 M30 34 V43 M35.5 34 V43 M41 34 V43" stroke-width="1.2"/><circle cx="19" cy="43" r="1.5" fill="#FFFFFF" stroke-width="1.1"/><circle cx="24.5" cy="43" r="1.5" fill="#FFFFFF" stroke-width="1.1"/><circle cx="30" cy="43" r="1.5" fill="#FFFFFF" stroke-width="1.1"/><circle cx="35.5" cy="43" r="1.5" fill="#FFFFFF" stroke-width="1.1"/><circle cx="41" cy="43" r="1.5" fill="#FFFFFF" stroke-width="1.1"/></g></svg><figcaption>PDU with transformer</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-rpp" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V4 M30 54 V60"/><rect x="18" y="4" width="24" height="50" rx="2"/><path d="M30 4 V10"/><path d="M30 10 V48" stroke-width="2.4"/><path d="M30 15 H23 M30 21 H37 M30 27 H23 M30 33 H37 M30 39 H23 M30 45 H37" stroke-width="1.2"/><path d="M30 48 V54"/></g></svg><figcaption>RPP</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-busway" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V22 M30 39 V60"/><rect x="4" y="22" width="52" height="9" rx="2"/><path d="M8 26.5 H52" stroke-width="0.9" stroke-dasharray="3 2"/><rect x="26" y="31" width="8" height="8" rx="1" fill="#FFFFFF" stroke-width="1.3"/><rect x="9" y="31" width="8" height="8" rx="1" fill="#FFFFFF" stroke-width="1.3"/><rect x="43" y="31" width="8" height="8" rx="1" fill="#FFFFFF" stroke-width="1.3"/><path d="M13 39 V44 M47 39 V44" stroke-width="1.2"/></g></svg><figcaption>Overhead busway</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-itload" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 0 V8 M40 0 V8"/><rect x="13" y="8" width="34" height="48" rx="2"/><path d="M17 14.5 H43 M17 21.1 H43 M17 27.7 H43 M17 34.3 H43 M17 40.9 H43 M17 47.5 H43" stroke-width="1"/><path d="M38 11.2 h2.6 M38 17.8 h2.6 M38 24.4 h2.6 M38 31 h2.6 M38 37.6 h2.6 M38 44.2 h2.6" stroke-width="1.4"/><path d="M17 56 V59 M43 56 V59" stroke-width="1.4"/></g></svg><figcaption>IT load (racks)</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-mech-chiller" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V12"/><rect x="8" y="12" width="44" height="38" rx="2"/><path d="M30 19.5 V42.5 M20.04 25.25 L39.96 36.75 M20.04 36.75 L39.96 25.25 M26.8 21.6 L30 24.6 L33.2 21.6 M26.8 40.4 L30 37.4 L33.2 40.4 M21.2 29 L25.3 28 L24.1 23.9 M38.8 33 L34.7 34 L35.9 38.1 M21.2 33 L25.3 34 L24.1 38.1 M38.8 29 L34.7 28 L35.9 23.9" stroke-width="1.3"/></g></svg><figcaption>Chiller</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-mech-crah" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V12"/><rect x="6" y="12" width="48" height="38" rx="2"/><circle cx="20" cy="31" r="10" stroke-width="1.3"/><path d="M20 31 Q15.58 24.81 20 23 Q21.61 28.05 20 31 M20 31 Q27.56 30.27 26.93 35 Q21.75 33.87 20 31 M20 31 Q16.85 37.92 13.07 35 Q16.64 31.08 20 31" stroke-width="1.2"/><circle cx="20" cy="31" r="1.4" fill="currentColor" stroke="none"/><path d="M33 12 V50" stroke-width="1"/><path d="M38 17 L48 21.5 L38 26 L48 30.5 L38 35 L48 39.5 L38 44" stroke-width="1.3"/></g></svg><figcaption>CRAH / CRAC</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-mech-pump" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V17"/><circle cx="30" cy="32" r="15"/><path d="M22.5 19.01 L45 32 L22.5 44.99" stroke-width="1.4"/></g></svg><figcaption>Pump</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-mech-heatrej" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V22"/><rect x="4" y="22" width="52" height="26" rx="2"/><circle cx="17.5" cy="35" r="9.5" stroke-width="1.2"/><path d="M17.5 35 Q13.36 29.2 17.5 27.5 Q19.01 32.24 17.5 35 M17.5 35 Q24.59 34.31 24 38.75 Q19.14 37.69 17.5 35 M17.5 35 Q14.55 41.48 11 38.75 Q14.35 35.07 17.5 35" stroke-width="1.2"/><circle cx="17.5" cy="35" r="1.4" fill="currentColor" stroke="none"/><circle cx="42.5" cy="35" r="9.5" stroke-width="1.2"/><path d="M42.5 35 Q38.36 29.2 42.5 27.5 Q44.01 32.24 42.5 35 M42.5 35 Q49.59 34.31 49 38.75 Q44.14 37.69 42.5 35 M42.5 35 Q39.55 41.48 36 38.75 Q39.35 35.07 42.5 35" stroke-width="1.2"/><circle cx="42.5" cy="35" r="1.4" fill="currentColor" stroke="none"/><path d="M12 18 q-3 -3 0 -6 q3 -3 0 -6 M20 18 q-3 -3 0 -6 q3 -3 0 -6 M40 18 q-3 -3 0 -6 q3 -3 0 -6 M48 18 q-3 -3 0 -6 q3 -3 0 -6" stroke-width="1.15"/></g></svg><figcaption>Heat rejection</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-mech-fan" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V14"/><rect x="13" y="14" width="34" height="34" rx="2"/><circle cx="30" cy="31" r="13" stroke-width="1.3"/><path d="M30 31 Q23.93 22.49 30 20 Q32.21 26.95 30 31 M30 31 Q40.4 29.99 39.53 36.5 Q32.4 34.95 30 31 M30 31 Q25.67 40.51 20.47 36.5 Q25.38 31.11 30 31" stroke-width="1.2"/><circle cx="30" cy="31" r="1.4" fill="currentColor" stroke="none"/></g></svg><figcaption>Fan wall / AHU</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-mech-other" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V18"/><circle cx="30" cy="32" r="14"/><text x="30" y="34.5" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="currentColor" stroke="none">M</text><path d="M25 40.5 q2.5 -3.25 5 0 t5 0" stroke-width="1.2"/></g></svg><figcaption>Other mechanical</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-fac-lighting" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V19"/><circle cx="30" cy="32" r="13"/><path d="M20.81 22.81 L39.19 41.19 M39.19 22.81 L20.81 41.19"/></g></svg><figcaption>Lighting &amp; small power</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-fac-office" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V14"/><rect x="14" y="14" width="32" height="40" rx="1.5"/><path d="M20 21 h6 v5 h-6 Z M20 30 h6 v5 h-6 Z M20 39 h6 v5 h-6 Z M34 21 h6 v5 h-6 Z M34 30 h6 v5 h-6 Z M34 39 h6 v5 h-6 Z" stroke-width="1.1"/><path d="M27 54 V48 H33 V54" stroke-width="1.1"/></g></svg><figcaption>Offices</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-fac-security" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V14"/><path d="M22 31 V22 A8 8 0 0 1 38 22 V31"/><rect x="16.5" y="31" width="27" height="22" rx="3"/><circle cx="30" cy="39.5" r="2.6" stroke-width="1.3"/><path d="M30 42.1 V47" stroke-width="1.6"/></g></svg><figcaption>Security</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-fac-bms" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V14"/><rect x="9" y="14" width="42" height="28" rx="2"/><path d="M14 35 L21 28 L27 32 L35 22 L46 26.5" stroke-width="1.3"/><path d="M30 42 V48 M21 49 H39"/></g></svg><figcaption>BMS / controls</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-fac-general" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V16"/><rect x="15" y="16" width="30" height="30" rx="6"/><path d="M23.5 28 V34 M36.5 28 V34 M30 37.5 V41" stroke-width="2"/></g></svg><figcaption>General facility</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-pfc" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V25 M30 32 V43"/><path d="M17 25 H43 M17 32 H43" stroke-width="2.2"/><path d="M20 43 H40 M23.5 47.5 H36.5 M27 52 H33" stroke-width="1.4"/></g></svg><figcaption>PF correction</figcaption></figure>
+                <figure role="listitem" class="sym sym-wide"><svg viewBox="-4 -10 148 34" width="148" height="34" aria-hidden="true"><g class="sld-sym sld-sym-bus" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="0.5" y="3.5" width="139" height="7" rx="3.5" class="sld-busbar" fill="currentColor" stroke="none"/></g></svg><figcaption>Bus bar (MV switchgear, LV switchboard, MCC)</figcaption></figure>
+                <figure role="listitem" class="sym sym-wide"><svg viewBox="-4 -10 148 34" width="148" height="34" aria-hidden="true"><g class="sld-sym sld-sym-bus" color="#A69C92" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3.2 2.4"><rect x="0.5" y="3.5" width="139" height="7" rx="3.5" class="sld-busbar" fill="#FFFFFF" stroke="currentColor" stroke-width="1.4"/></g></svg><figcaption>De-energised bus (hollow, dashed)</figcaption></figure>
+            </div>
+
+            <h3>States, badges and switching devices</h3>
+            <div class="legend" role="list" aria-label="Symbol states and devices">
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-ups" color="#B5483A" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V6 M30 48 V60"/><rect x="14" y="6" width="32" height="42" rx="1.5"/><path d="M14 27 H46 M14 27 L46 6 M14 48 L46 27" stroke-width="1.2"/><path d="M17 13 q2 -2.6 4 0 t4 0 M36 19.5 h7 M36 22.5 h7 M18 33 h7 M18 36 h7 M35 43.5 q2 -2.6 4 0 t4 0" stroke-width="1.15"/><path d="M46 27 H53 V31.5"/><path d="M48 31.5 H58" stroke-width="1.6"/><path d="M50.5 35.5 H55.5" stroke-width="2.6"/><g class="sld-badge"><rect x="40.2" y="-7" width="23.8" height="12" rx="6" fill="#FFFFFF" stroke-width="1.1"/><text x="52.1" y="2.4" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="currentColor" stroke="none">×12</text></g></g></svg><figcaption>×N badge (12 units), stream A colour</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-generator" color="#8A7E73" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="25" r="17"/><text x="30" y="27.5" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="currentColor" stroke="none">G</text><path d="M24 33.5 q3 -3.9 6 0 t6 0" stroke-width="1.3"/><path d="M30 42 V60"/></g></svg><figcaption>Standby generator, not running</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-transformer" color="#A69C92" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3.2 2.4"><path d="M30 0 V9"/><circle cx="30" cy="21" r="12"/><circle cx="30" cy="39" r="12"/><path d="M30 51 V60"/></g></svg><figcaption>De-energised (grey, dashed)</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-transformer" color="#A69C92" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 0 V9"/><circle cx="30" cy="21" r="12"/><circle cx="30" cy="39" r="12"/><path d="M30 51 V60"/><path d="M6 6 L54 54 M54 6 L6 54" stroke="#A0523A" stroke-width="2" stroke-dasharray="none" class="sld-oos-cross"/></g></svg><figcaption>Out of service (crossed)</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-ats" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="13" width="44" height="33" rx="2" stroke-width="1.1" stroke-dasharray="2.5 2"/><path d="M20 0 V20 M40 0 V20 M30 37 V60"/><path d="M30 37 L39.2 21.6" stroke-width="1.8"/><circle cx="20" cy="20" r="1.7" fill="#FFFFFF"/><circle cx="40" cy="20" r="1.7" fill="#FFFFFF"/><circle cx="30" cy="37" r="1.9" fill="currentColor" stroke="none"/></g></svg><figcaption>ATS switched to In 2</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-4 -10 68 74" width="56" height="61" aria-hidden="true"><g class="sld-sym sld-sym-sts" color="#3A2F28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="13" width="44" height="33" rx="2" stroke-width="1.1" stroke-dasharray="2.5 2"/><g><path d="M20 0 V20 M15 20 H25 L20 28 Z M15 28 H25 M20 28 V34"/><path d="M22.5 26 l3.5 3" stroke-width="1.1"/></g><g opacity="0.4"><path d="M40 0 V20 M35 20 H45 L40 28 Z M35 28 H45 M40 28 V34"/><path d="M42.5 26 l3.5 3" stroke-width="1.1"/></g><path d="M20 34 H40 M30 34 V60"/></g></svg><figcaption>STS on In 1 (idle leg dimmed)</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-20 -22 40 44" width="40" height="44" aria-hidden="true"><path d="M0 -22 V22" stroke="#3A2F28" stroke-width="1.6"/><g color="#3A2F28"><g class="sld-device-glyph" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-7.5" y="-12" width="15" height="24" fill="#FFFFFF" stroke="none"/><path d="M0 -12 V-7 M0 7 V12"/><path d="M-3.3 -10.3 L3.3 -3.7 M3.3 -10.3 L-3.3 -3.7" stroke-width="1.6"/><path d="M0 7 V-7" stroke-width="1.8"/><circle cx="0" cy="7" r="1.5" fill="currentColor" stroke="none"/></g></g></svg><figcaption>Circuit breaker, closed</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-20 -22 40 44" width="40" height="44" aria-hidden="true"><path d="M0 -22 V22" stroke="#3A2F28" stroke-width="1.6"/><g color="#3A2F28"><g class="sld-device-glyph" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-7.5" y="-12" width="15" height="24" fill="#FFFFFF" stroke="none"/><path d="M0 -12 V-7 M0 7 V12"/><path d="M-3.3 -10.3 L3.3 -3.7 M3.3 -10.3 L-3.3 -3.7" stroke-width="1.6"/><path d="M0 7 L-8 -5.5" stroke-width="1.8"/><circle cx="0" cy="7" r="1.5" fill="currentColor" stroke="none"/></g></g></svg><figcaption>Circuit breaker, open</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-20 -22 40 44" width="40" height="44" aria-hidden="true"><path d="M0 -22 V22" stroke="#3A2F28" stroke-width="1.6"/><g color="#3A2F28"><g class="sld-device-glyph" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-7.5" y="-12" width="15" height="24" fill="#FFFFFF" stroke="none"/><path d="M0 -12 V-7 M0 7 V12"/><path d="M-3.8 -7 H3.8" stroke-width="1.7"/><path d="M0 7 V-7" stroke-width="1.8"/><circle cx="0" cy="7" r="1.5" fill="currentColor" stroke="none"/></g></g></svg><figcaption>Switch, closed</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-20 -22 40 44" width="40" height="44" aria-hidden="true"><path d="M0 -22 V22" stroke="#3A2F28" stroke-width="1.6"/><g color="#3A2F28"><g class="sld-device-glyph" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-7.5" y="-12" width="15" height="24" fill="#FFFFFF" stroke="none"/><path d="M0 -12 V-7 M0 7 V12"/><path d="M-3.8 -7 H3.8" stroke-width="1.7"/><path d="M0 7 L-8 -5.5" stroke-width="1.8"/><circle cx="0" cy="7" r="1.5" fill="currentColor" stroke="none"/></g></g></svg><figcaption>Switch, open</figcaption></figure>
+                <figure role="listitem" class="sym"><svg viewBox="-20 -22 40 44" width="40" height="44" aria-hidden="true"><path d="M0 -22 V22" stroke="#3A2F28" stroke-width="1.6"/><g color="#3A2F28"><g class="sld-device-glyph" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="-7.5" y="-12" width="15" height="24" fill="#FFFFFF" stroke="none"/><path d="M0 -12 V-8 M0 8 V12"/><rect x="-4" y="-8" width="8" height="16" rx="1.2" fill="#FFFFFF"/><path d="M0 -8 V8" stroke-width="1.2"/></g></g></svg><figcaption>Fuse</figcaption></figure>
+            </div>
+            <ul>
+                <li><strong>×N badge</strong> — the part is a group of <code>units</code> identical
+                    units drawn once (12 UPS modules, 6 PDUs, 5 chillers). Its rating line spells it
+                    out, e.g. <code>12 × 200 kVA (N+1) · 400 V</code>.</li>
+                <li><strong>Muted brown, solid, result line <code>standby</code></strong> — a
+                    standby generator that is in service but not running (normal operation, or its
+                    board still has mains). Its idle feeder is drawn the same way. This is not a
+                    fault. A generator that has started on loss of supply shows its output and
+                    loading like any source, plus a green <code>running</code> hint where there is room.</li>
+                <li><strong>Grey and dashed</strong> — in service but not energised in the active
+                    scenario: anything downstream of an open breaker or a failed part, or with no
+                    path back to a source.</li>
+                <li><strong>Crossed out</strong> — out of service in the active scenario (failed or
+                    isolated). Its result line reads <code>out of service</code>.</li>
+                <li><strong>Breaker glyphs</strong> sit on the wire about 20 units from the bus end.
+                    Only connections with a device (circuit breaker, switch or fuse) can be opened;
+                    an open device is drawn with its blade swung open and the wire beyond it dashed.
+                    Ties between buses are drawn horizontally between the bar ends.</li>
+                <li>An <strong>ATS</strong> shows its blade on the input in use; an <strong>STS</strong>
+                    dims the idle leg.</li>
+            </ul>
+
+            <h3>Labels and the result line</h3>
+            <p>Each part carries up to three lines to the right of its symbol (bus bars: above the bar):</p>
+            <div class="table-wrap"><table>
+                <tr><th>Line</th><th>Example</th><th>Meaning</th></tr>
+                <tr><td>Name</td><td><code>UPS-A1</code></td><td>Unique name; double-click to rename.</td></tr>
+                <tr><td>Rating</td><td><code>2500 kVA · 11/0.4 kV</code><br><code>4000 A · 400 V</code><br><code>250 racks · 2 MW</code><br><code>COP 5 · 5 × 350 kW (N+1) · 400 V</code></td><td>Nameplate summary from the properties.</td></tr>
+                <tr><td>Result</td><td><code>6.64 MW · 6.68 MVA · 42 %</code></td><td>Sources: kW generated · kVA · loading.</td></tr>
+                <tr><td></td><td><code>1.04 MW · 42 %</code></td><td>Transformers, UPS, PDUs, switches: kW delivered · loading vs firm capacity.</td></tr>
+                <tr><td></td><td><code>6.62 MW · 28 %</code></td><td>Bus bars: kW through the bar · current vs its ampere rating.</td></tr>
+                <tr><td></td><td><code>2 MW</code>, <code>320 kW shed</code></td><td>Loads: kW served; any unserved demand in red.</td></tr>
+                <tr><td></td><td><code>900 kvar</code></td><td>PF correction: kvar supplied.</td></tr>
+                <tr><td></td><td><code>standby</code>, <code>de-energised</code></td><td>An idle generator; any other part with no supply.</td></tr>
+            </table></div>
+            <p>Loading percentages are coloured from 60 % upwards. With <strong>Flows</strong>
+            ticked, every live connection carrying at least 1 kW shows its kW next to the wire.</p>
+
+            <h3>Overlays</h3>
+            <div class="table-wrap"><table>
+                <tr><th>Overlay</th><th>Colours</th></tr>
+                <tr><td>Streams (default)</td><td>Each part in its stream colour; parts with no stream in dark brown.</td></tr>
+                <tr><td>Loading</td><td>Rated parts by loading against firm capacity:
+                    <span class="swatch" style="background:#5B8C5A"></span>below 60 %,
+                    <span class="swatch" style="background:#C9A227"></span>60–80 %,
+                    <span class="swatch" style="background:#D9822B"></span>80–100 %,
+                    <span class="swatch" style="background:#C0392B"></span>over 100 %; unrated parts muted.</td></tr>
+                <tr><td>Voltage</td><td>HV (above 36 kV), MV (1–36 kV) and LV (up to 1 kV) in three hues; a transformer's two windings take the colours of their two voltages.</td></tr>
+            </table></div>
+            <p>De-energised and open parts are grey and dashed, and idle standby generators muted
+            brown, under every overlay.</p>
+
+            <h3>Zoom levels and the minimap</h3>
+            <p>Zoom runs from 4 % to 400 %; <strong>Fit</strong> shows the whole design (up to 125 %).
+            As you zoom out the drawing sheds detail so it stays readable: below about 45 % the
+            result lines and flow labels go; below about 30 % names, ratings and breaker glyphs
+            go (open breakers become dots); below about 18 % each part becomes a solid marker in
+            its overlay colour, with bus bars and room names still labelled. Exports are always
+            full detail.</p>
+            <p>When the design is larger than the window an <strong>Overview</strong> minimap
+            appears bottom-right. Click it to jump, drag its rectangle to pan, or collapse it with
+            its button (remembered between visits).</p>
+
+            <h3>Rooms and streams on the drawing</h3>
+            <p><strong>Rooms</strong> are drawn as tinted, labelled boxes around their members. The
+            layout follows the power flow rather than the building, so one room can appear as
+            several boxes (the PDUs of two halls interleave, for instance). <strong>Streams</strong>
+            set colour and the left-to-right lane each part sits in. Use <em>Highlight (solo)</em>
+            in the Streams panel to dim every other stream.</p>
+        </section>
+
+        <!-- ============================================================ 5 -->
+        <section id="editing">
+            <h2>5. Building and editing</h2>
+            <p class="h2-sub">Everything is undoable; every edit re-solves the design instantly.</p>
+
+            <h3>Adding parts from the palette</h3>
+            <p>The <strong>Components</strong> palette lists presets in five groups: Sources,
+            Conversion, Distribution, Switching and Loads. Each is a component type with typical
+            values filled in (a 33/11 kV 20 MVA transformer, a modular UPS of 7 × 250 kVA N+1, a CRAH
+            at 3 % of IT…). Type in the filter box to narrow the list; <kbd>Enter</kbd> adds the
+            first match.</p>
+            <ul>
+                <li><strong>Click</strong> a preset to add it near the centre of the view.</li>
+                <li><strong>Drag</strong> it onto the canvas to place it. Drop it on a compatible
+                    port or part and it is connected as it lands, taking that part's stream and room.
+                    While you drag, every port it could join is highlighted and an incompatible
+                    target explains why; the part is then placed unconnected.</li>
+                <li><strong>Voltage adoption.</strong> A <em>new</em> part dropped or quick-added
+                    onto a port takes the neighbour's voltage at the joined port. If its preset
+                    voltage would be refused, it is re-rated to make the connection valid and a
+                    toast says so: an 11/0.4 kV transformer dropped on a 33 kV incomer becomes a
+                    33/0.4 kV transformer (a step-down transformer is never turned into a step-up).
+                    Parts already on the diagram are never re-rated: wiring two existing parts at
+                    different voltages is refused.</li>
+            </ul>
+
+            <h3>Connecting</h3>
+            <p>Hover a part to see its ports: <code>In</code> on top, <code>Out</code> at the
+            bottom, <code>In 1</code>/<code>In 2</code> on an ATS/STS and <code>A</code>/<code>B</code>
+            cords on an IT load. A bus bar is one long port: incoming feeders land on top, outgoing
+            feeders leave the bottom and ties attach at the ends. <strong>Drag from a port</strong>
+            to another port or part; valid targets light up, and an invalid one shows the reason
+            in a tooltip and refuses the drop. Drag direction does not matter — the tool orients
+            every feeder from supply to load.</p>
+            <p>A connection is refused when:</p>
+            <ul>
+                <li>both ends are inputs, or both outputs, or it joins a part to itself;</li>
+                <li>the two are already connected, an input already has its one supply, or an
+                    output is full (grid, generator, transformer, UPS, DRUPS, ATS and STS feed
+                    exactly one circuit; PDUs and RPPs up to 48; bus bars any number);</li>
+                <li><strong>the voltages differ</strong> between two existing parts — e.g. <em>"33 kV cannot feed 11 kV
+                    directly — add a transformer."</em> Classes are LV (≤ 1 kV), MV (1–36 kV) and
+                    HV (&gt; 36 kV), and two levels in the same class more than 25 % apart (33 vs
+                    11 kV, 690 vs 400 V) also need a transformer. 400 V and 415 V may connect, with a
+                    warning;</li>
+                <li><strong>the pair is not a sensible feeder</strong> (table below) — e.g.
+                    <em>"A PDU cannot feed a static UPS."</em>;</li>
+                <li>it would close a loop of feeders (<em>"That would create a loop — power would
+                    feed back into itself."</em>). Rings made only of ties are allowed.</li>
+            </ul>
+            <div class="table-wrap"><table>
+                <tr><th>Upstream</th><th>May feed</th></tr>
+                <tr><td>Grid incomer</td><td>Transformer, MV switchgear</td></tr>
+                <tr><td>Standby generator</td><td>MV switchgear, LV switchboard, MCC, transformer (step-up), ATS, STS</td></tr>
+                <tr><td>Transformer</td><td>MV switchgear, LV switchboard, MCC, transformer</td></tr>
+                <tr><td>MV switchgear</td><td>Transformer, MV switchgear, DRUPS (MV), PF correction</td></tr>
+                <tr><td>LV switchboard</td><td>UPS, DRUPS, LV switchboard, MCC, PDU, RPP, ATS, STS, mechanical, facility and IT loads (IT direct from LV is warned as unprotected), PF correction, transformer</td></tr>
+                <tr><td>MCC</td><td>MCC, mechanical and facility loads, ATS, PF correction</td></tr>
+                <tr><td>UPS / DRUPS</td><td>LV switchboard, PDU, RPP, STS, ATS, IT load, MCC (critical cooling)</td></tr>
+                <tr><td>ATS / STS</td><td>LV switchboard, MCC, PDU, RPP, IT, mechanical and facility loads, UPS</td></tr>
+                <tr><td>PDU</td><td>RPP, IT load, STS</td></tr>
+                <tr><td>RPP / busway</td><td>IT load</td></tr>
+            </table></div>
+            <p>Between two bus bars the tool picks the kind for you: two MV switchgear sections or
+            two LV switchboards at exactly the same voltage become a <strong>tie</strong>
+            (bidirectional bus coupler, normally open, auto-closing); otherwise it is a
+            <strong>feeder</strong> oriented down the hierarchy MV switchgear → LV switchboard →
+            MCC. You can switch a bus–bus connection between feeder and tie afterwards.</p>
+
+            <h3>Quick-add</h3>
+            <p>Release a connection drag on empty canvas, double-click a port, or click the
+            <strong>+</strong> that appears next to a free output (or at the right end of a bus)
+            of the selected part. A searchable menu offers only parts that can legally connect
+            there, at a matching voltage, most likely first (under a UPS output board, PDUs
+            first). Starting from an input port offers supplies to add above it. The new part is
+            connected and takes the neighbour's voltage, stream and room.</p>
+
+            <h3>Selecting, moving and arranging</h3>
+            <ul>
+                <li>Click to select; <kbd>Shift</kbd>/<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>-click to add or
+                    remove; drag a marquee on empty canvas to select every part fully inside it. Click
+                    a wire or its breaker glyph to select a connection.</li>
+                <li>Drag parts to move them (10-unit grid); arrow keys nudge by 10, with
+                    <kbd>Shift</kbd> by 50. Move a bus bar by its label zone — pressing on the bar
+                    itself starts a connection. Selected bus bars show grips at both ends to resize them.</li>
+                <li><strong>Auto-arrange</strong> (toolbar, on by default) re-runs the layout after
+                    every topology change: power flows down in ranks, each stream keeps its own lane,
+                    tied buses sit side by side, wires are orthogonal and never pass through a part.
+                    Moving anything by hand switches it off (a toast offers <em>Re-arrange</em>), so
+                    your manual positions stay. <strong>Auto-layout</strong> (<kbd>L</kbd>) lays out
+                    once without changing the setting. Wires re-route around manual positions as you drag.</li>
+                <li>Parts that are not connected to anything are parked in a row below the diagram.</li>
+            </ul>
+
+            <h3>Connections, ties and normally-open breakers</h3>
+            <p>Select a connection to edit it in the inspector, or right-click it:</p>
+            <ul>
+                <li><strong>Kind</strong> — feeder (one way, supply to load) or tie (bus coupler,
+                    either way; only between two buses).</li>
+                <li><strong>Device</strong> — circuit breaker, switch / isolator, fuse or none (solid
+                    link). Only a connection with a device can be opened.</li>
+                <li><strong>Normal state</strong> — closed or open in normal operation. Scenarios
+                    can override it.</li>
+                <li><strong>Auto-close</strong> — a normally-open connection that closes by itself
+                    when exactly one side is live (bus-section auto-changeover). Ties default to
+                    normally open with auto-close on; feeders to closed.</li>
+                <li><strong>Cable loss</strong> — cable or busduct loss as % of the power carried
+                    (feeders only; ignored on ties).</li>
+            </ul>
+            <p>A normally-open feeder with auto-close is how the catcher and distributed templates
+            model a standby supply to a stream MV board.</p>
+
+            <h3>Copy, paste, duplicate and delete</h3>
+            <p><kbd>Ctrl/Cmd</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> copy, cut and paste the
+            selected parts together with the connections between them (paste lands at the pointer).
+            <kbd>Ctrl/Cmd</kbd>+<kbd>D</kbd> duplicates in place, offset by 40. Copies get fresh
+            names (the next free number for their prefix) and keep their stream and room.
+            <kbd>Delete</kbd> removes parts with their connections and scenario references.</p>
+
+            <h3>Context menus</h3>
+            <p>Right-click a part for <em>Rename</em>, <em>Duplicate</em>, <em>Copy</em>,
+            <em>Delete</em>, <em>Add part below…</em>, <em>Add supply above…</em>, <em>Assign
+            stream</em>, <em>Assign room</em>, <em>Paint downstream with this stream</em>,
+            <em>Select downstream</em> / <em>upstream</em> and <em>Zoom to selection</em>. Right-click
+            empty canvas for <em>Paste here</em>, <em>Add component here…</em>, <em>Select all</em>,
+            <em>Auto-layout</em> and <em>Fit to window</em>.</p>
+
+            <h3>The inspector</h3>
+            <p>With one part selected it shows name, stream and room, a <strong>Live results</strong>
+            block (kW / kvar / kVA in and out, power factor, losses and efficiency, current, a loading
+            bar against firm capacity with what limits it, and for UPS/DRUPS the efficiency curve
+            with the operating point marked), the properties grouped by topic, and its connections
+            (the <code>NC</code>/<code>NO</code> chips toggle a connection's normal state). Every
+            field has a <strong>?</strong> with a one-line explanation. Out-of-range input is
+            clamped and says so. With several parts selected, fields they share can be edited
+            together (mixed values are marked). With nothing selected: the design title and notes,
+            frequency, design cooling factor, design IT load, key results and the issues list —
+            click an issue to jump to its part.</p>
+
+            <h3>Streams and rooms panels</h3>
+            <p>Both panels list their members with a count. For each stream you can rename, recolour,
+            reorder (order sets the left-to-right lane order), <em>Select members</em>, <em>Assign
+            selection</em>, <em>Paint downstream of selection</em> (the selected part and everything
+            fed only through it), <em>Highlight (solo)</em> and delete. Rooms have a name and a kind
+            (Yard, Switchroom, Plant, Data hall, Other); a data hall row also shows the IT served
+            against its design load. Stream and room changes (assigning, reordering, deleting)
+            re-run the layout when Auto-arrange is on, because streams and rooms set the lanes.</p>
+        </section>
+
+        <!-- ============================================================ 6 -->
+        <section id="shortcuts">
+            <h2>6. Keyboard and mouse</h2>
+            <p class="h2-sub">Diagram shortcuts work whenever focus is not in a text field.</p>
+            <div class="table-wrap"><table>
+                <tr><th>Keys / gesture</th><th>Action</th></tr>
+                <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd> / +<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl/Cmd</kbd>+<kbd>Y</kbd></td><td>Undo / redo</td></tr>
+                <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd> / +<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Save / Save As</td></tr>
+                <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>O</kbd></td><td>Open</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd></td><td>Diagram / Sankey / Analysis</td></tr>
+                <tr><td><kbd>Delete</kbd> / <kbd>Backspace</kbd></td><td>Delete the selection</td></tr>
+                <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>D</kbd></td><td>Duplicate</td></tr>
+                <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>A</kbd></td><td>Select all parts and connections</td></tr>
+                <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Copy / cut / paste</td></tr>
+                <tr><td>Arrow keys (+<kbd>Shift</kbd>)</td><td>Nudge the selection by 10 (50); a held key is one undo step</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Cancel a drag, else clear the selection; leaves scenario edit mode</td></tr>
+                <tr><td><kbd>F</kbd></td><td>Fit the diagram to the window</td></tr>
+                <tr><td><kbd>+</kbd> / <kbd>=</kbd>, <kbd>−</kbd></td><td>Zoom in / out about the canvas centre</td></tr>
+                <tr><td><kbd>0</kbd></td><td>Zoom to 100 %</td></tr>
+                <tr><td><kbd>L</kbd></td><td>Auto-layout</td></tr>
+                <tr><td>Mouse wheel / <kbd>Shift</kbd>+wheel</td><td>Pan vertically / horizontally</td></tr>
+                <tr><td><kbd>Ctrl/Cmd</kbd>+wheel, trackpad or touch pinch</td><td>Zoom about the pointer</td></tr>
+                <tr><td><kbd>Space</kbd>+drag, middle-button drag</td><td>Pan</td></tr>
+                <tr><td>Double-click a name / a port</td><td>Rename inline / open quick-add</td></tr>
+                <tr><td>Right-click</td><td>Context menu for a part, connection or empty canvas</td></tr>
+            </table></div>
+        </section>
+
+        <!-- ============================================================ 7 -->
+        <section id="components">
+            <h2>7. Component reference</h2>
+            <p class="h2-sub">Properties, type defaults and what each one does to the calculation.</p>
+            <p>Voltages are line-to-line in volts (choose from 132 kV down to 400 V, or
+            <em>Other…</em>). Two properties recur:</p>
+            <ul>
+                <li><strong>Units</strong> — identical units operated as one group (UPS modules,
+                    generator sets, PDUs, chillers). Ratings multiply and the part is drawn once with
+                    a ×N badge.</li>
+                <li><strong>Redundant units</strong> — how many of those units are spare (N+R).
+                    <strong>Firm capacity = (units − redundant) × unit rating</strong>, and every
+                    loading percentage is against firm capacity. A 12 × 200 kVA N+1 UPS has 2,400 kVA
+                    installed and 2,200 kVA firm.</li>
+            </ul>
+
+            <h3>Sources</h3>
+            <div class="table-wrap"><table>
+                <tr><th>Part</th><th>Key properties (default)</th><th>Effect</th></tr>
+                <tr><td>Grid incomer</td><td>Supply voltage (33 kV), Agreed capacity (20 MVA), Minimum power factor (0.95)</td><td>Live when the scenario has the utility available. Loading = kVA imported ÷ agreed capacity. A PF below the minimum raises a warning (marked leading if kvar is exported).</td></tr>
+                <tr><td>Standby generator</td><td>Voltage (400 V), Rating per unit (2500 kVA), Rated power factor (0.8), Auto-start on loss of supply (on), Units, Redundant units</td><td>With auto-start on, it starts by itself in any scenario where the board (or ATS input, or step-up transformer) it feeds would otherwise be dead; turn it off for a set that is only run manually. <em>Run all standby generators</em> in a scenario starts every set regardless, in parallel with anything else feeding its board and sharing by firm kVA. Loading = the higher of kVA ÷ firm kVA and kW ÷ (firm kVA × rated PF).</td></tr>
+            </table></div>
+
+            <h3>Conversion</h3>
+            <div class="table-wrap"><table>
+                <tr><th>Part</th><th>Key properties (default)</th><th>Effect</th></tr>
+                <tr><td>Transformer</td><td>Primary / Secondary voltage (11 kV / 400 V), Rating (2500 kVA), No-load loss (0.1 %), Load loss at 100 % (0.9 %), Impedance (6 %)</td><td>Losses in kW as % of the kVA rating: no-load loss whenever energised, load loss scaled by (load ÷ rating)². Absorbs reactive power = rating × impedance × (load ÷ rating)². Loading = kVA out ÷ rating. Presets carry typical figures per size (e.g. 33/11 kV 20 MVA: 0.07 % / 0.55 % / 10 %).</td></tr>
+                <tr><td>Static UPS</td><td>Voltage (400 V), Rating per unit (1000 kVA), Output power factor (1.0), Units, Redundant units, Efficiency curve (25 % 95.0, 50 % 96.5, 75 % 96.8, 100 % 96.6), Input power factor (0.99), Battery charging (0 kW)</td><td>Loss from the efficiency curve at the load fraction of the <em>installed</em> units. Input kvar from the input PF only — double conversion isolates the load PF. Battery charging adds input power, counted as UPS loss. Live only while its input is live (battery autonomy is not modelled). The modular presets use 96.0 / 96.8 / 96.9 / 96.7 %.</td></tr>
+                <tr><td>Diesel rotary UPS</td><td>Voltage (400 V), Rating per unit (2000 kVA), Output power factor (0.8), Units, Redundant units, Efficiency curve (88.0 / 93.5 / 95.3 / 96.0 %), Input power factor (0.97), Engine rating per unit (1760 kW)</td><td>As a UPS while its input is live. With an engine rating above 0 its output stays live when the input dies: it runs <em>islanded</em> on its diesel and becomes a source; loading then also checks kW against engine rating × firm units.</td></tr>
+            </table></div>
+            <p>Efficiency curves are <code>[load %, efficiency %]</code> pairs in ascending load,
+            edited as a small table. Between points the loss is interpolated linearly; above the
+            last point the last efficiency holds; below the first point the loss falls linearly to
+            a no-load loss of 60 % of the first point's loss.</p>
+
+            <h3>Distribution</h3>
+            <div class="table-wrap"><table>
+                <tr><th>Part</th><th>Key properties (default)</th><th>Effect</th></tr>
+                <tr><td>MV switchgear</td><td>Voltage (11 kV), Rating (1250 A), Losses (0 %)</td><td rowspan="3">A bus bar. Loading = through current ÷ ampere rating. Losses apply to the power leaving on its outgoing feeders. Buses joined by closed ties act as one bus group.</td></tr>
+                <tr><td>LV switchboard</td><td>Voltage (400 V), Rating (4000 A), Losses (0 %)</td></tr>
+                <tr><td>Mechanical board / MCC</td><td>Voltage (400 V), Rating (1600 A), Losses (0 %)</td></tr>
+                <tr><td>PDU</td><td>Voltage (400 V), Rating per unit (400 kVA), Efficiency (99.5 %), Isolating transformer (off), Units</td><td>Input = output ÷ efficiency. The transformer option changes the symbol and suggests a lower efficiency (97–98 %); it adds no reactive power. Loading = kVA ÷ (units × rating).</td></tr>
+                <tr><td>RPP / busway</td><td>Voltage (400 V), Rating (400 A), Losses (0.2 %), Units</td><td>Loss as % of the power through. Loading = current ÷ (units × rating). The <em>Overhead busway</em> preset is the same type drawn as a busway.</td></tr>
+            </table></div>
+
+            <h3>Switching</h3>
+            <div class="table-wrap"><table>
+                <tr><th>Part</th><th>Key properties (default)</th><th>Effect</th></tr>
+                <tr><td>ATS</td><td>Voltage (400 V), Rating (1600 A), Losses (0 %), Preferred input (Input 1)</td><td rowspan="2">Two inputs, one output. Uses the preferred input whenever it is live, else the other; dead if neither is. Transfer is instantaneous in the model. Loading = current ÷ rating.</td></tr>
+                <tr><td>STS</td><td>Voltage (400 V), Rating (800 A), Losses (0.5 %), Preferred input (Input 1)</td></tr>
+            </table></div>
+
+            <h3>Loads</h3>
+            <div class="table-wrap"><table>
+                <tr><th>Part</th><th>Key properties (default)</th><th>Effect</th></tr>
+                <tr><td>IT load (racks)</td><td>Voltage (400 V), Racks (100), Design load per rack (8 kW), Power factor (0.98)</td><td>Design kW = racks × kW per rack; demand = design × IT-load %. Two cords, A and B: demand is shared <em>equally between the cords that are live</em>; with neither live it is shed. A single-corded load is reported (info).</td></tr>
+                <tr><td>Cooling / mechanical load</td><td>Equipment (Chiller), Voltage (400 V), Demand basis (Heat load ÷ COP), Fixed demand (0 kW), Demand as % of IT (10 %), COP (5), Extra heat load (5 %), Serves (Whole site), Rooms served, Share of duty (100 %), Varies with weather (on), Power factor (0.9), Nameplate per unit (0 kW), Units, Redundant units</td><td>See the demand formulas below. Rated (and loading-checked) only when <em>Nameplate per unit</em> is above 0.</td></tr>
+                <tr><td>Facility load</td><td>Load type (General facility), Voltage (400 V), Demand basis (Fixed kW), Demand (50 kW), Demand as % of IT (1 %), Power factor (0.95)</td><td>Fixed kW, or a % of the site IT demand. Not scaled by the cooling factor.</td></tr>
+                <tr><td>PF correction</td><td>Voltage (400 V), Capacitive rating (300 kvar)</td><td>Supplies a fixed kvar (no kW) whenever energised, reducing the kvar drawn upstream. It is a fixed bank: at low IT load it can push a grid incomer leading.</td></tr>
+            </table></div>
+
+            <h3>Mechanical demand</h3>
+            <p>"In-scope IT" is the IT <em>demand</em> at the current IT-load setting (not what is
+            served) of every IT load on site, or — with <em>Serves: Selected rooms</em> — of those in
+            the chosen rooms. Then:</p>
+            <div class="table-wrap"><table>
+                <tr><th>Basis</th><th>Electrical demand (kW)</th></tr>
+                <tr><td>Fixed kW</td><td>Fixed demand</td></tr>
+                <tr><td>% of IT load</td><td>In-scope IT × % ÷ 100 × share ÷ 100</td></tr>
+                <tr><td>Heat load ÷ COP</td><td>In-scope IT × (1 + extra heat ÷ 100) ÷ COP × share ÷ 100</td></tr>
+            </table></div>
+            <p>With <em>Varies with weather</em> on, the result (any basis) is multiplied by the
+            cooling factor — 1 at design conditions, lower in mild weather, set per scenario and per
+            annual bin. Turn it off for fans and pumps that follow the IT load rather than the
+            weather. <em>Share of duty</em> splits one duty across several components: two chiller
+            groups at 50 % each, for example. The design checks add the shares of each kind of
+            equipment serving the same scope: more than 100 % raises a <code>cooling-share</code>
+            warning (the duty is counted twice), less than 100 % an information note. Reactive power for every load is
+            kW × tan(acos PF).</p>
+        </section>
+
+        <!-- ============================================================ 8 -->
+        <section id="topologies">
+            <h2>8. Streams and redundancy topologies</h2>
+            <p class="h2-sub">A stream is one feed block — A, B, C… — from its source down to the racks.</p>
+            <p>Give each part a stream to colour it and give it a layout lane. Streams also drive the
+            <em>Generate failure scenarios</em> command (one <em>Loss of stream X</em> per stream,
+            taking every member out of service) and the stream table on the Analysis page. Parts
+            shared between streams — dual-corded IT loads, ATS-fed mechanical boards — are usually
+            left unassigned. <em>Paint downstream</em> assigns a part and everything fed only through
+            it in one step; standby generators do not stop the paint.</p>
+
+            <h3>2N</h3>
+            <p>Two complete streams, each sized for 100 % of the IT load. Every IT load is dual-corded,
+            cord A from a stream A PDU and cord B from stream B. In normal operation each side
+            carries half (the template's UPS run at 46–48 %); on loss of a stream the other picks up
+            the whole load. To model it: two UPS output boards per block pair, PDUs under each, and
+            each IT load's A and B ports fed from different streams.</p>
+
+            <h3>Block redundant (catcher)</h3>
+            <p>N primary blocks plus one reserve block (stream <strong>R</strong>). Each load group
+            hangs off an <strong>STS</strong> whose preferred <em>In 1</em> is a primary UPS output
+            board and whose <em>In 2</em> is the reserve's. When a primary fails, its STSs transfer
+            to the reserve, which normally carries nothing. The template uses three primaries below
+            8 MW and four ("4 + 1") from 8 MW, sizes primaries to run at about 80 % and keeps any
+            one STS under about 2.3 MW. IT is single-corded behind the STS, so an STS or PDU failure
+            sheds its load — the single-failure check shows exactly that.</p>
+
+            <h3>Distributed redundant</h3>
+            <p>X streams (3–6), every IT load fed by a pair of them. The template feeds a slot from
+            every possible pair, so each UPS shares its load with all X − 1 others and runs at
+            (X − 1)/X of its worst case; losing any one stream lifts each survivor to exactly its
+            worst case. Normal UPS loading is about 62 % at X = 3 and 68–72 % at X = 4.</p>
+
+            <h3>DRUPS</h3>
+            <p>A diesel rotary UPS replaces the static UPS and the standby generator. Model it with a
+            DRUPS between the LV board and the UPS output board and an engine rating above 0. On
+            utility failure its input dies, it islands and supplies its output from the engine; the
+            Sankey shows a separate <em>DRUPS engines</em> source. The DRUPS template also runs the
+            mechanical plant from its own DRUPS (otherwise cooling would be lost on utility
+            failure) and names its utility scenario <em>Utility failure — DRUPS on diesel</em>.</p>
+
+            <h3>What the templates generate</h3>
+            <p>Grid incomers (two) → grid transformers when the grid voltage is above the site MV →
+            two MV switchboard sections with a normally-open, auto-closing bus-section tie (and MV
+            capacitor banks where needed to hold each incomer at PF 0.97) → in catcher and
+            distributed designs, a board per stream with a normal and a standby feed → IT power
+            blocks per stream: MV/LV transformer → LV board (+ standby generator) → UPS → UPS output
+            board → PDUs per hall → IT loads. Mechanical power blocks per stream feed ATS-fed MCCs
+            carrying the cooling (chillers, pumps and CRAHs; heat rejection and IEC fans; or DX
+            CRACs) and the facility loads (lighting, offices, security &amp; BMS). Rooms (HV/MV yard,
+            Switchroom per stream, Plant, Data hall n), streams and failure scenarios are created
+            too. The summary of what was chosen — block sizes, UPS modules, MV raised for very large
+            sites — is written into the design notes.</p>
+            <p>Every rating is sized for the worst of normal operation, loss of each stream and
+            utility failure, at 100 % IT and design cooling, to no more than 90 % of firm rating
+            (85 % for the catcher). A UPS reaching about 93 % in a loss-of-stream scenario is
+            therefore expected: that is its design point.</p>
+        </section>
+
+        <!-- ============================================================ 9 -->
+        <section id="calculation">
+            <h2>9. How the calculation works</h2>
+            <p class="h2-sub">A steady-state power balance, solved again on every change.</p>
+
+            <h3>1. Switching and energisation</h3>
+            <p>A part is in service unless the scenario takes it out. A connection is closed if the
+            scenario says so, else per its normal state; a connection touching an out-of-service part
+            carries nothing. Energy then spreads from the live sources: grid incomers when the
+            utility is available, every generator when the scenario has <em>Run all standby
+            generators</em> on, and any DRUPS with an engine (its output is always live; it is
+            islanded when its input is dead). Feeders pass energy from supply to load only; closed
+            ties both ways. A static UPS is live only if its input is. An ATS/STS takes its
+            preferred input if live, else the other.</p>
+            <p>The order is <strong>grid → auto-close ties → generator auto-start → repeat</strong>:</p>
+            <ol>
+                <li><strong>Auto-close</strong>: an open, auto-closing connection with no scenario
+                    override closes when exactly one of its sides is live. Candidates are tried one
+                    at a time in document order and the network re-energised after each, so with a
+                    coupler on either side of a dead section only one closes. Restoring supply
+                    through a tie takes priority over starting engines.</li>
+                <li><strong>Generator auto-start</strong>: every in-service generator with auto-start
+                    on whose target (its bus, ATS input or step-up transformer) is still dead starts;
+                    all sets that see a dead target in the same round start together. A generator
+                    whose board is live stays on standby.</li>
+                <li>Re-energise, give the ties another chance, and repeat until nothing changes.</li>
+            </ol>
+            <p>Feeders are directed, so a generator never back-feeds the transformer above its board.
+            The result is the steady state after transfer; the break while a set starts is not
+            modelled.</p>
+
+            <h3>2. Demand, from the loads upwards</h3>
+            <p>Loads set their demand as in the <a href="#components">component reference</a>. Each
+            part then works out what it needs at its input to deliver its output:</p>
+            <ul>
+                <li><strong>Bus bars, RPPs, ATS, STS</strong>: P<sub>in</sub> = P<sub>out</sub> ÷ (1 − loss %), kvar unchanged.</li>
+                <li><strong>PDU</strong>: P<sub>in</sub> = P<sub>out</sub> ÷ efficiency.</li>
+                <li><strong>Transformer</strong>: with x = kVA<sub>out</sub> ÷ rating, loss =
+                    rating × (no-load % + load-loss % × x²) ÷ 100 kW, and extra kvar =
+                    rating × impedance % × x² ÷ 100.</li>
+                <li><strong>UPS / DRUPS</strong>: x = kW<sub>out</sub> ÷ (units × kVA × output PF);
+                    loss from the efficiency curve; P<sub>in</sub> = P<sub>out</sub> + loss + charging;
+                    Q<sub>in</sub> = P<sub>in</sub> × tan(acos input PF).</li>
+                <li><strong>Feeders</strong>: cable loss on top, P<sub>send</sub> = P<sub>receive</sub> ÷ (1 − loss %).</li>
+            </ul>
+
+            <h3>3. Sharing between feeds</h3>
+            <ul>
+                <li>A dual-corded IT load splits its demand <strong>equally</strong> between live cords.</li>
+                <li>A bus bar (or a group of buses joined by closed ties) shares its total demand
+                    between all its live incoming feeders <strong>in proportion to the firm kVA of the
+                    part feeding each one</strong> — two equal transformers carry half each; a
+                    transformer and a running generator on the same board share by their ratings.
+                    If any feeding part is unrated, the split is equal. Tie flows follow from balancing
+                    each bus; ties carry no loss.</li>
+                <li>An ATS/STS draws from its selected input only.</li>
+            </ul>
+
+            <h3>4. Loading against firm capacity</h3>
+            <p>Loading is always against <strong>firm</strong> capacity, so the redundant module of
+            an N+1 UPS does not hide an overload. Transformers and PDUs: kVA. UPS, DRUPS and
+            generators: the higher of kVA and kW utilisation. Bus bars, ATS, STS and RPPs: current
+            through the part ÷ its ampere rating. Grid incomers: kVA ÷ agreed capacity. Above 90 % is
+            a warning, above 100 % an error. Unrated parts (IT, facility loads, PF correction,
+            mechanical loads without a nameplate) have no loading.</p>
+
+            <h3>5. Reactive power and power factor</h3>
+            <p>Every load draws kvar from its PF. kvar passes through buses, PDUs and switches
+            unchanged, gains each transformer's magnetising/series kvar, and stops at a UPS, which
+            draws its own kvar from its input PF. PF correction subtracts its kvar. The grid PF is
+            kW ÷ kVA at each incomer.</p>
+
+            <h3>6. Totals, "MVA in → IT kW out" and PUE</h3>
+            <p>Power is conserved exactly: <strong>source kW = IT + cooling + facility + losses</strong>,
+            where source kW is the sum of grid import, running generators and DRUPS engines. The
+            waterfall on the Analysis page reads it from the top: the apparent power drawn from the
+            sources (kVA), less the reactive part (kVA − kW), gives the real power; take away
+            transformer, UPS/DRUPS and distribution &amp; cable losses, then cooling and facility
+            loads, and what is left is the IT load.</p>
+            <p><strong>Design-point PUE = total source kW ÷ IT kW served</strong>, at the active
+            scenario, IT-load setting and cooling factor. It is an instantaneous power ratio at that
+            design point. It rises at part load because transformer no-load losses, UPS losses at
+            low load, fixed cooling and facility loads do not fall in proportion to the IT.</p>
+
+            <h3>Limitations</h3>
+            <ul>
+                <li>Balanced three-phase, steady state, nominal voltages: no volt drop, fault level,
+                    protection, harmonics or transients; frequency is for reference only.</li>
+                <li>Generator start time and the UPS battery ride-through are not modelled: a
+                    static UPS with a dead input is dead, and is live again once a generator has
+                    re-energised its board.</li>
+                <li>A total blackout needs the generators out of service or their auto-start off;
+                    otherwise every board with a generator is picked up.</li>
+                <li>ATS/STS transfers and auto-closing couplers are instantaneous.</li>
+                <li>PF correction is a fixed bank, not a stepped controller.</li>
+                <li>Mechanical loads are electrical demands from simple ratios, not a thermal model.</li>
+            </ul>
+        </section>
+
+        <!-- ============================================================ 10 -->
+        <section id="scenarios">
+            <h2>10. Scenarios</h2>
+            <p class="h2-sub">Operating cases for the same design.</p>
+            <p>The active scenario (toolbar list) drives the diagram, KPI strip, inspector results
+            and Sankey. <strong>Normal operation</strong> always exists, comes first, and is the
+            design as built: utility on, generators off, nothing failed, every breaker in its normal
+            state. It can be renamed but not changed or deleted. Every other scenario holds:</p>
+            <div class="table-wrap"><table>
+                <tr><th>Setting</th><th>Meaning</th></tr>
+                <tr><td>Grid supply available</td><td>Off = every grid incomer is lost.</td></tr>
+                <tr><td>Run all standby generators</td><td>Off (default) = a generator starts by itself only where the board it feeds loses supply, if its auto-start is on. On = every generator runs, in parallel with the grid where that is also available (a test run or deliberate parallel operation).</td></tr>
+                <tr><td>IT load</td><td>Blank = follow the toolbar slider; a value (0–400 %) fixes this scenario's IT load. While such a scenario is active the slider edits that value.</td></tr>
+                <tr><td>Cooling factor</td><td>Blank = the design setting; a value (0–3) scales weather-dependent cooling, e.g. 1.15 for an extreme day.</td></tr>
+                <tr><td>Overrides</td><td>Components out of service, and breakers forced open or closed.</td></tr>
+            </table></div>
+
+            <h3>The scenario manager</h3>
+            <p><strong>Scenarios…</strong> opens the manager: the list on the left shows each
+            scenario's outcome (IT served, peak loading, warnings); on the right you rename,
+            <em>Activate</em>, <em>Duplicate</em> or <em>Delete</em> it, set its conditions, see and
+            clear its overrides one by one, and read the outcome (IT served, grid import, peak
+            loading, supportable IT, source power, PUE, issues). <strong>Generate failure
+            scenarios</strong> adds <em>Loss of stream X</em> for every stream with members and a
+            utility-failure scenario, skipping names that already exist.</p>
+
+            <h3>Scenario edit mode</h3>
+            <p><strong>Edit on diagram</strong> puts the canvas into scenario edit mode for the active
+            scenario. A banner reads <em>Editing scenario: …</em> and offers <em>Utility</em> and
+            <em>Run all generators</em> switches, a count of overrides, whether IT is fully served, <em>Clear</em>,
+            <em>Scenarios…</em> and <em>Done</em>. Now:</p>
+            <ul>
+                <li><strong>click a component</strong> to take it out of service (click again to restore it);</li>
+                <li><strong>click a breaker or wire</strong> to force it to the opposite of its normal
+                    state (click again to return it). A solid link with no device cannot be opened —
+                    give it a device first.</li>
+            </ul>
+            <p>Editing, adding and moving parts are disabled while in edit mode; pan and zoom still
+            work. <kbd>Esc</kbd> or <em>Done</em> leaves it. Normal operation cannot be edited this
+            way: the tool offers to create a new scenario instead.</p>
+
+            <h3>Utility failure and generators</h3>
+            <p>Switching <em>Grid supply available</em> off is enough to model a mains failure:
+            every board with a generator gets it started, so <em>Utility failure — on
+            generators</em> serves the same IT with or without <em>Run all standby generators</em>.
+            The same happens locally: fail a block transformer and its LV board's generator starts
+            (in the example, losing TX-B1 during <em>Loss of stream A</em> starts GEN-B1 at 87 %
+            and nothing is shed). To model a genuine blackout, take the generators out of service
+            or turn their auto-start off. DRUPS designs have no generators; their DRUPS island on
+            their engines instead.</p>
+
+            <h3>Auto-closing ties, ATS and STS in scenarios</h3>
+            <p>An explicit breaker override in a scenario also switches off auto-close for that
+            connection, so you can test "bus coupler fails to close". Otherwise auto-closing
+            couplers close as described in <a href="#calculation">section 9</a>, before any
+            generator is started: lose GRID-1 in the example design and the MV bus-section tie
+            closes, so MV-1 is fed through MV-2, GRID-2 carries the whole site at 84 % of its agreed
+            capacity and every generator stays on standby. ATSs and STSs switch to their
+            alternate input whenever the preferred one is dead.</p>
+
+            <h3>Single-failure check and supportable IT</h3>
+            <p>The <strong>single-failure check</strong> (Analysis page) takes every non-load part
+            that is in service — each switchboard, transformer, UPS, generator, ATS, STS, PDU… — out
+            of service in turn, <em>on top of the active scenario</em>, and reports IT shed and any
+            overloads. Generators auto-start as they would in reality, so a failure upstream of a
+            board with a generator is ridden through. A part passes when nothing is shed and nothing
+            exceeds 100 %. Run it on normal operation to test N+1 at the level of single components;
+            run it on a loss-of-stream scenario to see what a second failure would do.</p>
+            <p><strong>Supportable IT</strong> is found by searching the IT load (0–400 % of design)
+            for the largest value with no part above 100 % of firm capacity and no IT shed, per
+            scenario. The Analysis KPI shows the lowest across all scenarios and names the part and
+            scenario that limit it.</p>
+        </section>
+
+        <!-- ============================================================ 11 -->
+        <section id="sankey">
+            <h2>11. The Sankey view</h2>
+            <p class="h2-sub">Where every kW goes, for the active scenario.</p>
+            <p>The header reads, for example, <em>13.4 MVA in → 10 MW IT · PUE 1.33 · losses 4 %</em>.
+            Ribbon width is proportional to kW; losses are a warm red-brown, IT green, cooling blue,
+            facility tan.</p>
+            <ul>
+                <li><strong>Summary</strong> — sources (Grid, Generators, DRUPS engines) → HV/MV
+                    distribution → LV distribution → UPS → Final distribution, with a loss ribbon
+                    leaving each stage and the three end uses on the right. Stages are assigned by
+                    voltage and position: MV gear and MV/LV transformers are HV/MV; LV boards, MCCs
+                    and ATSs are LV; anything downstream of a UPS/DRUPS, and every PDU, RPP and STS,
+                    is final distribution. A faint looping ribbon is power flowing back to an earlier
+                    stage, such as a step-up transformer feeding MV.</li>
+                <li><strong>By component</strong> — one node per live component, with the
+                    <em>Grouping</em> setting: <em>Group identical parts</em> folds parallel identical
+                    chains together (<code>UPS-A1…A5 (×5)</code>), <em>Group by stream</em>, or
+                    <em>Every component</em>.</li>
+            </ul>
+            <p>Hover a node or ribbon to trace its path upstream and downstream with kW and share of
+            input; click a component node to find it on the diagram. Zoom with − / % / + and
+            <em>Fit</em>; export the chart as SVG or PNG.</p>
+        </section>
+
+        <!-- ============================================================ 12 -->
+        <section id="analysis">
+            <h2>12. The Analysis view</h2>
+            <p class="h2-sub">Cards for the active scenario, from headline figures to the schedule.</p>
+            <div class="table-wrap"><table>
+                <tr><th>Card</th><th>What it shows</th></tr>
+                <tr><td>Headline figures (top row)</td><td><em>Grid supply</em> (MVA, MW, PF) or <em>Source supply</em> when generators or DRUPS engines run; <em>IT load</em> served against design; <em>PUE · design point</em>; <em>PUE · annualised</em> with the annual energy; <em>Electrical losses</em> in kW and % of input; <em>Supportable IT</em> and what limits it (click to find the part).</td></tr>
+                <tr><td>From supply MVA to IT power</td><td>The waterfall: sources kVA, reactive power, real power, then transformer, UPS and distribution &amp; cable losses, cooling and facility taken away until only the IT load remains (kVA bars above the line, kW below), with a one-sentence reading.</td></tr>
+                <tr><td>Where the power goes</td><td>Every kW drawn by end use and loss class, with share and <em>PUE contribution</em> (kW ÷ IT kW, so the column sums to the PUE).</td></tr>
+                <tr><td>PUE vs IT load</td><td>The active scenario solved from 10 % to 100 % of design IT: PUE, and total and IT MW, with the current setting marked.</td></tr>
+                <tr><td>Scenarios</td><td>One row per scenario: IT served and shed, source kW, grid kVA, PUE, peak loading and the part, issues, supportable IT. Click a row to activate it.</td></tr>
+                <tr><td>Single-failure check</td><td>Every failure tested in the active scenario, worst first: IT shed and overloads. Re-runs automatically when the design changes; <em>Run again</em> forces it.</td></tr>
+                <tr><td>Streams</td><td>Per stream: source kW, IT kW received from it (a dual-corded load counts half to each), losses, UPS load against UPS firm capacity, peak loading. An <em>Unassigned</em> row collects parts without a stream.</td></tr>
+                <tr><td>Annual energy and PUE</td><td>The annual bins editor with results per bin and a stacked bar per bin (IT, cooling, facility, losses).</td></tr>
+                <tr><td>Component schedule</td><td>Every component with stream, room, rating, load kW and kVA, loading, loss, efficiency and state. Sort by any column, filter by text or type, click a row to find the part, <em>Export CSV</em> exports the rows as shown.</td></tr>
+            </table></div>
+
+            <h3>Annual bins and annualised PUE</h3>
+            <p>A year is described as a few operating conditions ("bins"), each with hours per year,
+            IT load % of design and a cooling factor. The default is <em>Summer peak</em> 1,000 h at
+            100 % IT and cooling × 1.0, <em>Mid-season</em> 3,760 h at 100 % and × 0.6, and
+            <em>Winter free cooling</em> 4,000 h at 100 % and × 0.35. Each bin is solved on
+            <strong>normal operation</strong>; energy = kW × hours, and</p>
+            <p style="text-align:center"><strong>annualised PUE = total facility MWh ÷ IT MWh</strong></p>
+            <p>Edit, add or remove bins to match the site's climate and IT ramp (an IT ramp is a bin
+            with a lower IT %). If the hours do not total 8,760 a warning offers <em>Scale to
+            8,760 h</em>.</p>
+            <div class="callout">
+                The annualised figure is a design-stage estimate from a handful of steady states and
+                the cooling ratios you entered. It is not a measured PUE in the sense of
+                ISO/IEC 30134-2, which requires metered annual energy at defined measurement points.
+                Use it to compare options, not to report performance.
+            </div>
+        </section>
+
+        <!-- ============================================================ 13 -->
+        <section id="files">
+            <h2>13. Files, exports and privacy</h2>
+
+            <h3>Saving and opening</h3>
+            <p>Designs are saved as pretty-printed JSON, suggested name
+            <code>&lt;title&gt;.sld.json</code>. In Chrome and Edge, <strong>Save As…</strong> links
+            the file so <strong>Save</strong> overwrites it; elsewhere each save downloads a copy.
+            <strong>Open…</strong> checks the file's structure and refuses files with an unknown
+            format, a newer version or unknown component types rather than silently dropping parts;
+            older files have any missing settings filled with defaults. Unsaved changes are guarded
+            when you leave the page or open another file.</p>
+
+            <h3>The <code>.sld.json</code> format</h3>
+            <p>Top-level keys:</p>
+            <div class="table-wrap"><table>
+                <tr><th>Key</th><th>Contents</th></tr>
+                <tr><td><code>format</code>, <code>version</code></td><td><code>"dc-single-line"</code>, <code>1</code></td></tr>
+                <tr><td><code>meta</code></td><td><code>title</code>, <code>notes</code></td></tr>
+                <tr><td><code>settings</code></td><td><code>frequencyHz</code>, <code>itLoadPct</code> (5–100, the slider), <code>coolingFactor</code>, <code>activeScenarioId</code>, <code>autoArrange</code>, <code>annual.bins[]</code> (<code>id, name, hours, itLoadPct, coolingFactor</code>)</td></tr>
+                <tr><td><code>streams[]</code></td><td><code>id, name, color</code></td></tr>
+                <tr><td><code>rooms[]</code></td><td><code>id, name, kind</code> (<code>yard | switchroom | plant | hall | other</code>)</td></tr>
+                <tr><td><code>components[]</code></td><td><code>id, type, name, x, y, streamId, roomId, props</code>, optional <code>presetId</code>. <code>type</code> is one of <code>grid, generator, transformer, mvswgr, lvswbd, mcc, ups, drups, ats, sts, pdu, rpp, itload, mechload, facload, pfc</code>; <code>props</code> uses the property keys (<code>voltageV</code>, <code>ratingKva</code>, <code>units</code>, <code>redundantUnits</code>, <code>effCurve</code>, …). <code>x, y</code> is the top-left of the symbol in diagram units.</td></tr>
+                <tr><td><code>connections[]</code></td><td><code>id, kind</code> (<code>feeder | tie</code>), <code>from</code> / <code>to</code> (<code>{comp, port}</code>; <code>from</code> is the supply end), <code>device</code> (<code>cb | switch | fuse | none</code>), <code>normalState</code> (<code>closed | open</code>), <code>autoClose</code>, <code>lossPct</code>, <code>label</code></td></tr>
+                <tr><td><code>scenarios[]</code></td><td><code>id, name, utility, generators, outOfService</code> (component ids), <code>connStates</code> (<code>{connId: "open" | "closed"}</code>), <code>itLoadPct</code>, <code>coolingFactor</code> (<code>null</code> = follow the settings). The first is always <code>"normal"</code>.</td></tr>
+            </table></div>
+            <p>Ports are <code>in</code>, <code>out</code>, <code>bus</code> (bus bars),
+            <code>in1</code>/<code>in2</code> (ATS, STS) and <code>a</code>/<code>b</code> (IT load).
+            Volts are plain numbers (<code>11000</code>, <code>400</code>), powers in kW/kVA,
+            percentages 0–100. A trimmed example:</p>
+<pre><code>{
+  "format": "dc-single-line", "version": 1,
+  "meta": { "title": "10 MW 2N — static UPS, chilled water", "notes": "…" },
+  "settings": { "frequencyHz": 50, "itLoadPct": 100, "coolingFactor": 1,
+                "activeScenarioId": "normal", "autoArrange": true,
+                "annual": { "bins": [ { "id": "b_summer", "name": "Summer peak",
+                            "hours": 1000, "itLoadPct": 100, "coolingFactor": 1 } ] } },
+  "streams": [ { "id": "s_…", "name": "A", "color": "#B5483A" } ],
+  "rooms":   [ { "id": "r_…", "name": "HV/MV yard", "kind": "yard" } ],
+  "components": [
+    { "id": "c_1", "type": "grid", "name": "GRID-1", "x": 780, "y": 0,
+      "streamId": "s_…", "roomId": "r_…", "presetId": "grid-33",
+      "props": { "voltageV": 33000, "capacityMva": 16, "minPf": 0.95 } },
+    { "id": "c_2", "type": "transformer", "name": "GT-1", "x": 780, "y": 150,
+      "streamId": "s_…", "roomId": "r_…",
+      "props": { "primaryV": 33000, "secondaryV": 11000, "ratingKva": 16000,
+                 "noLoadLossPct": 0.07, "loadLossPct": 0.55, "impedancePct": 10 } }
+  ],
+  "connections": [
+    { "id": "k_1", "kind": "feeder", "from": { "comp": "c_1", "port": "out" },
+      "to": { "comp": "c_2", "port": "in" }, "device": "none",
+      "normalState": "closed", "autoClose": false, "lossPct": 0, "label": "" }
+  ],
+  "scenarios": [
+    { "id": "normal", "name": "Normal operation", "utility": true, "generators": false,
+      "outOfService": [], "connStates": {}, "itLoadPct": null, "coolingFactor": null }
+  ]
+}</code></pre>
+            <p>If you generate files with a script, positions can be anything: switch
+            <strong>Auto-layout</strong> on after opening and the tool arranges them.</p>
+
+            <h3>Exports</h3>
+            <ul>
+                <li><strong>Export ▾ → SVG drawing</strong> — the full diagram as a standalone vector
+                    file with title, scenario, legend and a footer of key figures, in the current
+                    overlay; for documents and CAD.</li>
+                <li><strong>Export ▾ → PNG image</strong> — the same at twice the resolution.</li>
+                <li><strong>Export ▾ → Component schedule (CSV)</strong> — every component with type,
+                    stream, room, rating, voltage, units, in-service and energised flags, input and
+                    output kW, input kVA, loss, efficiency and loading in the active scenario. Text
+                    cells that a spreadsheet could read as a formula are prefixed with <code>'</code>.</li>
+                <li>The Sankey has its own SVG/PNG export; the Analysis schedule exports its filtered,
+                    sorted rows.</li>
+            </ul>
+
+            <h3>Autosave and crash recovery</h3>
+            <p>About a second after each change, unsaved work is snapshotted to this browser's
+            local storage, one snapshot per tab. If the browser or tab closes before you save, the
+            next visit shows a banner offering to <em>Restore</em> or <em>Discard</em> it (snapshots
+            older than seven days are dropped). Saving or opening a file clears the snapshot. Open
+            the same file in two tabs and a banner warns you.</p>
+
+            <h3>Privacy</h3>
+            <p>Everything runs in your browser. The page's Content-Security-Policy allows no network
+            connections at all (<code>connect-src 'none'</code>) — the only external resource is
+            the Inter font — so your design cannot leave the browser. Files stay on your machine;
+            the crash-recovery snapshot and UI preferences (panel collapse state, minimap state) stay
+            in this browser's local storage.</p>
+        </section>
+
+        <!-- ============================================================ 14 -->
+        <section id="worked-example">
+            <h2>14. Worked example: 10 MW 2N</h2>
+            <p class="h2-sub">The first-visit example, read the way a reviewer would.</p>
+            <ol class="steps">
+                <li><strong>Generate.</strong> <em>New ▾ → From template…</em> with the defaults:
+                    10 MW IT, 2 halls, 2N, static UPS + standby generators, 33 kV grid, 11 kV site MV,
+                    2500 kVA power blocks, 8 kW racks, chilled water. The result has 97 components:
+                    2 × 33 kV incomers (16 MVA agreed) and 2 × 16 MVA 33/11 kV grid transformers, an
+                    11 kV board in two 1250 A sections with an auto-closing tie and 900 kvar of PF
+                    correction per section, 5 IT blocks per stream (2500 kVA transformer → 4000 A LV
+                    board + 3000 kVA generator → UPS of 12 × 200 kVA N+1 → UPS output board), PDU
+                    groups of 400 kVA units in each hall, 1,250 racks as six dual-corded IT loads,
+                    and one 4000 kVA mechanical block per stream feeding two ATS-fed MCCs with
+                    chillers (COP 5), pumps (1.5 % of IT), CRAHs (3 % of each hall's IT) and 200 kW
+                    of lighting, offices and security.</li>
+                <li><strong>Read the KPIs.</strong> Normal operation at 100 % IT: grid 13.4 MVA
+                    (13.3 MW, PF 0.994), IT 10 MW, cooling 2.55 MW, facility 200 kW, losses 534 kW
+                    (4 % of input: transformers 135 kW, UPS 349 kW, distribution 50 kW).
+                    <strong>PUE 1.33</strong>. Peak loading 89 % on the CRAH groups — their
+                    nameplate (8 × 12 kW N+1) is the tightest margin in normal operation.</li>
+                <li><strong>Check a block.</strong> Select <code>UPS-A1</code>: it delivers 1,005 kW
+                    to its output board at 46.6 % of its 2,200 kVA firm rating (11 of 12 modules
+                    count), 96.6 % efficient — 35 kW of loss. <code>TX-A1</code> carries 1,050 kVA
+                    (42 %) with 6.5 kW of loss: 2.5 kW no-load plus 4.0 kW load loss.</li>
+                <li><strong>Fail a stream.</strong> Activate <em>Loss of stream A</em> (38 parts out
+                    of service). All 10 MW is still served, through stream B. Each UPS-B now runs
+                    at <strong>93 %</strong> of firm — five warnings, the expected design point of a
+                    2N system. Grid import rises to 13.7 MVA and PF falls to 0.971 because
+                    PFC-1 is out with stream A; both ATSs have switched to their B input.</li>
+                <li><strong>Find the headroom.</strong> On the Analysis page, <em>Supportable IT</em>
+                    reads <strong>10.7 MW, limited by UPS-B1 in Loss of stream A</strong> (in
+                    normal operation alone it would be 11.2 MW, limited by the CRAH nameplate) — about
+                    107 % of design before a UPS reaches 100 % with a stream lost. In
+                    <em>Scenarios…</em>, set the IT load of <em>Loss of stream A</em> to 110 % and every
+                    UPS-B goes to 103 % — an overload error.</li>
+                <li><strong>Test single failures.</strong> In normal operation the single-failure
+                    check tests 78 parts; none sheds IT or overloads anything. Switch the active
+                    scenario to <em>Loss of stream A</em> and it tests the 41 parts still in service:
+                    21 of them shed IT — every LV board, UPS, UPS output board and PDU on stream B's
+                    own critical path (2 MW each, 1 MW for the two smaller PDU groups), as expected
+                    for a 2N design with one side already down. Losing GRID-2, GT-2, MV-2 or a stream B
+                    transformer sheds nothing: the B generators start and carry the load.</li>
+                <li><strong>Read the year.</strong> With the default bins the annualised PUE is
+                    <strong>1.23</strong>: 1.33 for 1,000 summer hours, 1.24 for 3,760 mid-season
+                    hours and 1.19 for 4,000 hours of free cooling. On the <em>PUE vs IT load</em>
+                    card PUE rises from 1.33 at full load to about 1.36 at 50 % and 1.68 at 10 %.</li>
+                <li><strong>Try a change.</strong> Give every UPS a thirteenth module (Units 13,
+                    Redundant 1; shift-click the ten UPSs and edit <em>Units</em> once for all of
+                    them). Supportable IT rises to 11.2 MW — the CRAHs now limit — and normal UPS
+                    loading drops to 43 %, at the cost of about 12 kW more UPS loss from running more
+                    modules at lower load (PUE 1.328 → 1.329). Save the variant under a new name and compare.</li>
+            </ol>
+        </section>
+
+        <!-- ============================================================ 15 -->
+        <section id="faq">
+            <h2>15. Troubleshooting and FAQ</h2>
+            <dl class="faq">
+                <dt>Why is a part grey and dashed?</dt>
+                <dd>It is in service but not energised in the active scenario: downstream of an open
+                    breaker or a failed part, the idle reserve stream of a catcher design, or with no
+                    path back to a source. Idle standby generators are not grey and dashed: they are
+                    drawn solid in a muted brown and read <code>standby</code>. The inspector says
+                    which (<em>Standby — not running</em>, <em>De-energised</em>, <em>Out of
+                    service</em>).</dd>
+
+                <dt>Why is IT load shed?</dt>
+                <dd>An IT load with demand has no live cord. Check the issues list (<em>IT-H1-1 has
+                    no live supply: 2 MW of IT load is shed.</em>), select the load and follow its
+                    <em>Fed from</em> connections upwards to the first dead part. Common causes: a
+                    single-corded load behind a failed part, a static UPS whose input is dead with no
+                    generator to restart its board (no battery autonomy is modelled), or generators
+                    that are out of service or have auto-start turned off.</dd>
+
+                <dt>Why won't X connect to Y?</dt>
+                <dd>The tooltip and toast give the reason. Most often it is a voltage step between two
+                    existing parts (<em>"33 kV cannot feed 400 V directly — add a transformer."</em>;
+                    a new part dropped from the palette would have been re-rated instead), a pair outside
+                    the <a href="#editing">feeder matrix</a>, or a full port (a UPS feeds exactly one
+                    circuit — put a UPS output board after it). Check that you are dragging from the
+                    right port: an IT load's cords and an ATS's inputs are separate ports.</dd>
+
+                <dt>Why did PUE change when I moved the IT slider?</dt>
+                <dd>PUE is a ratio at the design point. Transformer no-load loss, the fixed part of
+                    UPS losses, fixed or weather-driven cooling and facility loads do not fall in
+                    proportion to the IT, so PUE rises at part load. In the example: 1.33 at 100 %,
+                    1.36 at 50 %, 1.44 at 25 %.</dd>
+
+                <dt>Why does utility failure show a lower PUE than normal operation?</dt>
+                <dd>On generators the grid transformers are not in the path, so their losses
+                    disappear (1.315 against 1.328 in the example). Generator fuel efficiency is not
+                    part of PUE.</dd>
+
+                <dt>How do I model a total blackout?</dt>
+                <dd>Turn off <em>Grid supply available</em> and take the generators out of service
+                    in scenario edit mode (or turn off <em>Auto-start on loss of supply</em> on each
+                    set). With utility off alone, the generators start and the site runs on them.</dd>
+
+                <dt>A UPS shows 93 % in a loss-of-stream scenario. Is the design wrong?</dt>
+                <dd>No. Template parts are sized to stay below 90 % of firm rating where possible, but
+                    UPS module steps leave a 2N UPS at around 93 % with one stream lost; the warning
+                    marks the design point. Above 100 % is the error to act on.</dd>
+
+                <dt>The grid incomer warns about power factor, or says "leading".</dt>
+                <dd>The incomer's PF is below its <em>Minimum power factor</em>. Add or enlarge PF
+                    correction on the MV board. "Leading" means a fixed capacitor bank is exporting
+                    kvar, usually at a low IT-load setting — reduce the bank.</dd>
+
+                <dt>Why is a part I added sitting below the diagram?</dt>
+                <dd>It is not connected yet; auto-layout parks unconnected parts in a row below
+                    everything. Connect it and it moves into place (if Auto-arrange is on).</dd>
+
+                <dt>My manual positions were rearranged.</dt>
+                <dd>Auto-arrange re-lays out after every topology change. Moving a part switches it
+                    off automatically; if you switch it back on, or press <em>Auto-layout</em>, the
+                    whole diagram is laid out again. Undo restores the previous positions.</dd>
+
+                <dt>Why does the tie not close when a section loses its supply?</dt>
+                <dd>Auto-close needs the connection to be normally open with <em>Auto-close</em> on, no
+                    explicit override in the scenario, both buses in service and exactly one side
+                    live. In <em>Loss of stream A</em> of the example, MV-1 itself is out of service,
+                    so the tie stays open.</dd>
+
+                <dt>What does "has no path back to a grid incomer or generator" mean?</dt>
+                <dd>A static design check: the part has an input connected, but following feeders
+                    upwards never reaches a source. Check for a missing transformer or a connection
+                    drawn the wrong way round.</dd>
+
+                <dt>The cooling did not drop when IT was shed.</dt>
+                <dd>Mechanical demand follows the IT <em>demand</em> at the IT-load setting, not the IT
+                    actually served — cooling plant is not assumed to know a hall has lost power.
+                    Out-of-service IT loads, by contrast, count as absent.</dd>
+
+                <dt>The restore banner appears every time I open the tool.</dt>
+                <dd>Another tab, or an earlier session, left unsaved work. Restore it and save, or
+                    discard it.</dd>
+            </dl>
+        </section>
+    </main>
+
+    <footer>
+        <a href="/dc-single-line">Open DC Single-Line Designer</a> · <a href="/disclaimer">Disclaimer</a> · No ads, no tracking.
+    </footer>
+</body>
+</html>
