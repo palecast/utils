@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Data never leaves the browser: no network access at all (connect-src 'none'); the only
+         external resource is the Inter font from Google Fonts. Saves and exports are built
+         in-page and downloaded as blobs. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'none'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DC Cross-Connects — Register, Trace and Room Overlay</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+    <style>
+        :root {
+            --bg: #FAF8F5; --surface: #FFFFFF; --text: #3A2F28; --text-muted: #6B5F54;
+            --accent: #4A5D47; --accent-hover: #3D4E3B; --accent-soft: #8B6F47;
+            --border: rgba(74, 93, 71, 0.12); --border-strong: rgba(74, 93, 71, 0.2);
+            --tint: rgba(232, 229, 223, 0.4); --pill-bg: #E8E5DF;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            font-size: 14px; line-height: 1.5; color: var(--text); background: var(--bg);
+        }
+        [hidden] { display: none !important; }
+
+        header {
+            position: sticky; top: 0; z-index: 50; padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+        }
+        .header-left, .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .header-left { position: relative; }
+        .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--bg);
+                display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+        header h1 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+        .icon-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-strong);
+                    background: var(--surface); color: var(--accent); font: 600 12px 'Inter', sans-serif; cursor: pointer; }
+        #info-popover { position: absolute; top: 48px; left: 0; width: 340px; max-width: 90vw; z-index: 60;
+                        background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+                        box-shadow: 0 20px 60px rgba(58, 47, 40, 0.12); font-size: 13px; color: var(--text-muted); }
+        #info-popover p { margin: 0 0 8px; } #info-popover p:last-child { margin: 0; }
+        #file-btn { border: none; background: none; font: 500 13px 'Inter', sans-serif; color: var(--text-muted);
+                    cursor: pointer; padding: 6px 10px; border-radius: 8px; max-width: 320px; overflow: hidden;
+                    text-overflow: ellipsis; white-space: nowrap; }
+        #file-btn:hover { background: var(--tint); color: var(--text); }
+        .dirty-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-soft);
+                     margin-right: 6px; visibility: hidden; }
+        .is-dirty .dirty-dot { visibility: visible; }
+        .header-link { color: var(--text-muted); text-decoration: none; font-size: 12px; }
+        .header-link:hover { color: var(--text); text-decoration: underline; }
+
+        .btn { padding: 8px 14px; border: none; border-radius: 8px; background: var(--accent); color: #fff;
+               font: 600 13px 'Inter', sans-serif; cursor: pointer; transition: background 0.2s, transform 0.1s; }
+        .btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+        .btn-outline { background: var(--surface); border: 1px solid var(--border-strong); color: var(--accent); }
+        .btn-outline:hover { background: var(--tint); transform: none; }
+        .btn-danger { background: #e74c3c; } .btn-danger:hover { background: #c0392b; }
+        .btn-small { padding: 5px 10px; font-size: 12px; }
+
+        input, select, textarea {
+            padding: 8px 10px; border: 2px solid var(--border); border-radius: 8px;
+            font: 400 14px 'Inter', sans-serif; color: var(--text); background: var(--surface);
+            transition: border-color 0.3s; max-width: 100%;
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+        input[type="checkbox"] { padding: 0; accent-color: var(--accent); }
+        button:focus-visible, a:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        main { max-width: 1600px; margin: 0 auto; padding: 20px; }
+        .banner { padding: 12px 18px; border-radius: 8px; margin-bottom: 16px; display: flex; gap: 12px;
+                  align-items: center; flex-wrap: wrap; background: #fff3cd; border: 1px solid #ffc107;
+                  border-left: 4px solid #ffc107; color: #856404; }
+        .banner span { flex: 1; min-width: 200px; }
+
+        .metrics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 16px; }
+        .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+                  box-shadow: 0 2px 8px rgba(58, 47, 40, 0.04); }
+        .metric .eyebrow, .eyebrow { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        .metric .value { font-size: 1.5rem; font-weight: 600; line-height: 1.2; margin-top: 2px; }
+        .metric .sub { font-size: 12px; color: var(--text-muted); }
+        .metric.has-issues .value { color: #c33; }
+        button.metric { text-align: left; font: inherit; color: inherit; cursor: pointer; }
+
+        .layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+                box-shadow: 0 10px 30px rgba(58, 47, 40, 0.08); }
+        .card + .card { margin-top: 16px; }
+        .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .card-head h2 { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin: 0; }
+        .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .muted { color: var(--text-muted); } .small { font-size: 12px; }
+
+        .tabs { display: flex; gap: 8px; }
+        .tab { padding: 6px 14px; border: 2px solid transparent; border-radius: 20px; background: var(--pill-bg);
+               font: 600 13px 'Inter', sans-serif; color: var(--text); cursor: pointer; transition: all 0.2s; }
+        .tab.active { background: var(--surface); border-color: var(--accent); }
+
+        .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+        .filters input[type="search"] { flex: 1; min-width: 160px; }
+        .filters select { max-width: 170px; }
+        .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border-radius: 20px;
+                background: var(--pill-bg); color: var(--accent); font-size: 0.8rem; font-weight: 500; }
+        .chip button { border: none; background: none; cursor: pointer; color: var(--accent); font-size: 14px; line-height: 1; padding: 2px 6px; }
+
+        .table-wrap { overflow: auto; max-height: 62vh; border: 1px solid var(--border); border-radius: 8px; }
+        table { border-collapse: collapse; width: 100%; font-size: 13px; }
+        th { position: sticky; top: 0; background: #F3F0EA; text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 600;
+             text-transform: uppercase; letter-spacing: 0.9px; color: var(--text-muted); white-space: nowrap; cursor: pointer; user-select: none; }
+        th .arrow { opacity: 0.7; }
+        td { padding: 7px 10px; border-top: 1px solid var(--border); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+        tbody tr { cursor: pointer; }
+        tbody tr:hover { background: var(--tint); }
+        tbody tr.selected { background: rgba(74, 93, 71, 0.12); }
+        .flag { color: #c33; font-weight: 600; }
+        .pill { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .st-active { background: rgba(74, 93, 71, 0.15); color: #3D4E3B; }
+        .st-planned { background: rgba(139, 111, 71, 0.18); color: #6E5631; }
+        .st-reserved { background: #fff3cd; color: #856404; }
+        .st-decommissioned { background: #E8E5DF; color: #6B5F54; }
+        .empty { padding: 28px 16px; text-align: center; color: var(--text-muted); }
+        .empty p { margin: 0 0 12px; }
+
+        .panel-block { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+        .panel-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+        .panel-head strong { font-weight: 600; }
+        .ports { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+        .port { border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); font: 500 11px 'Inter', sans-serif;
+                color: var(--text-muted); padding: 5px 0; text-align: center; cursor: pointer; }
+        .port:hover { border-color: var(--accent); }
+        .port.st-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .port.st-planned { background: var(--accent-soft); color: #fff; border-color: var(--accent-soft); }
+        .port.st-reserved { background: #ffe08a; color: #6b5200; border-color: #ffc107; }
+        .port.conflict { background: #e74c3c; color: #fff; border-color: #c0392b; }
+        .port.sel { box-shadow: 0 0 0 2px var(--text); }
+        .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+        .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; border: 1px solid var(--border-strong); }
+
+        #plan-wrap { border: 1px solid var(--border); border-radius: 8px; background: #F3F0EA; overflow: hidden; touch-action: none; }
+        #plan { display: block; width: 100%; height: 440px; cursor: grab; }
+        #plan.panning { cursor: grabbing; }
+        #plan .loc { cursor: pointer; }
+
+        .trace { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding: 4px 2px 8px; }
+        .hop { flex: 0 0 auto; min-width: 120px; border: 1px solid var(--border-strong); border-radius: 12px; padding: 10px 12px; background: var(--tint); }
+        .hop.unplaced { border-color: #fecaca; background: #fef2f2; }
+        .hop .loc-name { font-weight: 600; }
+        .hop-link { flex: 0 0 34px; align-self: center; height: 2px; background: var(--accent); position: relative; }
+        .issues { margin: 10px 0 0; padding: 10px 14px 10px 30px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca;
+                  border-left: 4px solid #c33; color: #c33; font-size: 13px; }
+        dl.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; margin: 0 0 12px; }
+        dl.facts dt { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.9px; }
+        dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+        dialog { border: 1px solid var(--border); border-radius: 16px; padding: 22px; width: 680px; max-width: calc(100vw - 24px);
+                 color: var(--text); box-shadow: 0 20px 60px rgba(58, 47, 40, 0.12); }
+        dialog::backdrop { background: rgba(58, 47, 40, 0.35); }
+        dialog h2 { margin: 0 0 14px; font-size: 1.25rem; font-weight: 600; color: var(--accent); }
+        dialog h3 { margin: 16px 0 6px; font-size: 1rem; font-weight: 600; }
+        .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
+        .form-grid label, .field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600;
+                                   color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.9px; }
+        .form-grid .wide { grid-column: 1 / -1; }
+        .form-grid input, .form-grid select, .form-grid textarea { width: 100%; text-transform: none; letter-spacing: 0; }
+        .hop-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) minmax(0, 1.2fr) 80px auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+        .hop-row input, .hop-row select { width: 100%; padding: 6px 8px; }
+        .hop-row .end { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.9px; }
+        .hop-row .mini { border: 1px solid var(--border-strong); background: var(--surface); color: var(--accent); border-radius: 6px;
+                         width: 26px; height: 28px; cursor: pointer; font-size: 12px; padding: 0; }
+        .hop-row .mini:disabled { opacity: 0.35; cursor: default; }
+        .dialog-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+        .form-error { color: #c33; font-size: 13px; margin-top: 10px; min-height: 1em; }
+        .help-body { max-height: 65vh; overflow: auto; }
+        .help-body code { background: var(--tint); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+        .help-body li { margin-bottom: 4px; }
+
+        #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+                 padding: 10px 18px; border-radius: 8px; font-size: 13px; z-index: 100; max-width: 90vw;
+                 box-shadow: 0 10px 30px rgba(58, 47, 40, 0.2); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+        #toast.show { opacity: 1; }
+
+        @media (max-width: 768px) {
+            main { padding: 12px; }
+            .layout { grid-template-columns: minmax(0, 1fr); }
+            .metrics { grid-template-columns: repeat(2, 1fr); }
+            .form-grid, dl.facts { grid-template-columns: 1fr 1fr; }
+            .hop-row { grid-template-columns: 40px 1fr 1fr; }
+            .header-link { display: none; }
+            #plan { height: 320px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <div class="logo" aria-hidden="true">XC</div>
+            <h1>DC Cross-Connects</h1>
+            <button id="info-btn" class="icon-btn" type="button" title="About your data" aria-label="About your data" aria-expanded="false">i</button>
+            <div id="info-popover" role="dialog" aria-label="About your data" hidden>
+                <p>Everything happens locally in your browser. Registers are plain <code>.xc.json</code> files on your
+                machine and nothing is ever sent to a server — this page has no network access beyond loading its font.</p>
+                <p>Unsaved work is snapshotted to this browser's local storage for crash recovery only, and removed
+                when you save or open a file.</p>
+            </div>
+            <button id="file-btn" type="button" title="Register details"><span class="dirty-dot" aria-hidden="true"></span><span id="file-text">Untitled register</span></button>
+        </div>
+        <div class="header-right">
+            <button class="btn btn-outline" id="btn-new" type="button">New</button>
+            <button class="btn btn-outline" id="btn-open" type="button" title="Open a register (Ctrl/Cmd+O)">Open…</button>
+            <button class="btn" id="btn-save" type="button" title="Save (Ctrl/Cmd+S)">Save</button>
+            <button class="btn btn-outline" id="btn-import" type="button" title="Add or update circuits from a CSV file">Import CSV…</button>
+            <button class="btn btn-outline" id="btn-export" type="button" title="Export the filtered circuits as CSV">Export CSV</button>
+            <button class="btn btn-outline" id="btn-help" type="button">Help</button>
+            <a class="header-link" href="/disclaimer">Disclaimer</a>
+        </div>
+    </header>
+
+    <main>
+        <div id="recover" class="banner" hidden>
+            <span id="recover-text"></span>
+            <button class="btn btn-small" id="recover-yes" type="button">Restore</button>
+            <button class="btn btn-small btn-outline" id="recover-no" type="button">Discard</button>
+        </div>
+
+        <section class="metrics" id="metrics" aria-label="Summary"></section>
+
+        <div class="layout">
+            <div>
+                <section class="card">
+                    <div class="card-head">
+                        <div class="tabs" role="tablist">
+                            <button class="tab active" id="tab-register" type="button" role="tab" aria-selected="true">Register</button>
+                            <button class="tab" id="tab-panels" type="button" role="tab" aria-selected="false">Panels</button>
+                        </div>
+                        <div class="row">
+                            <button class="btn btn-small btn-outline" id="btn-undo" type="button" title="Undo (Ctrl/Cmd+Z)">Undo</button>
+                            <button class="btn btn-small btn-outline" id="btn-redo" type="button" title="Redo (Ctrl/Cmd+Shift+Z)">Redo</button>
+                            <button class="btn btn-small" id="btn-add-circuit" type="button">Add circuit</button>
+                            <button class="btn btn-small" id="btn-add-panel" type="button" hidden>Add panel</button>
+                        </div>
+                    </div>
+
+                    <div id="view-register">
+                        <div class="filters">
+                            <input type="search" id="f-q" placeholder="Search ref, customer, location, order…" aria-label="Search circuits">
+                            <select id="f-status" aria-label="Status filter"></select>
+                            <select id="f-media" aria-label="Media filter"></select>
+                            <select id="f-customer" aria-label="Customer filter"></select>
+                            <label class="row small muted"><input type="checkbox" id="f-issues"> Issues only</label>
+                            <span class="chip" id="loc-chip" hidden><span id="loc-chip-text"></span><button type="button" id="loc-chip-x" aria-label="Clear location filter">×</button></span>
+                        </div>
+                        <div class="table-wrap" id="table-wrap">
+                            <table>
+                                <thead><tr id="thead-row"></tr></thead>
+                                <tbody id="tbody"></tbody>
+                            </table>
+                        </div>
+                        <div class="empty" id="register-empty" hidden>
+                            <p>No circuits yet. Add one, import a CSV from your system of record, or load the example to see how it fits together.</p>
+                            <button class="btn btn-outline" id="btn-example" type="button">Load example</button>
+                        </div>
+                        <p class="small muted" id="table-note" style="margin: 8px 0 0;"></p>
+                    </div>
+
+                    <div id="view-panels" hidden>
+                        <div class="filters">
+                            <input type="search" id="p-q" placeholder="Search panels or locations…" aria-label="Search panels">
+                        </div>
+                        <div class="legend">
+                            <span><i style="background:#fff"></i>Free</span>
+                            <span><i style="background:#4A5D47"></i>Active</span>
+                            <span><i style="background:#8B6F47"></i>Planned</span>
+                            <span><i style="background:#ffe08a"></i>Reserved</span>
+                            <span><i style="background:#e74c3c"></i>Conflict</span>
+                        </div>
+                        <div id="panels-list"></div>
+                    </div>
+                </section>
+            </div>
+
+            <div>
+                <section class="card">
+                    <div class="card-head">
+                        <h2>Room</h2>
+                        <div class="row">
+                            <span class="small muted" id="room-name"></span>
+                            <label class="row small muted" title="Draw every filtered circuit as bundles between locations"><input type="checkbox" id="plan-all" checked> All filtered circuits</label>
+                            <button class="btn btn-small btn-outline" id="btn-fit" type="button">Fit</button>
+                            <button class="btn btn-small btn-outline" id="btn-plan-svg" type="button" title="Download the plan as an SVG image">SVG</button>
+                            <button class="btn btn-small btn-outline" id="btn-room" type="button">Load room…</button>
+                            <button class="btn btn-small btn-outline" id="btn-room-remove" type="button">Remove</button>
+                        </div>
+                    </div>
+                    <div id="plan-wrap"><svg id="plan" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Room plan with cross-connect overlay"></svg></div>
+                    <div class="empty" id="plan-empty" hidden>
+                        <p>Load a room saved from the DC Room Viewer to see circuits drawn over the floor plan. The room is copied into this register as a read-only backdrop; the room file itself is never changed.</p>
+                        <button class="btn btn-outline" id="btn-room-2" type="button">Load room…</button>
+                    </div>
+                    <p class="small muted" id="plan-note" style="margin: 8px 0 0;"></p>
+                </section>
+
+                <section class="card">
+                    <div class="card-head">
+                        <h2 id="trace-title">Circuit trace</h2>
+                        <div class="row">
+                            <button class="btn btn-small btn-outline" id="btn-edit" type="button" hidden>Edit</button>
+                            <button class="btn btn-small btn-outline" id="btn-clear" type="button" hidden>Clear</button>
+                        </div>
+                    </div>
+                    <div id="trace-body"></div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- Circuit editor -->
+    <dialog id="dlg-circuit" aria-labelledby="dlg-circuit-title">
+        <form id="form-circuit" novalidate>
+            <h2 id="dlg-circuit-title">Circuit</h2>
+            <div class="form-grid">
+                <label>Reference <input id="c-ref" maxlength="80" autocomplete="off"></label>
+                <label>Customer <input id="c-customer" maxlength="120" list="dl-customers" autocomplete="off"></label>
+                <label>Status <select id="c-status"></select></label>
+                <label>Media <input id="c-media" maxlength="60" list="dl-media" autocomplete="off"></label>
+                <label>Service <input id="c-service" maxlength="80" placeholder="e.g. 10G LR" autocomplete="off"></label>
+                <label>Order ref <input id="c-order" maxlength="80" autocomplete="off"></label>
+                <label>Installed <input id="c-installed" type="date"></label>
+                <label class="wide">Notes <textarea id="c-notes" rows="2" maxlength="2000"></textarea></label>
+            </div>
+            <h3>Path</h3>
+            <p class="small muted" style="margin: 0 0 8px;">First row is the A end, last row the Z end. Rows between are the panels the circuit patches through. Panel and port are optional.</p>
+            <div id="hop-rows"></div>
+            <button class="btn btn-small btn-outline" id="btn-add-hop" type="button">Add hop</button>
+            <div class="form-error" id="c-error" role="alert"></div>
+            <div class="dialog-actions">
+                <button class="btn btn-danger" id="c-delete" type="button">Delete</button>
+                <span class="row">
+                    <button class="btn btn-outline" id="c-cancel" type="button">Cancel</button>
+                    <button class="btn" type="submit">Save circuit</button>
+                </span>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Panel editor -->
+    <dialog id="dlg-panel" aria-labelledby="dlg-panel-title">
+        <form id="form-panel" novalidate>
+            <h2 id="dlg-panel-title">Panel</h2>
+            <div class="form-grid">
+                <label>Name <input id="p-name" maxlength="80" autocomplete="off"></label>
+                <label>Location <input id="p-loc" maxlength="80" list="dl-locations" autocomplete="off"></label>
+                <label>Kind <select id="p-kind"></select></label>
+                <label>Ports <input id="p-ports" type="number" min="1" max="2000" step="1"></label>
+                <label class="wide">Notes <textarea id="p-notes" rows="2" maxlength="2000"></textarea></label>
+            </div>
+            <div class="form-error" id="p-error" role="alert"></div>
+            <div class="dialog-actions">
+                <button class="btn btn-danger" id="p-delete" type="button">Delete</button>
+                <span class="row">
+                    <button class="btn btn-outline" id="p-cancel" type="button">Cancel</button>
+                    <button class="btn" type="submit">Save panel</button>
+                </span>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Register details -->
+    <dialog id="dlg-meta" aria-labelledby="dlg-meta-title">
+        <form id="form-meta" novalidate>
+            <h2 id="dlg-meta-title">Register details</h2>
+            <div class="form-grid">
+                <label class="wide">Name <input id="m-name" maxlength="120" autocomplete="off"></label>
+                <label class="wide">Site <input id="m-site" maxlength="120" autocomplete="off"></label>
+                <label class="wide">Notes <textarea id="m-notes" rows="3" maxlength="4000"></textarea></label>
+            </div>
+            <div class="dialog-actions">
+                <span></span>
+                <span class="row">
+                    <button class="btn btn-outline" id="m-cancel" type="button">Cancel</button>
+                    <button class="btn" type="submit">Save</button>
+                </span>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Help -->
+    <dialog id="dlg-help" aria-labelledby="dlg-help-title">
+        <h2 id="dlg-help-title">How this works</h2>
+        <div class="help-body">
+            <p>A register of cross-connects with a hop-by-hop trace, patch-panel port maps and an overlay on a room
+            drawn in the DC Room Viewer. It is a design, audit and visualisation aid for data exported from your
+            system of record — it is a single file with no shared state, so it does not replace that system.</p>
+            <h3>Circuits</h3>
+            <ul>
+                <li>Each circuit has an A end, a Z end and any number of hops between them. A hop needs a location; panel and port are optional, so a rough rack-to-rack register works and detail can be added later.</li>
+                <li>Select a row to trace it. Double-click a row, or use Edit, to change it.</li>
+                <li>Decommissioned circuits stay in the register but free their ports and are hidden unless you filter for them.</li>
+            </ul>
+            <h3>Panels</h3>
+            <ul>
+                <li>A panel is a patch panel, ODF or meet-me panel at a location, with a port count. The Panels tab shows which ports are free, used or double-booked.</li>
+                <li>Click a used port to trace its circuit; click a free port to start a new circuit from it.</li>
+            </ul>
+            <h3>Room</h3>
+            <ul>
+                <li>Load a <code>.json</code> room saved by the DC Room Viewer. A slim copy of the floor plan is stored inside this register; the room file is only read.</li>
+                <li>Locations are matched to labelled equipment in the room by label, then remembered by the room's object id so a later rename still follows. Use Load room again after the drawing changes.</li>
+                <li>Lines are schematic: they join locations directly and do not follow cable trays, so they say nothing about cable length.</li>
+                <li>Click a location to filter the register to circuits touching it. Scroll to zoom, drag to pan.</li>
+            </ul>
+            <h3>CSV</h3>
+            <p>Import matches on <code>ref</code>: existing circuits are updated, new ones added, and the whole import is one undo step. Recognised columns:</p>
+            <p><code>ref</code>, <code>customer</code>, <code>media</code>, <code>status</code>, <code>service</code>, <code>order_ref</code>, <code>installed</code>,
+            <code>a_location</code>, <code>a_panel</code>, <code>a_port</code>, <code>z_location</code>, <code>z_panel</code>, <code>z_port</code>, <code>via</code>, <code>notes</code></p>
+            <p><code>via</code> lists intermediate hops as <code>location|panel|port</code> separated by semicolons. Panels named in the file are created if they do not exist. Export CSV writes the same columns for the circuits currently shown.</p>
+        </div>
+        <div class="dialog-actions">
+            <button class="btn btn-outline" id="help-example" type="button">Load example</button>
+            <button class="btn" id="help-close" type="button">Close</button>
+        </div>
+    </dialog>
+
+    <datalist id="dl-locations"></datalist>
+    <datalist id="dl-customers"></datalist>
+    <datalist id="dl-media"></datalist>
+    <input type="file" id="file-open" accept=".json,application/json" hidden>
+    <input type="file" id="file-room" accept=".json,application/json" hidden>
+    <input type="file" id="file-csv" accept=".csv,.tsv,.txt,text/csv" hidden>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function() {
+    'use strict';
+
+    // ===================== constants =====================
+    const FORMAT = 'dc-cross-connect';
+    const FORMAT_VERSION = 1;
+    const ROOM_FORMAT = 'dc-room';
+    const STATUSES = ['active', 'planned', 'reserved', 'decommissioned'];
+    const STATUS_LABEL = { active: 'Active', planned: 'Planned', reserved: 'Reserved', decommissioned: 'Decommissioned' };
+    const STATUS_COLOR = { active: '#4A5D47', planned: '#8B6F47', reserved: '#B8860B', decommissioned: '#95a5a6' };
+    const PANEL_KINDS = [['patch', 'Patch panel'], ['odf', 'ODF'], ['mmr', 'Meet-me panel'], ['other', 'Other']];
+    const MEDIA_SUGGEST = ['SMF', 'MMF', 'Cat6A', 'Coax', 'DAC'];
+    const MAX_ROWS = 500, MAX_PANELS = 150, UNDO_LIMIT = 40;
+    const AUTOSAVE_PREFIX = 'dcXcAutosave:', AUTOSAVE_HB_PREFIX = 'dcXcAutosaveHb:', TAB_ID_KEY = 'dcXcTabId', UI_KEY = 'dcXcUiState';
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const FONT = "Inter, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+    // ===================== util =====================
+    const $ = function(id) { return document.getElementById(id); };
+    function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    const h = escapeHtml;
+    function uid(prefix) { return prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+    function norm(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
+    function str(v, max) { return v == null ? '' : String(v).slice(0, max || 500).trim(); }
+    function num(v, fallback) { const n = Number(v); return isFinite(n) ? n : fallback; }
+    function natCmp(a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }); }
+    function portKey(p) { const t = String(p == null ? '' : p).trim(); return /^\d+$/.test(t) ? String(Number(t)) : t.toLowerCase(); }
+    function svgEl(tag, attrs, text) {
+        const e = document.createElementNS(SVG_NS, tag);
+        if (attrs) Object.keys(attrs).forEach(function(k) { e.setAttribute(k, attrs[k]); });
+        if (text != null) e.textContent = text;
+        return e;
+    }
+    let toastTimer = null;
+    function toast(msg) {
+        const t = $('toast'); t.textContent = msg; t.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(function() { t.classList.remove('show'); }, 4200);
+    }
+    function download(name, text, type) {
+        const url = URL.createObjectURL(new Blob([text], { type: type }));
+        const a = document.createElement('a'); a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    }
+    function safeFileName(s) { return (String(s || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').trim() || 'cross-connects').slice(0, 80); }
+    function readFile(file, cb) {
+        const r = new FileReader();
+        r.onload = function() { cb(String(r.result)); };
+        r.onerror = function() { toast('Could not read that file.'); };
+        r.readAsText(file);
+    }
+
+    // ===================== document model =====================
+    function newDoc() {
+        return { format: FORMAT, version: FORMAT_VERSION,
+                 meta: { name: '', site: '', notes: '', created: new Date().toISOString(), modified: '' },
+                 room: null, panels: [], circuits: [] };
+    }
+    function cleanHop(hp) {
+        hp = hp && typeof hp === 'object' ? hp : {};
+        return { locId: hp.locId ? str(hp.locId, 120) : null, loc: str(hp.loc, 80),
+                 panelId: hp.panelId ? str(hp.panelId, 120) : null, port: str(hp.port, 40) };
+    }
+    function cleanPoints(pts) {
+        if (!Array.isArray(pts)) return [];
+        return pts.filter(function(p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); })
+                  .slice(0, 2000).map(function(p) { return [Number(p[0]), Number(p[1])]; });
+    }
+    function cleanRoom(r) {
+        if (!r || typeof r !== 'object' || !(num(r.width, 0) > 0) || !(num(r.depth, 0) > 0)) return null;
+        const arr = function(v) { return Array.isArray(v) ? v : []; };
+        return {
+            name: str(r.name, 120), sourceFile: str(r.sourceFile, 200), importedAt: str(r.importedAt, 40),
+            width: Number(r.width), depth: Number(r.depth),
+            outline: cleanPoints(r.outline),
+            walls: arr(r.walls).map(function(w) { return { points: cleanPoints(w && w.points), thickness: num(w && w.thickness, 150) }; })
+                               .filter(function(w) { return w.points.length > 1; }),
+            cages: arr(r.cages).map(function(c) { return { id: str(c && c.id, 120), name: str(c && c.name, 120), kind: str(c && c.kind, 40), points: cleanPoints(c && c.points) }; })
+                               .filter(function(c) { return c.points.length > 2; }),
+            columns: arr(r.columns).map(function(c) { return { x: num(c && c.x, 0), y: num(c && c.y, 0), w: num(c && c.w, 400), d: num(c && c.d, 400), round: !!(c && c.round) }; }),
+            locations: arr(r.locations).map(function(l) {
+                l = l || {};
+                return { id: str(l.id, 120), label: str(l.label, 80), name: str(l.name, 120), category: str(l.category, 40),
+                         x: num(l.x, 0), y: num(l.y, 0), w: Math.max(1, num(l.w, 600)), d: Math.max(1, num(l.d, 600)),
+                         rotation: num(l.rotation, 0), customer: str(l.customer, 120) };
+            }).filter(function(l) { return l.id; })
+        };
+    }
+    // Fill and sanitise a parsed register so the rest of the code can trust its shape.
+    function ensureDefaults(d) {
+        const fresh = newDoc();
+        const out = { format: FORMAT, version: FORMAT_VERSION, meta: fresh.meta, room: null, panels: [], circuits: [] };
+        const m = d.meta && typeof d.meta === 'object' ? d.meta : {};
+        out.meta = { name: str(m.name, 120), site: str(m.site, 120), notes: str(m.notes, 4000),
+                     created: str(m.created, 40) || fresh.meta.created, modified: str(m.modified, 40) };
+        out.room = cleanRoom(d.room);
+        const seen = new Set();
+        (Array.isArray(d.panels) ? d.panels : []).forEach(function(p) {
+            if (!p || typeof p !== 'object') return;
+            let id = str(p.id, 120); if (!id || seen.has(id)) id = uid('p'); seen.add(id);
+            out.panels.push({ id: id, name: str(p.name, 80) || 'Panel', locId: p.locId ? str(p.locId, 120) : null, loc: str(p.loc, 80),
+                              kind: PANEL_KINDS.some(function(k) { return k[0] === p.kind; }) ? p.kind : 'patch',
+                              ports: Math.min(2000, Math.max(1, Math.round(num(p.ports, 24)))), notes: str(p.notes, 2000) });
+        });
+        (Array.isArray(d.circuits) ? d.circuits : []).forEach(function(c) {
+            if (!c || typeof c !== 'object') return;
+            let id = str(c.id, 120); if (!id || seen.has(id)) id = uid('x'); seen.add(id);
+            const hops = (Array.isArray(c.hops) ? c.hops : []).slice(0, 40).map(cleanHop);
+            hops.forEach(function(hp) { if (hp.panelId && !out.panels.some(function(p) { return p.id === hp.panelId; })) hp.panelId = null; });
+            out.circuits.push({ id: id, ref: str(c.ref, 80), customer: str(c.customer, 120), media: str(c.media, 60),
+                                status: STATUSES.indexOf(c.status) >= 0 ? c.status : 'active', service: str(c.service, 80),
+                                orderRef: str(c.orderRef, 80), installed: /^\d{4}-\d{2}-\d{2}$/.test(c.installed) ? c.installed : '',
+                                notes: str(c.notes, 2000), hops: hops });
+        });
+        return out;
+    }
+
+    // Reduce a DC Room Viewer document to the geometry this tool draws. Read-only: nothing is
+    // ever written back to the room file.
+    function roomFromDcRoom(src, fileName) {
+        if (!src || src.format !== ROOM_FORMAT) return null;
+        const room = src.room || {}, defs = src.defs || {};
+        const r = { name: (src.meta && src.meta.name) || '', sourceFile: fileName || '', importedAt: new Date().toISOString(),
+                    width: room.width, depth: room.depth, outline: room.outline, walls: [], cages: [], columns: [], locations: [] };
+        (Array.isArray(src.objects) ? src.objects : []).forEach(function(o) {
+            if (!o || typeof o !== 'object' || o.visible === false) return;
+            if (o.type === 'equipment') {
+                const def = defs[o.defId] || {}, fp = def.footprint || {}, md = o.metadata || {};
+                if (def.category === 'monitoring') return;
+                r.locations.push({ id: o.id, label: o.label || md.rackId || md.odfId || '', name: def.name || '', category: def.category || 'other',
+                                   x: o.x, y: o.y, w: o.w || fp.w || 600, d: o.d || fp.d || 600, rotation: o.rotation || 0, customer: md.customer || '' });
+            } else if (o.type === 'wall') r.walls.push({ points: o.points, thickness: o.thickness });
+            else if (o.type === 'cage' || o.type === 'zone') r.cages.push({ id: o.id, name: o.name || '', kind: o.type === 'cage' ? 'cage' : (o.kind || 'zone'), points: o.points });
+            else if (o.type === 'column') r.columns.push({ x: o.x, y: o.y, w: o.w, d: o.d, round: o.shape === 'round' });
+        });
+        return cleanRoom(r);
+    }
+
+    // ===================== state =====================
+    let doc = newDoc();
+    let fileName = '';
+    let dirty = false;
+    let undoStack = [], redoStack = [];
+    let selId = null;
+    const filters = { q: '', status: '', media: '', customer: '', loc: null, locLabel: '', issuesOnly: false, panelQ: '' };
+    const sort = { key: 'ref', dir: 1 };
+    const ui = { tab: 'register', planAll: true };
+    let view = null;             // plan viewBox {x, y, w, h}
+    let ix = null;               // derived indexes, rebuilt by reindex()
+
+    // ===================== derived indexes =====================
+    function resolveLoc(ref) {
+        if (!doc.room) return null;
+        return (ref.locId && ix.locById.get(ref.locId)) || (ref.loc && ix.locByLabel.get(norm(ref.loc))) || null;
+    }
+    // Where a hop physically is: its panel's location when it names a panel, else its own.
+    function effLoc(hop) {
+        const panel = hop.panelId ? ix.panelById.get(hop.panelId) : null;
+        const src = panel || hop;
+        const placed = resolveLoc(src);
+        const label = placed && placed.label ? placed.label : src.loc;
+        return { placed: placed, label: label, key: placed ? 'id:' + placed.id : 'l:' + norm(label), panel: panel };
+    }
+    function reindex() {
+        ix = { locById: new Map(), locByLabel: new Map(), panelById: new Map(), circuitById: new Map(),
+               portUse: new Map(), issues: new Map(), hopsOf: new Map(), issueCount: 0 };
+        if (doc.room) doc.room.locations.forEach(function(l) {
+            ix.locById.set(l.id, l);
+            if (l.label && !ix.locByLabel.has(norm(l.label))) ix.locByLabel.set(norm(l.label), l);
+        });
+        doc.panels.forEach(function(p) { ix.panelById.set(p.id, p); });
+        const addIssue = function(c, msg) { if (!ix.issues.has(c.id)) ix.issues.set(c.id, []); ix.issues.get(c.id).push(msg); };
+        doc.circuits.forEach(function(c) {
+            ix.circuitById.set(c.id, c);
+            const effs = c.hops.map(effLoc);
+            ix.hopsOf.set(c.id, effs);
+            if (c.hops.length < 2) addIssue(c, 'Needs both an A end and a Z end.');
+            c.hops.forEach(function(hp, i) {
+                const e = effs[i], n = hopName(i, c.hops.length);
+                if (!e.label) addIssue(c, n + ' has no location.');
+                else if (doc.room && !e.placed) addIssue(c, n + ': "' + e.label + '" is not in the room drawing.');
+                if (e.panel && hp.port) {
+                    if (/^\d+$/.test(hp.port.trim()) && (Number(hp.port) > e.panel.ports || Number(hp.port) < 1))
+                        addIssue(c, n + ': port ' + hp.port + ' is outside ' + e.panel.name + ' (' + e.panel.ports + ' ports).');
+                    if (c.status !== 'decommissioned') {
+                        const k = e.panel.id + '|' + portKey(hp.port);
+                        if (!ix.portUse.has(k)) ix.portUse.set(k, []);
+                        ix.portUse.get(k).push(c);
+                    }
+                }
+            });
+        });
+        ix.portUse.forEach(function(list, k) {
+            const distinct = Array.from(new Set(list));
+            if (distinct.length < 2 && list.length < 2) return;
+            const panel = ix.panelById.get(k.split('|')[0]), port = k.slice(k.indexOf('|') + 1);
+            distinct.forEach(function(c) {
+                const others = distinct.filter(function(o) { return o !== c; }).map(function(o) { return o.ref || '(no ref)'; });
+                addIssue(c, 'Port ' + port + ' on ' + panel.name + (others.length ? ' is also used by ' + others.join(', ') + '.' : ' is used twice by this circuit.'));
+            });
+        });
+        ix.issueCount = ix.issues.size;
+    }
+    function hopName(i, n) { return i === 0 ? 'A end' : (i === n - 1 ? 'Z end' : 'Hop ' + (i + 1)); }
+    function endText(c, i) {
+        const hp = c.hops[i]; if (!hp) return '';
+        const e = ix.hopsOf.get(c.id)[i];
+        return [e.label, e.panel ? e.panel.name : '', hp.port ? 'p' + hp.port : ''].filter(Boolean).join(' · ');
+    }
+    function panelLocLabel(p) { const l = resolveLoc(p); return l && l.label ? l.label : p.loc; }
+
+    // ===================== history / persistence =====================
+    function snapshot() { return { json: JSON.stringify({ meta: doc.meta, panels: doc.panels, circuits: doc.circuits }), room: doc.room }; }
+    function restore(s) {
+        const d = JSON.parse(s.json);
+        doc.meta = d.meta; doc.panels = d.panels; doc.circuits = d.circuits; doc.room = s.room;
+    }
+    function commit(fn) {
+        undoStack.push(snapshot()); if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+        redoStack = [];
+        fn();
+        markDirty(); renderAll();
+    }
+    function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); markDirty(); renderAll(); }
+    function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); markDirty(); renderAll(); }
+    function markDirty() { dirty = true; scheduleAutosave(); }
+
+    let tabId = null;
+    try {
+        tabId = sessionStorage.getItem(TAB_ID_KEY);
+        if (!tabId) { tabId = uid('t'); sessionStorage.setItem(TAB_ID_KEY, tabId); }
+    } catch (e) { tabId = uid('t'); }
+    let autosaveTimer = null;
+    function scheduleAutosave() {
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(function() {
+            if (!dirty) return;
+            try { localStorage.setItem(AUTOSAVE_PREFIX + tabId, JSON.stringify({ t: Date.now(), fileName: fileName, doc: doc })); heartbeat(); }
+            catch (e) { /* storage full or unavailable: crash recovery is best-effort */ }
+        }, 1000);
+    }
+    function heartbeat() { try { if (localStorage.getItem(AUTOSAVE_PREFIX + tabId)) localStorage.setItem(AUTOSAVE_HB_PREFIX + tabId, String(Date.now())); } catch (e) {} }
+    function clearAutosave(id) {
+        clearTimeout(autosaveTimer);
+        try { localStorage.removeItem(AUTOSAVE_PREFIX + (id || tabId)); localStorage.removeItem(AUTOSAVE_HB_PREFIX + (id || tabId)); } catch (e) {}
+    }
+    // A snapshot is offered when its tab is this one (a reload) or looks dead (stale heartbeat).
+    function findRecoverable() {
+        let best = null;
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!k || k.indexOf(AUTOSAVE_PREFIX) !== 0) continue;
+                const id = k.slice(AUTOSAVE_PREFIX.length);
+                const hb = Number(localStorage.getItem(AUTOSAVE_HB_PREFIX + id)) || 0;
+                if (id !== tabId && Date.now() - hb < 15000) continue;
+                const data = JSON.parse(localStorage.getItem(k));
+                if (data && data.doc && data.doc.format === FORMAT && (!best || data.t > best.t)) best = { id: id, t: data.t, fileName: data.fileName, doc: data.doc };
+            }
+        } catch (e) {}
+        return best;
+    }
+    function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (e) {} }
+    function loadUi() {
+        try {
+            const s = JSON.parse(localStorage.getItem(UI_KEY) || '{}');
+            if (s.tab === 'panels' || s.tab === 'register') ui.tab = s.tab;
+            if (typeof s.planAll === 'boolean') ui.planAll = s.planAll;
+        } catch (e) {}
+    }
+
+    function setDoc(d, name) {
+        doc = d; fileName = name || ''; dirty = false; undoStack = []; redoStack = []; selId = null; view = null;
+        filters.loc = null; filters.locLabel = '';
+        clearAutosave(); renderAll();
+    }
+    function confirmDiscard() { return !dirty || confirm('You have unsaved changes. Discard them?'); }
+    function saveFile() {
+        doc.meta.modified = new Date().toISOString();
+        const name = fileName || (safeFileName(doc.meta.name) + '.xc.json');
+        download(name, JSON.stringify(doc, null, 1), 'application/json');
+        fileName = name; dirty = false; clearAutosave(); renderHeader();
+        toast('Saved ' + name);
+    }
+    function openText(text, name) {
+        let d;
+        try { d = JSON.parse(text); } catch (e) { toast('That file is not valid JSON.'); return; }
+        if (d && d.format === ROOM_FORMAT) { loadRoom(d, name); return; }
+        if (!d || d.format !== FORMAT) { toast('Not a cross-connect register (.xc.json).'); return; }
+        if (typeof d.version === 'number' && d.version > FORMAT_VERSION) toast('This register was saved by a newer version of the tool; some details may not be shown.');
+        setDoc(ensureDefaults(d), name);
+    }
+    function loadRoom(src, name) {
+        const room = roomFromDcRoom(src, name);
+        if (!room) { toast('Not a DC Room Viewer file.'); return; }
+        commit(function() {
+            doc.room = room; view = null;
+            reindex();
+            // Pin label matches to the room's object ids so a later rename in the drawing still follows.
+            const pin = function(ref) { const l = resolveLoc(ref); if (l) { ref.locId = l.id; if (l.label) ref.loc = l.label; } };
+            doc.panels.forEach(pin);
+            doc.circuits.forEach(function(c) { c.hops.forEach(function(hp) { if (!hp.panelId) pin(hp); }); });
+        });
+        const labelled = room.locations.filter(function(l) { return l.label; }).length;
+        toast('Room loaded: ' + labelled + ' labelled locations' + (ix.issueCount ? ', ' + ix.issueCount + (ix.issueCount === 1 ? ' circuit' : ' circuits') + ' with issues.' : '.'));
+    }
+
+    // ===================== filtering =====================
+    function circuitMatches(c) {
+        if (filters.status === '' ? c.status === 'decommissioned' : (filters.status !== 'all' && c.status !== filters.status)) return false;
+        if (filters.media && norm(c.media) !== filters.media) return false;
+        if (filters.customer && norm(c.customer) !== filters.customer) return false;
+        if (filters.issuesOnly && !ix.issues.has(c.id)) return false;
+        const effs = ix.hopsOf.get(c.id);
+        if (filters.loc && !effs.some(function(e) { return e.key === filters.loc; })) return false;
+        if (filters.q) {
+            const hay = [c.ref, c.customer, c.media, c.service, c.orderRef, c.notes]
+                .concat(effs.map(function(e, i) { return e.label + ' ' + (e.panel ? e.panel.name : '') + ' ' + c.hops[i].port; })).join(' ').toLowerCase();
+            if (!filters.q.split(/\s+/).every(function(w) { return hay.indexOf(w) >= 0; })) return false;
+        }
+        return true;
+    }
+    function filtered() {
+        const list = doc.circuits.filter(circuitMatches);
+        const val = function(c) {
+            switch (sort.key) {
+                case 'a': return endText(c, 0);
+                case 'z': return c.hops.length > 1 ? endText(c, c.hops.length - 1) : '';
+                case 'hops': return c.hops.length;
+                case 'status': return STATUSES.indexOf(c.status);
+                default: return c[sort.key] || '';
+            }
+        };
+        return list.sort(function(a, b) { return natCmp(val(a), val(b)) * sort.dir || natCmp(a.ref, b.ref); });
+    }
+
+    // ===================== rendering =====================
+    function renderAll() {
+        reindex();
+        if (selId && !ix.circuitById.has(selId)) selId = null;
+        const list = filtered();
+        renderHeader(); renderMetrics(); renderFilterOptions(); renderTable(list);
+        if (ui.tab === 'panels') renderPanels();
+        renderPlan(list); renderTrace();
+    }
+    function renderHeader() {
+        $('file-text').textContent = doc.meta.name || fileName || 'Untitled register';
+        $('file-btn').classList.toggle('is-dirty', dirty);
+        $('btn-undo').disabled = !undoStack.length; $('btn-redo').disabled = !redoStack.length;
+        document.title = (dirty ? '• ' : '') + (doc.meta.name || fileName || 'DC Cross-Connects') + ' — DC Cross-Connects';
+    }
+    function renderMetrics() {
+        const by = { active: 0, planned: 0, reserved: 0, decommissioned: 0 };
+        doc.circuits.forEach(function(c) { by[c.status]++; });
+        const total = doc.panels.reduce(function(s, p) { return s + p.ports; }, 0);
+        const used = ix.portUse.size;
+        const cards = [
+            ['Circuits', doc.circuits.length - by.decommissioned, by.decommissioned ? by.decommissioned + ' decommissioned' : 'in service or pending'],
+            ['Active', by.active, 'live circuits'],
+            ['Planned / reserved', by.planned + by.reserved, by.planned + ' planned, ' + by.reserved + ' reserved'],
+            ['Ports used', total ? Math.round(used / total * 100) + '%' : '—', total ? used + ' of ' + total + ' on ' + doc.panels.length + ' panels' : 'no panels yet']
+        ];
+        $('metrics').innerHTML = cards.map(function(c) {
+            return '<div class="metric"><div class="eyebrow">' + h(c[0]) + '</div><div class="value">' + h(c[1]) + '</div><div class="sub">' + h(c[2]) + '</div></div>';
+        }).join('') + '<button type="button" id="metric-issues" class="metric' + (ix.issueCount ? ' has-issues' : '') + '" title="Show only circuits with issues">' +
+            '<div class="eyebrow">Issues</div><div class="value">' + ix.issueCount + '</div><div class="sub">' +
+            (ix.issueCount ? 'circuits to check' : 'nothing to check') + '</div></button>';
+        $('metric-issues').addEventListener('click', function() {
+            filters.issuesOnly = !filters.issuesOnly; $('f-issues').checked = filters.issuesOnly; setTab('register'); renderAll();
+        });
+    }
+    function distinct(field) {
+        const m = new Map();
+        doc.circuits.forEach(function(c) { if (c[field] && !m.has(norm(c[field]))) m.set(norm(c[field]), c[field]); });
+        return Array.from(m.entries()).sort(function(a, b) { return natCmp(a[1], b[1]); });
+    }
+    function fillSelect(sel, first, options, value) {
+        sel.innerHTML = '<option value="">' + h(first) + '</option>' + options.map(function(o) {
+            return '<option value="' + h(o[0]) + '">' + h(o[1]) + '</option>';
+        }).join('');
+        sel.value = value;
+        if (sel.value !== value) sel.value = '';
+        return sel.value;
+    }
+    function renderFilterOptions() {
+        filters.status = fillSelect($('f-status'), 'Not decommissioned',
+            [['all', 'All statuses']].concat(STATUSES.map(function(s) { return [s, STATUS_LABEL[s]]; })), filters.status);
+        const media = distinct('media'), customers = distinct('customer');
+        filters.media = fillSelect($('f-media'), 'All media', media, filters.media);
+        filters.customer = fillSelect($('f-customer'), 'All customers', customers, filters.customer);
+        $('loc-chip').hidden = !filters.loc; $('loc-chip-text').textContent = 'Location: ' + filters.locLabel;
+        const labels = new Map();
+        if (doc.room) doc.room.locations.forEach(function(l) { if (l.label) labels.set(norm(l.label), l.label); });
+        doc.panels.forEach(function(p) { const l = panelLocLabel(p); if (l && !labels.has(norm(l))) labels.set(norm(l), l); });
+        doc.circuits.forEach(function(c) { ix.hopsOf.get(c.id).forEach(function(e) { if (e.label && !labels.has(norm(e.label))) labels.set(norm(e.label), e.label); }); });
+        const opt = function(v) { return '<option value="' + h(v) + '"></option>'; };
+        $('dl-locations').innerHTML = Array.from(labels.values()).sort(natCmp).slice(0, 3000).map(opt).join('');
+        $('dl-customers').innerHTML = customers.map(function(c) { return opt(c[1]); }).join('');
+        const ms = new Map(); MEDIA_SUGGEST.forEach(function(m) { ms.set(norm(m), m); }); media.forEach(function(m) { ms.set(m[0], m[1]); });
+        $('dl-media').innerHTML = Array.from(ms.values()).map(opt).join('');
+    }
+    const COLS = [['ref', 'Ref'], ['customer', 'Customer'], ['media', 'Media'], ['status', 'Status'], ['a', 'A end'], ['z', 'Z end'], ['hops', 'Hops']];
+    function renderTable(list) {
+        $('thead-row').innerHTML = COLS.map(function(c) {
+            const on = sort.key === c[0];
+            return '<th data-key="' + c[0] + '" aria-sort="' + (on ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none') + '">' +
+                h(c[1]) + (on ? ' <span class="arrow">' + (sort.dir > 0 ? '▲' : '▼') + '</span>' : '') + '</th>';
+        }).join('');
+        const none = !doc.circuits.length;
+        $('register-empty').hidden = !none; $('table-wrap').hidden = none;
+        $('tbody').innerHTML = list.slice(0, MAX_ROWS).map(function(c) {
+            const issues = ix.issues.get(c.id);
+            return '<tr data-id="' + h(c.id) + '" tabindex="0"' + (c.id === selId ? ' class="selected" aria-selected="true"' : '') + '>' +
+                '<td>' + (issues ? '<span class="flag" title="' + h(issues.join(' ')) + '">! </span>' : '') + h(c.ref || '(no ref)') + '</td>' +
+                '<td>' + h(c.customer) + '</td><td>' + h(c.media) + '</td>' +
+                '<td><span class="pill st-' + c.status + '">' + STATUS_LABEL[c.status] + '</span></td>' +
+                '<td>' + h(endText(c, 0)) + '</td><td>' + h(c.hops.length > 1 ? endText(c, c.hops.length - 1) : '') + '</td>' +
+                '<td>' + c.hops.length + '</td></tr>';
+        }).join('');
+        $('table-note').textContent = none ? '' :
+            (list.length > MAX_ROWS ? 'Showing the first ' + MAX_ROWS + ' of ' + list.length + ' matching circuits — narrow the filters to see the rest.'
+                                    : list.length + ' of ' + doc.circuits.length + ' circuits shown.');
+    }
+
+    function renderPanels() {
+        const q = filters.panelQ;
+        const list = doc.panels.filter(function(p) { return !q || (p.name + ' ' + panelLocLabel(p)).toLowerCase().indexOf(q) >= 0; })
+            .sort(function(a, b) { return natCmp(panelLocLabel(a), panelLocLabel(b)) || natCmp(a.name, b.name); });
+        if (!doc.panels.length) {
+            $('panels-list').innerHTML = '<div class="empty"><p>No panels yet. Add a patch panel, ODF or meet-me panel to track its ports — or leave panels out and keep the register at rack level.</p></div>';
+            return;
+        }
+        const sel = selId ? ix.circuitById.get(selId) : null;
+        $('panels-list').innerHTML = list.slice(0, MAX_PANELS).map(function(p) {
+            let used = 0, cells = '';
+            const seen = new Set();
+            for (let n = 1; n <= p.ports; n++) {
+                const k = p.id + '|' + n, use = ix.portUse.get(k);
+                seen.add(k);
+                let cls = 'port', title = 'Port ' + n + ': free — click to start a circuit here', cid = '';
+                if (use) {
+                    used++;
+                    const refs = Array.from(new Set(use)).map(function(c) { return c.ref || '(no ref)'; });
+                    cls += use.length > 1 ? ' conflict' : ' st-' + use[0].status;
+                    if (sel && use.indexOf(sel) >= 0) cls += ' sel';
+                    title = 'Port ' + n + ': ' + refs.join(', ') + (use.length > 1 ? ' (conflict)' : '');
+                    cid = use[0].id;
+                }
+                cells += '<button type="button" class="' + cls + '" title="' + h(title) + '" data-panel="' + h(p.id) + '" data-port="' + n + '" data-circuit="' + h(cid) + '">' + n + '</button>';
+            }
+            const extra = [];
+            ix.portUse.forEach(function(use, k) { if (k.indexOf(p.id + '|') === 0 && !seen.has(k)) extra.push(k.slice(p.id.length + 1) + ' (' + (use[0].ref || 'no ref') + ')'); });
+            const kind = PANEL_KINDS.filter(function(k) { return k[0] === p.kind; })[0][1];
+            return '<div class="panel-block"><div class="panel-head"><span><strong>' + h(p.name) + '</strong> <span class="muted small">' +
+                h(kind) + (panelLocLabel(p) ? ' at ' + h(panelLocLabel(p)) : ' — no location') + '</span></span>' +
+                '<span class="row small muted">' + used + ' of ' + p.ports + ' used <button type="button" class="btn btn-small btn-outline" data-edit-panel="' + h(p.id) + '">Edit</button></span></div>' +
+                '<div class="ports">' + cells + '</div>' +
+                (extra.length ? '<p class="small muted" style="margin:8px 0 0;">Other ports in use: ' + h(extra.join(', ')) + '</p>' : '') + '</div>';
+        }).join('') + (list.length > MAX_PANELS ? '<p class="small muted">Showing the first ' + MAX_PANELS + ' of ' + list.length + ' panels — search to narrow.</p>' : '') +
+            (!list.length ? '<div class="empty"><p>No panels match that search.</p></div>' : '');
+    }
+
+    // ---------- plan ----------
+    function fitView() {
+        if (!doc.room) return;
+        const pad = Math.max(doc.room.width, doc.room.depth) * 0.04;
+        view = { x: -pad, y: -pad, w: doc.room.width + pad * 2, h: doc.room.depth + pad * 2 };
+    }
+    function applyView() { $('plan').setAttribute('viewBox', view.x + ' ' + view.y + ' ' + view.w + ' ' + view.h); }
+    function pts(points) { return points.map(function(p) { return p[0] + ',' + p[1]; }).join(' '); }
+    function arcPath(a, b) {
+        // Order the pair so A↔B and B↔A share one arc; bow it so rows of racks do not hide the line.
+        if (a.x > b.x || (a.x === b.x && a.y > b.y)) { const t = a; a = b; b = t; }
+        const dx = b.x - a.x, dy = b.y - a.y, k = 0.16;
+        return 'M' + a.x + ' ' + a.y + ' Q' + ((a.x + b.x) / 2 - dy * k) + ' ' + ((a.y + b.y) / 2 + dx * k) + ' ' + b.x + ' ' + b.y;
+    }
+    function renderPlan(list) {
+        const svg = $('plan'), room = doc.room;
+        $('plan-wrap').hidden = !room; $('plan-empty').hidden = !!room;
+        ['btn-fit', 'btn-plan-svg', 'btn-room-remove'].forEach(function(id) { $(id).hidden = !room; });
+        $('plan-all').parentNode.hidden = !room;
+        $('btn-room').textContent = room ? 'Update room…' : 'Load room…';
+        $('room-name').textContent = room ? (room.name || room.sourceFile || 'Room') : '';
+        $('plan-note').textContent = '';
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+        if (!room) return;
+        if (!view) fitView();
+        applyView();
+        const sel = selId ? ix.circuitById.get(selId) : null;
+        const outline = room.outline.length > 2 ? room.outline : [[0, 0], [room.width, 0], [room.width, room.depth], [0, room.depth]];
+        svg.appendChild(svgEl('polygon', { points: pts(outline), fill: '#FFFFFF', stroke: '#6B5F54', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }));
+        room.cages.forEach(function(c) {
+            const cage = c.kind === 'cage';
+            const p = svgEl('polygon', { points: pts(c.points), fill: cage ? 'rgba(139,111,71,0.06)' : 'rgba(74,93,71,0.05)',
+                stroke: cage ? '#8B6F47' : 'rgba(74,93,71,0.35)', 'stroke-width': 1.2, 'stroke-dasharray': cage ? '6 4' : '2 4', 'vector-effect': 'non-scaling-stroke' });
+            if (c.name) p.appendChild(svgEl('title', null, c.name));
+            svg.appendChild(p);
+        });
+        room.walls.forEach(function(w) {
+            svg.appendChild(svgEl('polyline', { points: pts(w.points), fill: 'none', stroke: '#6B5F54', 'stroke-width': w.thickness, 'stroke-linejoin': 'miter' }));
+        });
+        room.columns.forEach(function(c) {
+            svg.appendChild(c.round ? svgEl('circle', { cx: c.x, cy: c.y, r: Math.max(c.w, c.d) / 2, fill: '#9B948B' })
+                                    : svgEl('rect', { x: c.x - c.w / 2, y: c.y - c.d / 2, width: c.w, height: c.d, fill: '#9B948B' }));
+        });
+
+        // Bundles between consecutive hops, and how many shown circuits touch each location.
+        const shown = ui.planAll ? list : (sel ? [sel] : []);
+        const touch = new Map(), bundles = new Map();
+        let unplaced = 0;
+        shown.forEach(function(c) {
+            const effs = ix.hopsOf.get(c.id), mine = new Set();
+            effs.forEach(function(e, i) {
+                if (!e.placed) { unplaced++; return; }
+                mine.add(e.placed.id);
+                const prev = effs[i - 1];
+                if (prev && prev.placed && prev.placed !== e.placed) {
+                    const k = [prev.placed.id, e.placed.id].sort().join('\u0000');
+                    if (!bundles.has(k)) bundles.set(k, { a: prev.placed, b: e.placed, n: 0 });
+                    bundles.get(k).n++;
+                }
+            });
+            mine.forEach(function(id) { touch.set(id, (touch.get(id) || 0) + 1); });
+        });
+        let maxTouch = 1; touch.forEach(function(n) { if (n > maxTouch) maxTouch = n; });
+        const selLocs = new Set();
+        if (sel) ix.hopsOf.get(sel.id).forEach(function(e) { if (e.placed) selLocs.add(e.placed.id); });
+
+        room.locations.forEach(function(l) {
+            const n = touch.get(l.id) || 0, isSel = selLocs.has(l.id), isFilter = filters.loc === 'id:' + l.id;
+            const g = svgEl('g', { transform: 'translate(' + l.x + ' ' + l.y + ') rotate(' + l.rotation + ')' });
+            const strength = n ? 0.25 + 0.6 * (Math.log(n + 1) / Math.log(maxTouch + 1)) : 0;
+            const r = svgEl('rect', { x: -l.w / 2, y: -l.d / 2, width: l.w, height: l.d,
+                fill: n ? 'rgba(74,93,71,' + strength.toFixed(2) + ')' : (l.label ? '#E8E5DF' : '#F0EDE7'),
+                stroke: isSel || isFilter ? '#3A2F28' : '#6B5F54', 'stroke-width': isSel || isFilter ? 2.5 : 0.8, 'vector-effect': 'non-scaling-stroke' });
+            g.appendChild(r);
+            if (l.label) {
+                g.setAttribute('class', 'loc'); g.setAttribute('data-loc', l.id); g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
+                g.appendChild(svgEl('title', null, l.label + (l.name ? ' — ' + l.name : '') + (l.customer ? ' — ' + l.customer : '') + ' — ' + n + (n === 1 ? ' circuit' : ' circuits')));
+            }
+            svg.appendChild(g);
+            if (l.label) {
+                const size = Math.max(110, Math.min(240, Math.min(l.w, l.d) * 0.34));
+                svg.appendChild(svgEl('text', { x: l.x, y: l.y, 'font-size': size, 'font-family': FONT, 'font-weight': 600, 'text-anchor': 'middle',
+                    'dominant-baseline': 'central', fill: strength > 0.55 ? '#FFFFFF' : '#3A2F28', 'pointer-events': 'none' }, l.label));
+            }
+        });
+        bundles.forEach(function(b) {
+            const p = svgEl('path', { d: arcPath(b.a, b.b), fill: 'none', stroke: '#4A5D47', 'stroke-linecap': 'round',
+                'stroke-width': (1.2 + 1.6 * Math.log2(b.n)).toFixed(1), 'stroke-opacity': sel ? 0.14 : 0.45, 'vector-effect': 'non-scaling-stroke' });
+            p.appendChild(svgEl('title', null, b.a.label + ' ↔ ' + b.b.label + ': ' + b.n + (b.n === 1 ? ' circuit' : ' circuits')));
+            svg.appendChild(p);
+        });
+        if (sel) {
+            const effs = ix.hopsOf.get(sel.id), stops = [];
+            effs.forEach(function(e, i) {
+                if (!e.placed) return;
+                const last = stops[stops.length - 1];
+                if (last && last.loc === e.placed) last.nums.push(i + 1); else stops.push({ loc: e.placed, nums: [i + 1] });
+            });
+            const col = STATUS_COLOR[sel.status];
+            for (let i = 1; i < stops.length; i++) {
+                const d = arcPath(stops[i - 1].loc, stops[i].loc);
+                svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: '#FFFFFF', 'stroke-width': 7, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }));
+                svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke',
+                    'stroke-dasharray': sel.status === 'active' ? 'none' : '8 6' }));
+            }
+            const rad = view.w * 0.013;
+            stops.forEach(function(s) {
+                const cy = s.loc.y - (Math.round(s.loc.rotation / 90) % 2 ? s.loc.w : s.loc.d) / 2;   // on the top edge, clear of the label
+                svg.appendChild(svgEl('circle', { cx: s.loc.x, cy: cy, r: rad, fill: col, stroke: '#FFFFFF', 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }));
+                svg.appendChild(svgEl('text', { x: s.loc.x, y: cy, 'font-size': rad * (s.nums.length > 1 ? 0.8 : 1.15), 'font-family': FONT, 'font-weight': 600,
+                    'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#FFFFFF', 'pointer-events': 'none' }, s.nums.join('·')));
+            });
+        }
+        const notes = [];
+        if (!ui.planAll && !sel) notes.push('Select a circuit to draw it, or tick “All filtered circuits”.');
+        if (unplaced) notes.push(unplaced + (unplaced === 1 ? ' hop is' : ' hops are') + ' at a location that is not in this room, so cannot be drawn.');
+        notes.push('Lines are schematic and do not follow cable routes.');
+        $('plan-note').textContent = notes.join(' ');
+    }
+
+    // ---------- trace ----------
+    function renderTrace() {
+        const c = selId ? ix.circuitById.get(selId) : null;
+        $('btn-edit').hidden = !c; $('btn-clear').hidden = !c;
+        $('trace-title').textContent = c ? 'Circuit ' + (c.ref || '(no ref)') : 'Circuit trace';
+        if (!c) { $('trace-body').innerHTML = '<div class="empty"><p>Select a circuit in the register, or a used port on a panel, to trace it end to end.</p></div>'; return; }
+        const effs = ix.hopsOf.get(c.id), issues = ix.issues.get(c.id);
+        const fact = function(k, v) { return '<div><dt>' + h(k) + '</dt><dd>' + (v ? h(v) : '<span class="muted">—</span>') + '</dd></div>'; };
+        let html = '<dl class="facts">' + fact('Customer', c.customer) + fact('Media', c.media) + fact('Service', c.service) +
+            '<div><dt>Status</dt><dd><span class="pill st-' + c.status + '">' + STATUS_LABEL[c.status] + '</span></dd></div>' +
+            fact('Order ref', c.orderRef) + fact('Installed', c.installed) + '</dl><div class="trace">';
+        c.hops.forEach(function(hp, i) {
+            const e = effs[i];
+            if (i) html += '<div class="hop-link" aria-hidden="true"></div>';
+            html += '<div class="hop' + (doc.room && !e.placed ? ' unplaced' : '') + '"><div class="eyebrow">' + h(hopName(i, c.hops.length)) + '</div>' +
+                '<div class="loc-name">' + h(e.label || 'No location') + '</div>' +
+                '<div class="small muted">' + (e.panel ? h(e.panel.name) : 'No panel') + (hp.port ? ' · port ' + h(hp.port) : '') + '</div></div>';
+        });
+        html += '</div>';
+        if (c.notes) html += '<p class="small muted" style="margin:8px 0 0; white-space:pre-wrap;">' + h(c.notes) + '</p>';
+        if (issues) html += '<ul class="issues">' + issues.map(function(m) { return '<li>' + h(m) + '</li>'; }).join('') + '</ul>';
+        $('trace-body').innerHTML = html;
+    }
+    function select(id, reveal) {
+        selId = id; renderAll();
+        if (reveal && id) { const tr = $('tbody').querySelector('tr.selected'); if (tr) tr.scrollIntoView({ block: 'nearest' }); }
+    }
+    function setTab(tab) {
+        ui.tab = tab; saveUi();
+        const reg = tab === 'register';
+        $('tab-register').classList.toggle('active', reg); $('tab-panels').classList.toggle('active', !reg);
+        $('tab-register').setAttribute('aria-selected', String(reg)); $('tab-panels').setAttribute('aria-selected', String(!reg));
+        $('view-register').hidden = !reg; $('view-panels').hidden = reg;
+        $('btn-add-circuit').hidden = !reg; $('btn-add-panel').hidden = reg;
+        if (!reg) renderPanels();
+    }
+
+    // ===================== circuit editor =====================
+    let editing = null, hopDraft = [];
+    function nextRef() {
+        let max = 0;
+        doc.circuits.forEach(function(c) { const m = /^XC-(\d+)$/i.exec(c.ref); if (m) max = Math.max(max, Number(m[1])); });
+        return 'XC-' + String(max + 1).padStart(4, '0');
+    }
+    function panelOptions(locLabel, value) {
+        const here = [], else_ = [];
+        doc.panels.slice().sort(function(a, b) { return natCmp(a.name, b.name); }).forEach(function(p) {
+            (locLabel && norm(panelLocLabel(p)) === norm(locLabel) ? here : else_).push(p);
+        });
+        const opt = function(p, withLoc) {
+            return '<option value="' + h(p.id) + '"' + (p.id === value ? ' selected' : '') + '>' + h(p.name) + (withLoc && panelLocLabel(p) ? ' (' + h(panelLocLabel(p)) + ')' : '') + '</option>';
+        };
+        return '<option value="">No panel</option>' +
+            (here.length ? '<optgroup label="At this location">' + here.map(function(p) { return opt(p, false); }).join('') + '</optgroup>' : '') +
+            (else_.length ? '<optgroup label="' + (here.length ? 'Elsewhere' : 'Panels') + '">' + else_.map(function(p) { return opt(p, true); }).join('') + '</optgroup>' : '');
+    }
+    function renderHopRows() {
+        const n = hopDraft.length;
+        $('hop-rows').innerHTML = hopDraft.map(function(hp, i) {
+            return '<div class="hop-row" data-i="' + i + '"><span class="end">' + h(hopName(i, n).replace(' end', '')) + '</span>' +
+                '<input data-f="loc" list="dl-locations" maxlength="80" placeholder="Location" aria-label="' + h(hopName(i, n)) + ' location" value="' + h(hp.loc) + '" autocomplete="off">' +
+                '<select data-f="panelId" aria-label="' + h(hopName(i, n)) + ' panel">' + panelOptions(hp.loc, hp.panelId) + '</select>' +
+                '<input data-f="port" maxlength="40" placeholder="Port" aria-label="' + h(hopName(i, n)) + ' port" value="' + h(hp.port) + '" autocomplete="off">' +
+                '<span class="row" style="gap:3px; flex-wrap:nowrap;">' +
+                '<button type="button" class="mini" data-act="up" title="Move up" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+                '<button type="button" class="mini" data-act="down" title="Move down" aria-label="Move down"' + (i === n - 1 ? ' disabled' : '') + '>↓</button>' +
+                '<button type="button" class="mini" data-act="del" title="Remove hop" aria-label="Remove hop"' + (n <= 2 ? ' disabled' : '') + '>×</button></span></div>';
+        }).join('');
+    }
+    function openCircuit(c, preset) {
+        editing = c || null;
+        $('dlg-circuit-title').textContent = c ? 'Edit circuit' : 'Add circuit';
+        $('c-status').innerHTML = STATUSES.map(function(s) { return '<option value="' + s + '">' + STATUS_LABEL[s] + '</option>'; }).join('');
+        $('c-ref').value = c ? c.ref : nextRef();
+        $('c-customer').value = c ? c.customer : (filters.customer ? (distinct('customer').filter(function(x) { return x[0] === filters.customer; })[0] || ['', ''])[1] : '');
+        $('c-status').value = c ? c.status : 'planned';
+        $('c-media').value = c ? c.media : ''; $('c-service').value = c ? c.service : '';
+        $('c-order').value = c ? c.orderRef : ''; $('c-installed').value = c ? c.installed : ''; $('c-notes').value = c ? c.notes : '';
+        hopDraft = c ? c.hops.map(function(hp, i) { const e = ix.hopsOf.get(c.id)[i]; return { loc: e.label, panelId: hp.panelId, port: hp.port }; })
+                     : [preset || { loc: '', panelId: null, port: '' }, { loc: '', panelId: null, port: '' }];
+        while (hopDraft.length < 2) hopDraft.push({ loc: '', panelId: null, port: '' });
+        renderHopRows();
+        $('c-error').textContent = ''; $('c-delete').hidden = !c;
+        $('dlg-circuit').showModal();
+    }
+    function locRef(label) {
+        const l = doc.room ? ix.locByLabel.get(norm(label)) : null;
+        return { locId: l ? l.id : null, loc: l ? l.label : str(label, 80) };
+    }
+    function saveCircuit() {
+        const ref = str($('c-ref').value, 80);
+        if (!ref) { $('c-error').textContent = 'Give the circuit a reference.'; return; }
+        if (doc.circuits.some(function(c) { return c !== editing && norm(c.ref) === norm(ref); })) { $('c-error').textContent = 'Another circuit already uses the reference ' + ref + '.'; return; }
+        const hops = hopDraft.filter(function(hp) { return str(hp.loc) || hp.panelId; });
+        if (hops.length < 2) { $('c-error').textContent = 'A circuit needs a location or panel at both the A end and the Z end.'; return; }
+        const data = { ref: ref, customer: str($('c-customer').value, 120), media: str($('c-media').value, 60), status: $('c-status').value,
+                       service: str($('c-service').value, 80), orderRef: str($('c-order').value, 80), installed: $('c-installed').value,
+                       notes: str($('c-notes').value, 2000),
+                       hops: hops.map(function(hp) {
+                           const panel = hp.panelId ? ix.panelById.get(hp.panelId) : null;
+                           const r = panel ? { locId: panel.locId, loc: panel.loc } : locRef(hp.loc);
+                           return { locId: r.locId, loc: r.loc, panelId: panel ? panel.id : null, port: str(hp.port, 40) };
+                       }) };
+        const target = editing;
+        let id = target ? target.id : uid('x');
+        commit(function() {
+            if (target) Object.assign(doc.circuits.filter(function(c) { return c.id === id; })[0], data);
+            else doc.circuits.push(Object.assign({ id: id }, data));
+            selId = id;
+        });
+        $('dlg-circuit').close();
+    }
+
+    // ===================== panel editor =====================
+    let editingPanel = null;
+    function openPanel(p) {
+        editingPanel = p || null;
+        $('dlg-panel-title').textContent = p ? 'Edit panel' : 'Add panel';
+        $('p-kind').innerHTML = PANEL_KINDS.map(function(k) { return '<option value="' + k[0] + '">' + k[1] + '</option>'; }).join('');
+        $('p-name').value = p ? p.name : ''; $('p-loc').value = p ? panelLocLabel(p) : (filters.locLabel || '');
+        $('p-kind').value = p ? p.kind : 'patch'; $('p-ports').value = p ? p.ports : 24; $('p-notes').value = p ? p.notes : '';
+        $('p-error').textContent = ''; $('p-delete').hidden = !p;
+        $('dlg-panel').showModal();
+    }
+    function savePanel() {
+        const name = str($('p-name').value, 80), r = locRef($('p-loc').value), ports = Math.round(Number($('p-ports').value));
+        if (!name) { $('p-error').textContent = 'Give the panel a name.'; return; }
+        if (!(ports >= 1 && ports <= 2000)) { $('p-error').textContent = 'Ports must be between 1 and 2000.'; return; }
+        if (doc.panels.some(function(p) { return p !== editingPanel && norm(p.name) === norm(name) && norm(panelLocLabel(p)) === norm(r.loc); })) {
+            $('p-error').textContent = 'There is already a panel called ' + name + ' at that location.'; return;
+        }
+        const data = { name: name, locId: r.locId, loc: r.loc, kind: $('p-kind').value, ports: ports, notes: str($('p-notes').value, 2000) };
+        const id = editingPanel ? editingPanel.id : uid('p');
+        commit(function() {
+            if (editingPanel) Object.assign(doc.panels.filter(function(p) { return p.id === id; })[0], data);
+            else doc.panels.push(Object.assign({ id: id }, data));
+        });
+        $('dlg-panel').close();
+    }
+    function deletePanel() {
+        const p = editingPanel;
+        const used = doc.circuits.filter(function(c) { return c.hops.some(function(hp) { return hp.panelId === p.id; }); }).length;
+        if (used && !confirm(used + (used === 1 ? ' circuit uses' : ' circuits use') + ' this panel. Delete it anyway? Those hops keep their location and port but lose the panel.')) return;
+        commit(function() {
+            doc.circuits.forEach(function(c) { c.hops.forEach(function(hp) { if (hp.panelId === p.id) { hp.panelId = null; hp.locId = p.locId; hp.loc = p.loc; } }); });
+            doc.panels = doc.panels.filter(function(x) { return x.id !== p.id; });
+        });
+        $('dlg-panel').close();
+    }
+
+    // ===================== CSV =====================
+    const CSV_COLS = ['ref', 'customer', 'media', 'status', 'service', 'order_ref', 'installed', 'a_location', 'a_panel', 'a_port', 'z_location', 'z_panel', 'z_port', 'via', 'notes'];
+    const CSV_ALIASES = {
+        ref: ['ref', 'reference', 'id', 'circuit', 'circuitid', 'circuitref', 'crossconnect', 'crossconnectid', 'xc', 'xcid', 'xcref'],
+        customer: ['customer', 'client', 'tenant', 'customername'],
+        media: ['media', 'mediatype', 'cable', 'cabletype', 'type'],
+        status: ['status', 'state'],
+        service: ['service', 'speed', 'bandwidth'],
+        order_ref: ['orderref', 'order', 'orderid', 'ordernumber', 'ticket', 'po'],
+        installed: ['installed', 'installdate', 'installedon', 'date'],
+        a_location: ['alocation', 'aend', 'arack', 'aside', 'a', 'from', 'fromrack', 'fromlocation'],
+        a_panel: ['apanel', 'frompanel'], a_port: ['aport', 'fromport'],
+        z_location: ['zlocation', 'zend', 'zrack', 'zside', 'z', 'blocation', 'bend', 'brack', 'to', 'torack', 'tolocation'],
+        z_panel: ['zpanel', 'bpanel', 'topanel'], z_port: ['zport', 'bport', 'toport'],
+        via: ['via', 'hops', 'path', 'intermediate'],
+        notes: ['notes', 'note', 'comment', 'comments', 'description']
+    };
+    // CSV cell: quote when needed, and neutralise leading formula characters for spreadsheets.
+    function csvCell(v) {
+        let s = String(v == null ? '' : v);
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    function parseCsv(text) {
+        text = text.replace(/^\uFEFF/, '');
+        const first = text.split(/\r?\n/)[0] || '';
+        const delim = [',', ';', '\t'].sort(function(a, b) { return first.split(b).length - first.split(a).length; })[0];
+        const rows = []; let row = [], cell = '', q = false;
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (q) {
+                if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+                else cell += ch;
+            } else if (ch === '"' && cell === '') q = true;
+            else if (ch === delim) { row.push(cell); cell = ''; }
+            else if (ch === '\n' || ch === '\r') {
+                if (ch === '\r' && text[i + 1] === '\n') i++;
+                row.push(cell); cell = ''; rows.push(row); row = [];
+            } else cell += ch;
+        }
+        if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+        return rows.filter(function(r) { return r.some(function(c) { return c.trim() !== ''; }); });
+    }
+    function normStatus(s) {
+        s = norm(s);
+        if (!s) return 'active';
+        if (/decom|ceas|remov|disconn|cancel|retir/.test(s)) return 'decommissioned';
+        if (/reserv|hold/.test(s)) return 'reserved';
+        if (/plan|pend|order|request|progress/.test(s)) return 'planned';
+        return 'active';
+    }
+    function exportCsv() {
+        const list = filtered();
+        if (!list.length) { toast('No circuits to export with the current filters.'); return; }
+        const hopCells = function(c, i) { const e = ix.hopsOf.get(c.id)[i]; return [e.label, e.panel ? e.panel.name : '', c.hops[i].port]; };
+        const lines = [CSV_COLS.join(',')].concat(list.map(function(c) {
+            const n = c.hops.length, a = n ? hopCells(c, 0) : ['', '', ''], z = n > 1 ? hopCells(c, n - 1) : ['', '', ''];
+            const via = c.hops.slice(1, -1).map(function(_, i) { return hopCells(c, i + 1).join('|'); }).join('; ');
+            return [c.ref, c.customer, c.media, c.status, c.service, c.orderRef, c.installed].concat(a, z, [via, c.notes]).map(csvCell).join(',');
+        }));
+        download(safeFileName(doc.meta.name || 'cross-connects') + '.csv', '\uFEFF' + lines.join('\r\n') + '\r\n', 'text/csv');
+        toast('Exported ' + list.length + ' circuits.');
+    }
+    function importCsv(text) {
+        const rows = parseCsv(text);
+        if (rows.length < 2) { toast('That CSV has no data rows.'); return; }
+        const col = {};
+        rows[0].forEach(function(name, i) {
+            const k = norm(name).replace(/[^a-z0-9]/g, '');
+            Object.keys(CSV_ALIASES).forEach(function(f) { if (col[f] == null && CSV_ALIASES[f].indexOf(k) >= 0) col[f] = i; });
+        });
+        if (col.a_location == null && col.a_panel == null) { toast('Could not find an A-end column (a_location). See Help for the expected columns.'); return; }
+        let added = 0, updated = 0, skipped = 0, newPanels = 0;
+        commit(function() {
+            const byRef = new Map(); doc.circuits.forEach(function(c) { if (c.ref) byRef.set(norm(c.ref), c); });
+            const panelFor = function(name, locLabel, port) {
+                name = str(name, 80); if (!name) return null;
+                let p = doc.panels.filter(function(x) { return norm(x.name) === norm(name) && (!locLabel || norm(panelLocLabel(x)) === norm(locLabel)); })[0];
+                if (!p) {
+                    const r = locRef(locLabel);
+                    p = { id: uid('p'), name: name, locId: r.locId, loc: r.loc, kind: /odf/i.test(name) ? 'odf' : 'patch', ports: 24, notes: '' };
+                    doc.panels.push(p); ix.panelById.set(p.id, p); newPanels++;
+                }
+                if (/^\d+$/.test(port) && Number(port) > p.ports && Number(port) <= 2000) p.ports = Math.ceil(Number(port) / 12) * 12;
+                return p;
+            };
+            const mkHop = function(loc, panelName, port) {
+                loc = str(loc, 80); port = str(port, 40).replace(/^'(?=[=+\-@])/, '');
+                const panel = panelFor(panelName, loc, port);
+                if (!loc && !panel) return null;
+                const r = panel ? { locId: panel.locId, loc: panel.loc } : locRef(loc);
+                return { locId: r.locId, loc: r.loc, panelId: panel ? panel.id : null, port: port };
+            };
+            rows.slice(1).forEach(function(r) {
+                const get = function(f) { return col[f] == null ? '' : String(r[col[f]] == null ? '' : r[col[f]]).trim().replace(/^'(?=[=+\-@])/, ''); };
+                const hops = [mkHop(get('a_location'), get('a_panel'), get('a_port'))];
+                get('via').split(';').forEach(function(part) {
+                    if (!part.trim()) return;
+                    const b = part.split('|'); hops.push(mkHop(b[0], b[1], b[2] || ''));
+                });
+                hops.push(mkHop(get('z_location'), get('z_panel'), get('z_port')));
+                const clean = hops.filter(Boolean);
+                if (clean.length < 2) { skipped++; return; }
+                const inst = get('installed');
+                const data = { customer: str(get('customer'), 120), media: str(get('media'), 60), status: normStatus(get('status')), service: str(get('service'), 80),
+                               orderRef: str(get('order_ref'), 80), installed: /^\d{4}-\d{2}-\d{2}/.test(inst) ? inst.slice(0, 10) : '', notes: str(get('notes'), 2000), hops: clean };
+                const ref = str(get('ref'), 80);
+                const existing = ref ? byRef.get(norm(ref)) : null;
+                if (existing) { Object.assign(existing, data); updated++; }
+                else {
+                    const c = Object.assign({ id: uid('x'), ref: ref || nextRef() }, data);
+                    doc.circuits.push(c); byRef.set(norm(c.ref), c); added++;
+                }
+            });
+        });
+        toast('Imported: ' + added + ' added, ' + updated + ' updated' + (skipped ? ', ' + skipped + ' skipped (missing an end)' : '') +
+              (newPanels ? ', ' + newPanels + ' panels created' : '') + '. Undo reverses the whole import.');
+    }
+    function exportPlanSvg() {
+        if (!doc.room) return;
+        const clone = $('plan').cloneNode(true);
+        clone.removeAttribute('id'); clone.removeAttribute('class'); clone.removeAttribute('style');
+        clone.setAttribute('width', 1400); clone.setAttribute('height', Math.round(1400 * view.h / view.w));
+        download(safeFileName(doc.meta.name || doc.room.name || 'cross-connects') + '-plan.svg', '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone), 'image/svg+xml');
+    }
+
+    // ===================== example =====================
+    function exampleDoc() {
+        const d = newDoc();
+        d.meta.name = 'Example hall'; d.meta.site = 'Example site';
+        const room = { name: 'Example hall', sourceFile: '', importedAt: new Date().toISOString(), width: 15600, depth: 9600, outline: [],
+                       walls: [{ points: [[11400, 0], [11400, 9600]], thickness: 150 }], columns: [{ x: 5400, y: 4800, w: 400, d: 400 }],
+                       cages: [{ id: 'c-a', name: 'Northwind cage', kind: 'cage', points: [[1200, 1200], [7800, 1200], [7800, 3600], [1200, 3600]] },
+                               { id: 'c-mmr', name: 'Meet-me room', kind: 'cage', points: [[11400, 0], [15600, 0], [15600, 9600], [11400, 9600]] }],
+                       locations: [] };
+        const customers = ['Northwind', 'Northwind', 'Contoso', 'Fabrikam'];
+        ['A', 'B'].forEach(function(row, ri) {
+            for (let i = 1; i <= 10; i++) {
+                const label = row + String(i).padStart(2, '0');
+                room.locations.push({ id: 'o-' + label, label: label, name: 'Rack 600×1200', category: 'rack', x: 1500 + (i - 1) * 600 + (i > 5 ? 1200 : 0),
+                                      y: ri ? 6600 : 2400, w: 600, d: 1200, rotation: 0, customer: ri ? customers[(i % 3) + 1] : 'Northwind' });
+            }
+        });
+        [['ODF-1', 3000], ['ODF-2', 4800], ['MMR-1', 6600]].forEach(function(o) {
+            room.locations.push({ id: 'o-' + o[0], label: o[0], name: 'ODF frame', category: 'other', x: 13500, y: o[1], w: 900, d: 300, rotation: 90, customer: '' });
+        });
+        d.room = room;
+        const panel = function(name, loc, kind, ports) { const p = { id: 'p-' + name, name: name, locId: 'o-' + loc, loc: loc, kind: kind, ports: ports, notes: '' }; d.panels.push(p); return p; };
+        const odf1 = panel('ODF-1/A', 'ODF-1', 'odf', 48), odf2 = panel('ODF-2/A', 'ODF-2', 'odf', 48), mmr = panel('MMR-1/Carrier', 'MMR-1', 'mmr', 48);
+        const rackPanels = {};
+        ['A01', 'A03', 'A06', 'A09', 'B02', 'B04', 'B07', 'B10'].forEach(function(l) { rackPanels[l] = panel('PP-' + l, l, 'patch', 24); });
+        let seed = 7; const rnd = function(n) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >>> 12) % n; };
+        const next = {}; const take = function(p) { next[p.id] = (next[p.id] || 0) + 1; return String(next[p.id]); };
+        const racks = Object.keys(rackPanels), media = ['SMF', 'SMF', 'SMF', 'MMF', 'Cat6A'], services = { SMF: '10G LR', MMF: '10G SR', Cat6A: '1G copper' };
+        const hop = function(p) { return { locId: p.locId, loc: p.loc, panelId: p.id, port: take(p) }; };
+        for (let n = 1; n <= 34; n++) {
+            const a = racks[rnd(racks.length)], m = media[rnd(media.length)];
+            let hops;
+            if (n % 5 === 0) {                                   // rack to rack, patched through both ODFs
+                let z = racks[rnd(racks.length)]; if (z === a) z = racks[(racks.indexOf(a) + 3) % racks.length];
+                hops = [hop(rackPanels[a]), hop(odf1), hop(odf2), hop(rackPanels[z])];
+            } else if (n % 7 === 0) {                            // rough rack-level record, no panels
+                hops = [{ locId: 'o-' + a, loc: a, panelId: null, port: '' }, { locId: 'o-B05', loc: 'B05', panelId: null, port: '' }];
+            } else hops = [hop(rackPanels[a]), hop(n % 2 ? odf1 : odf2), hop(mmr)];   // rack to carrier in the meet-me room
+            const loc = room.locations.filter(function(l) { return l.label === a; })[0];
+            d.circuits.push({ id: 'x-' + n, ref: 'XC-' + String(n).padStart(4, '0'), customer: loc.customer, media: m, service: services[m],
+                              status: n % 9 === 0 ? 'planned' : (n % 11 === 0 ? 'reserved' : (n === 13 ? 'decommissioned' : 'active')),
+                              orderRef: 'ORD-' + (2400 + n), installed: n % 9 === 0 ? '' : '2026-0' + (1 + rnd(9)) + '-1' + rnd(9), notes: '', hops: hops });
+        }
+        return ensureDefaults(d);
+    }
+    function loadExample() { if (!confirmDiscard()) return; setDoc(exampleDoc(), ''); markDirty(); renderHeader(); toast('Example loaded — nothing is saved until you choose Save.'); }
+
+    // ===================== events =====================
+    function closeOnBackdrop(dlg) { dlg.addEventListener('mousedown', function(e) { if (e.target === dlg) dlg.close(); }); }
+    function wire() {
+        $('info-btn').addEventListener('click', function(e) {
+            e.stopPropagation(); const p = $('info-popover'); p.hidden = !p.hidden; $('info-btn').setAttribute('aria-expanded', String(!p.hidden));
+        });
+        document.addEventListener('click', function(e) { if (!$('info-popover').hidden && !$('info-popover').contains(e.target)) { $('info-popover').hidden = true; $('info-btn').setAttribute('aria-expanded', 'false'); } });
+
+        $('btn-new').addEventListener('click', function() { if (confirmDiscard()) setDoc(newDoc(), ''); });
+        $('btn-open').addEventListener('click', function() { if (confirmDiscard()) $('file-open').click(); });
+        $('btn-save').addEventListener('click', saveFile);
+        $('btn-import').addEventListener('click', function() { $('file-csv').click(); });
+        $('btn-export').addEventListener('click', exportCsv);
+        $('btn-help').addEventListener('click', function() { $('dlg-help').showModal(); });
+        $('help-close').addEventListener('click', function() { $('dlg-help').close(); });
+        $('help-example').addEventListener('click', function() { $('dlg-help').close(); loadExample(); });
+        $('btn-example').addEventListener('click', loadExample);
+        $('btn-undo').addEventListener('click', undo); $('btn-redo').addEventListener('click', redo);
+        ['btn-room', 'btn-room-2'].forEach(function(id) { $(id).addEventListener('click', function() { $('file-room').click(); }); });
+        $('btn-room-remove').addEventListener('click', function() {
+            if (confirm('Remove the room drawing from this register? Circuits and panels are kept.')) commit(function() { doc.room = null; view = null; filters.loc = null; });
+        });
+        $('btn-fit').addEventListener('click', function() { fitView(); renderAll(); });
+        $('btn-plan-svg').addEventListener('click', exportPlanSvg);
+        $('plan-all').addEventListener('change', function(e) { ui.planAll = e.target.checked; saveUi(); renderAll(); });
+
+        const pick = function(input, fn) {
+            input.addEventListener('change', function() { const f = input.files[0]; input.value = ''; if (f) readFile(f, function(t) { fn(t, f.name); }); });
+        };
+        pick($('file-open'), openText);
+        pick($('file-csv'), importCsv);
+        pick($('file-room'), function(text, name) {
+            let d; try { d = JSON.parse(text); } catch (e) { toast('That file is not valid JSON.'); return; }
+            loadRoom(d, name);
+        });
+
+        $('tab-register').addEventListener('click', function() { setTab('register'); });
+        $('tab-panels').addEventListener('click', function() { setTab('panels'); });
+        $('btn-add-circuit').addEventListener('click', function() { openCircuit(null); });
+        $('btn-add-panel').addEventListener('click', function() { openPanel(null); });
+        $('btn-edit').addEventListener('click', function() { if (selId) openCircuit(ix.circuitById.get(selId)); });
+        $('btn-clear').addEventListener('click', function() { select(null); });
+
+        $('f-q').addEventListener('input', function(e) { filters.q = norm(e.target.value); renderAll(); });
+        $('f-status').addEventListener('change', function(e) { filters.status = e.target.value; renderAll(); });
+        $('f-media').addEventListener('change', function(e) { filters.media = e.target.value; renderAll(); });
+        $('f-customer').addEventListener('change', function(e) { filters.customer = e.target.value; renderAll(); });
+        $('f-issues').addEventListener('change', function(e) { filters.issuesOnly = e.target.checked; renderAll(); });
+        $('loc-chip-x').addEventListener('click', function() { filters.loc = null; filters.locLabel = ''; renderAll(); });
+        $('p-q').addEventListener('input', function(e) { filters.panelQ = norm(e.target.value); renderPanels(); });
+
+        $('thead-row').addEventListener('click', function(e) {
+            const th = e.target.closest('th'); if (!th) return;
+            if (sort.key === th.dataset.key) sort.dir = -sort.dir; else { sort.key = th.dataset.key; sort.dir = 1; }
+            renderAll();
+        });
+        // Selecting re-renders the rows, so a double-click is read from the click count rather than a dblclick event.
+        $('tbody').addEventListener('click', function(e) {
+            const tr = e.target.closest('tr'); if (!tr) return;
+            const id = tr.dataset.id;
+            if (id !== selId) select(id);
+            if (e.detail >= 2) openCircuit(ix.circuitById.get(id));
+        });
+        $('tbody').addEventListener('keydown', function(e) {
+            const tr = e.target.closest('tr'); if (!tr) return;
+            if (e.key === 'Enter') { e.preventDefault(); select(tr.dataset.id); const again = $('tbody').querySelector('tr.selected'); if (again) again.focus(); }
+        });
+
+        $('panels-list').addEventListener('click', function(e) {
+            const edit = e.target.closest('[data-edit-panel]');
+            if (edit) { openPanel(ix.panelById.get(edit.dataset.editPanel)); return; }
+            const port = e.target.closest('.port'); if (!port) return;
+            if (port.dataset.circuit) select(port.dataset.circuit);
+            else { const p = ix.panelById.get(port.dataset.panel); openCircuit(null, { loc: panelLocLabel(p), panelId: p.id, port: port.dataset.port }); }
+        });
+
+        // circuit dialog
+        $('form-circuit').addEventListener('submit', function(e) { e.preventDefault(); saveCircuit(); });
+        $('c-cancel').addEventListener('click', function() { $('dlg-circuit').close(); });
+        $('c-delete').addEventListener('click', function() {
+            const c = editing; if (!c || !confirm('Delete circuit ' + (c.ref || '') + '?')) return;
+            commit(function() { doc.circuits = doc.circuits.filter(function(x) { return x.id !== c.id; }); });
+            $('dlg-circuit').close();
+        });
+        $('btn-add-hop').addEventListener('click', function() {
+            if (hopDraft.length >= 40) return;
+            hopDraft.splice(hopDraft.length - 1, 0, { loc: '', panelId: null, port: '' }); renderHopRows();
+        });
+        $('hop-rows').addEventListener('input', function(e) {
+            const row = e.target.closest('.hop-row'), f = e.target.dataset.f; if (!row || !f || f === 'panelId') return;
+            hopDraft[Number(row.dataset.i)][f] = e.target.value;
+        });
+        $('hop-rows').addEventListener('change', function(e) {
+            const row = e.target.closest('.hop-row'), f = e.target.dataset.f; if (!row || !f) return;
+            const hp = hopDraft[Number(row.dataset.i)];
+            if (f === 'panelId') {
+                hp.panelId = e.target.value || null;
+                const p = hp.panelId ? ix.panelById.get(hp.panelId) : null;
+                if (p) hp.loc = panelLocLabel(p);
+                renderHopRows();
+            } else if (f === 'loc') {
+                hp.loc = e.target.value;
+                const p = hp.panelId ? ix.panelById.get(hp.panelId) : null;
+                if (p && norm(panelLocLabel(p)) !== norm(hp.loc)) hp.panelId = null;   // moved away from that panel's location
+                renderHopRows();
+            }
+        });
+        $('hop-rows').addEventListener('click', function(e) {
+            const b = e.target.closest('[data-act]'); if (!b) return;
+            const i = Number(b.closest('.hop-row').dataset.i), act = b.dataset.act;
+            if (act === 'del' && hopDraft.length > 2) hopDraft.splice(i, 1);
+            if (act === 'up' && i > 0) hopDraft.splice(i - 1, 0, hopDraft.splice(i, 1)[0]);
+            if (act === 'down' && i < hopDraft.length - 1) hopDraft.splice(i + 1, 0, hopDraft.splice(i, 1)[0]);
+            renderHopRows();
+        });
+
+        // panel + meta dialogs
+        $('form-panel').addEventListener('submit', function(e) { e.preventDefault(); savePanel(); });
+        $('p-cancel').addEventListener('click', function() { $('dlg-panel').close(); });
+        $('p-delete').addEventListener('click', deletePanel);
+        $('file-btn').addEventListener('click', function() {
+            $('m-name').value = doc.meta.name; $('m-site').value = doc.meta.site; $('m-notes').value = doc.meta.notes; $('dlg-meta').showModal();
+        });
+        $('m-cancel').addEventListener('click', function() { $('dlg-meta').close(); });
+        $('form-meta').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const m = { name: str($('m-name').value, 120), site: str($('m-site').value, 120), notes: str($('m-notes').value, 4000) };
+            commit(function() { Object.assign(doc.meta, m); });
+            $('dlg-meta').close();
+        });
+        ['dlg-circuit', 'dlg-panel', 'dlg-meta', 'dlg-help'].forEach(function(id) { closeOnBackdrop($(id)); });
+
+        // plan: click a location to filter, wheel to zoom, drag to pan
+        const svg = $('plan');
+        const toSvg = function(e) { const m = svg.getScreenCTM(); if (!m) return { x: 0, y: 0 }; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return { x: p.x, y: p.y }; };
+        const pickLoc = function(g) {
+            const l = ix.locById.get(g.getAttribute('data-loc')); if (!l) return;
+            const key = 'id:' + l.id;
+            if (filters.loc === key) { filters.loc = null; filters.locLabel = ''; } else { filters.loc = key; filters.locLabel = l.label; }
+            renderAll();
+        };
+        let drag = null;
+        svg.addEventListener('pointerdown', function(e) {
+            if (!view || e.button !== 0) return;
+            drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false };
+            svg.setPointerCapture(e.pointerId);
+        });
+        svg.addEventListener('pointermove', function(e) {
+            if (!drag) return;
+            const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+            if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+            drag.moved = true; svg.classList.add('panning');
+            const m = svg.getScreenCTM(); if (!m) return;
+            view.x = drag.vx - dx / m.a; view.y = drag.vy - dy / m.d; applyView();
+        });
+        const endDrag = function(e) {
+            if (!drag) return;
+            const d = drag; drag = null; svg.classList.remove('panning');
+            if (d.moved || e.type !== 'pointerup') return;
+            // Bundle lines end on top of locations, so look through them for the location underneath.
+            const hit = document.elementsFromPoint(e.clientX, e.clientY).map(function(n) { return n.closest('.loc'); }).filter(Boolean)[0];
+            if (hit && svg.contains(hit)) pickLoc(hit);
+        };
+        svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
+        svg.addEventListener('keydown', function(e) {
+            const g = e.target.closest && e.target.closest('.loc');
+            if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickLoc(g); }
+        });
+        svg.addEventListener('wheel', function(e) {
+            if (!view || !doc.room) return;
+            e.preventDefault();
+            const p = toSvg(e), f = e.deltaY > 0 ? 1.18 : 1 / 1.18;
+            const max = Math.max(doc.room.width, doc.room.depth) * 3, min = 1500;
+            const w = Math.min(max, Math.max(min, view.w * f)), k = w / view.w;
+            view.x = p.x - (p.x - view.x) * k; view.y = p.y - (p.y - view.y) * k; view.w = w; view.h *= k;
+            renderPlan(filtered());
+        }, { passive: false });
+
+        document.addEventListener('keydown', function(e) {
+            const mod = e.ctrlKey || e.metaKey, inDialog = !!document.querySelector('dialog[open]');
+            if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); if (!inDialog) saveFile(); return; }
+            if (inDialog) return;
+            if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); $('btn-open').click(); return; }
+            const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+            if (mod && !typing && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+            if (mod && !typing && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+            if (e.key === 'Escape' && !typing && selId) select(null);
+        });
+        window.addEventListener('beforeunload', function(e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+        setInterval(heartbeat, 5000);
+    }
+
+    function offerRecovery() {
+        const rec = findRecoverable(); if (!rec) return;
+        const d = ensureDefaults(rec.doc);
+        $('recover-text').textContent = 'Unsaved work from ' + new Date(rec.t).toLocaleString() + ' was found (' +
+            (d.meta.name || rec.fileName || 'untitled register') + ', ' + d.circuits.length + ' circuits).';
+        $('recover').hidden = false;
+        $('recover-yes').onclick = function() {
+            $('recover').hidden = true;
+            if (rec.id !== tabId) clearAutosave(rec.id);
+            setDoc(d, rec.fileName); markDirty(); renderHeader();
+        };
+        $('recover-no').onclick = function() { $('recover').hidden = true; clearAutosave(rec.id); };
+    }
+
+    loadUi();
+    wire();
+    $('plan-all').checked = ui.planAll;
+    renderAll();
+    setTab(ui.tab);
+    offerRecovery();
+})();
+</script>
+</body>
+</html>

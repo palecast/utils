@@ -81,6 +81,10 @@
       "rewrite": "/dc-single-line-guide.html"
     },
     {
+      "route": "/dc-cross-connect",
+      "rewrite": "/dc-cross-connect.html"
+    },
+    {
       "route": "/disclaimer",
       "rewrite": "/disclaimer.html"
     },
@@ -187,6 +191,11 @@
     {
       "route": "/dc-single-line-guide.html",
       "redirect": "/dc-single-line-guide",
+      "statusCode": 301
+    },
+    {
+      "route": "/dc-cross-connect.html",
+      "redirect": "/dc-cross-connect",
       "statusCode": 301
     },
     {

@@ -35,6 +35,9 @@ Design and visualise data-centre room layouts to scale: place racks, PDUs and co
 ### ⚡ DC Single-Line Designer
 Design and visualise electrical single-line diagrams for 5–50 MW data centres, from the grid incomer through transformers, MV/LV switchgear, UPS or DRUPS and PDUs to the IT, cooling and facility loads. Generate a sized 2N, catcher or distributed-redundant design from a template, then edit it on an auto-arranged diagram. A power-balance solver gives kW/kVA, losses and loading for every part; scenarios cover stream loss, utility failure and a single-failure sweep; a Sankey view and an analysis page show the power flow, design-point and annualised PUE. Designs are plain `.sld.json` files and nothing leaves the browser. Has its own [how-to guide](https://www.duplessis.uk/dc-single-line-guide).
 
+### 🔀 DC Cross-Connects
+Keep a register of data-centre cross-connects and see where they run: trace any circuit hop by hop through patch panels and ODFs, check panel port usage and double-booked ports, and overlay circuits on a floor plan loaded from the DC Room Viewer. Import and export CSV. Registers are plain `.xc.json` files and nothing leaves the browser.
+
 ### ☀️ Daylight Hours
 Visualize sunrise and sunset for every day of the year for any city, as a ribbon chart with hover details.
 

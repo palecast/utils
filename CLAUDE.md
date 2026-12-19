@@ -32,6 +32,7 @@ npx serve .
 - `dc-room-viewer-guide.html` — Static how-to guide for the DC Room Viewer tool, linked from its header Help button
 - `dc-single-line.html` — DC Single-Line Designer: electrical single-line diagrams for 5–50 MW data centres with a power-balance solver, scenarios, Sankey and PUE (see below)
 - `dc-single-line-guide.html` — Static how-to guide for the DC Single-Line Designer, linked from its header Help button
+- `dc-cross-connect.html` — DC Cross-Connects: register of cross-connects with hop trace, panel port maps and a room overlay (see below)
 - `dc-inventory.html` — **Obsolete**: unmaintained, deliberately absent from `index.html` (role-gated in `staticwebapp.config.json`); do not extend
 
 ### DC Room Viewer: 2D plan vs 3D view
@@ -83,6 +84,22 @@ are called behind existence guards.
   demand/loss/loading. `model.ensureDefaults` drops unknown types, so all four steps are needed.
 - Zero JS dependencies: SVG drawing, auto-layout, Sankey and charts are hand-built.
 
+### DC Cross-Connects: relationship to the room viewer
+
+`dc-cross-connect.html` is a separate tool with its own file (`.xc.json`, `format: 'dc-cross-connect'`).
+It never writes a room file: "Load room" reads a DC Room Viewer document and `roomFromDcRoom()`
+copies a slim snapshot (outline, walls, cages, columns, non-monitoring equipment) into `doc.room`
+as a read-only backdrop, so a register opens self-contained. The room viewer needs no knowledge of it.
+
+- A circuit is an ordered list of `hops` (A end first, Z end last). A hop has a location and an
+  optional panel and port; a hop that names a panel takes the panel's location (`effLoc()`).
+- Locations are matched to room equipment by label, then pinned to the room object `id` (`locId`)
+  so a later rename in the drawing still follows. `loc` (the label) stays as the fallback and CSV key.
+- Every edit goes through `commit(fn)` (one undo step, then `renderAll()`); `reindex()` rebuilds
+  the derived lookups and the issues list (port conflicts, unknown locations, out-of-range ports).
+- Plan lines are schematic arcs between locations, not cable routes — the room format has no trays.
+- Zero JS dependencies; the plan is hand-built SVG.
+
 ### Visual Design Conventions
 
 See [DESIGN.md](DESIGN.md) for the full style guide (colors, typography, components, motion, responsive rules). Quick summary:
@@ -109,7 +126,7 @@ When adding or modifying a tool, follow DESIGN.md rather than copying styles fro
 - **three.js** (`cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js`, ESM dynamic `import()` on first use) — used by `dc-room-viewer.html` for its read-only 3D view. No SRI is possible: jsDelivr minifies these modules on the fly and the entry pulls in `three.core.min.js`, so the exact version pin is the mitigation (same reasoning as `pdfjs-dist` below). It is loaded lazily, so rooms only ever edited in 2D never fetch it
 - **pdfjs-dist** (`cdn.jsdelivr.net/npm/pdfjs-dist@6.1.200`, ESM dynamic import + CDN worker via `GlobalWorkerOptions.workerSrc`) — used by `pdf-toolbox.html` for page thumbnails, the redaction editor, and rasterising redacted pages on export (redaction flattens a page to an image so covered content is truly removed; pages are copied by ref through one `PDFObjectCopier` per source so internal links land on the exported page; links to a redacted page are retargeted to its image page, links to deleted or unexported pages are removed, and any stray page left outside the page tree is stripped to its geometry before unreachable objects are dropped, so that content never ships). v4+ is ESM-only, so no SRI is possible on the dynamic import; the exact version pin is the mitigation
 - **fflate** (`cdn.jsdelivr.net/npm/fflate@0.8.3`, SRI-pinned) — used by `pdf-toolbox.html` for the split-to-ZIP export (store-only zipping), and by `org-chart.html` to repack Excel exports with a real table (ListObject), frozen header and sized columns
-- **None for `dc-single-line.html`** — it loads only Inter from Google Fonts; no JS libraries and no network calls
+- **None for `dc-single-line.html` or `dc-cross-connect.html`** — they load only Inter from Google Fonts; no JS libraries and no network calls
 - **frankfurter.dev API** (`api.frankfurter.dev/v1`) — live and historical ECB exchange rates, used by both currency tools. No API key required.
 - **Open-Meteo APIs** (`marine-api.open-meteo.com`, `api.open-meteo.com`, `geocoding-api.open-meteo.com`) — marine conditions, weather forecast, and place search, used only by `coastal-conditions.html`. No API key required.
 
@@ -133,6 +150,8 @@ Several tools persist user state to `localStorage`:
 | `dc-single-line.html` | `dcSldUiState` | UI chrome only (sidebar/section collapse state) |
 | `dc-single-line.html` | `dcSldAutosave:<tabId>` | Per-tab crash-recovery snapshot of the unsaved design (same heartbeat scheme, via `dcSldAutosaveHb:<tabId>` and `sessionStorage` `dcSldTabId`) |
 | `dc-single-line.html` | `dcSldMinimap` | Diagram minimap collapsed (`'1'`) or expanded |
+| `dc-cross-connect.html` | `dcXcUiState` | UI chrome only (active tab, "all filtered circuits" plan toggle) |
+| `dc-cross-connect.html` | `dcXcAutosave:<tabId>` | Per-tab crash-recovery snapshot of the unsaved register (same heartbeat scheme, via `dcXcAutosaveHb:<tabId>` and `sessionStorage` `dcXcTabId`) |
 
 `org-chart.html` also uses a `BroadcastChannel` (`org-chart-tabs`) to warn when the same file appears to be open in more than one tab; `dc-room-viewer.html` does the same on `dc-room-tabs`, and `dc-single-line.html` on `dc-sld-tabs`.
 
@@ -154,7 +173,7 @@ function escapeHtml(str) {
 
 Similarly, `qr-generator.html` has `escapeVCardField()` (escapes `\`, `;`, `,`) and `escapeWiFiString()` (escapes `\`, `;`, `,`, `:`, `"`) for format-specific output.
 
-`org-chart.html` carries a Content-Security-Policy `<meta>` tag guaranteeing org data cannot leave the browser: network access is limited to same-origin, the SRI-pinned jsDelivr libraries, and Google Fonts (`connect-src 'self' cdn.jsdelivr.net`). `dc-room-viewer.html` carries a similar (slightly tighter, `connect-src 'self'`) CSP. When changing either tool's CDN dependencies or adding network calls, update both the CSP and the SRI hashes. `dc-single-line.html` is the strictest: `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'none'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'` — no network access at all beyond the font; exports are built in-page as blobs.
+`org-chart.html` carries a Content-Security-Policy `<meta>` tag guaranteeing org data cannot leave the browser: network access is limited to same-origin, the SRI-pinned jsDelivr libraries, and Google Fonts (`connect-src 'self' cdn.jsdelivr.net`). `dc-room-viewer.html` carries a similar (slightly tighter, `connect-src 'self'`) CSP. When changing either tool's CDN dependencies or adding network calls, update both the CSP and the SRI hashes. `dc-single-line.html` is the strictest: `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'none'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'` — no network access at all beyond the font; exports are built in-page as blobs. `dc-cross-connect.html` carries the same policy.
 
 ### No Back-End
 
