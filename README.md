@@ -59,6 +59,9 @@ Format, minify and validate JSON. Explore documents in a collapsible tree with s
 ### 🏦 Loan Calculator
 Amortization schedules with monthly payment, total interest, payoff date, and the effect of extra payments. Export the schedule to CSV.
 
+### 🧵 Common Thread
+A word-grouping game. Words and phrases from several hidden categories (30 items each) are scattered over a board; link the ones that belong together and work out what the categories are. Drag, tap, multi-select or use the keyboard. Games are saved as you play, and a puzzle link lets someone else play the same board.
+
 ---
 
 ## Design philosophy

@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'none'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <title>Common Thread</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #FAF8F5;
+            --surface: #FFFFFF;
+            --text: #3A2F28;
+            --text-muted: #6B5F54;
+            --accent: #4A5D47;
+            --accent-hover: #3D4E3B;
+            --accent-soft: #8B6F47;
+            --border: rgba(74, 93, 71, 0.12);
+            --border-strong: rgba(74, 93, 71, 0.2);
+            --tint: rgba(232, 229, 223, 0.4);
+            --pill-bg: #E8E5DF;
+            --gutter: 24px;
+        }
+
+        /* The page itself never scrolls: the board does, so the stats and the
+           group shelf above it are always in view. */
+        html, body { height: 100%; overflow: hidden; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                         Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            font-size: 14px; line-height: 1.5;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh; height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+        button, input { font-family: inherit; }
+        [hidden] { display: none !important; }
+        :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+        header {
+            padding: 12px var(--gutter);
+            background: rgba(255, 255, 255, 0.5);
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .logo-box {
+            width: 40px; height: 40px; border-radius: 12px; flex: none;
+            background: var(--accent); color: var(--bg);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: 14px;
+        }
+        .brand-title { font-weight: 600; font-size: 16px; letter-spacing: -0.01em; white-space: nowrap; }
+        .brand-sub { font-size: 12px; color: var(--text-muted); }
+        .header-actions { display: flex; gap: 8px; flex: none; }
+
+        .btn {
+            padding: 10px 20px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            background: var(--accent);
+            color: #FFFFFF;
+            font-weight: 600; font-size: 14px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn.outline { background: var(--surface); border-color: var(--border-strong); color: var(--accent); }
+        .btn.outline:hover { background: #F3F1EC; transform: none; }
+        .btn.outline[aria-pressed="true"] { background: var(--accent); color: #fff; }
+        .btn.danger { background: #c0392b; }
+        .btn.danger:hover { background: #a93226; }
+        .btn.compact { padding: 7px 12px; font-size: 13px; }
+        .btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+        /* ---- stats ---- */
+        .stats {
+            display: flex; flex-wrap: wrap;
+            justify-content: space-between; gap: 2px 12px;
+            padding: 8px var(--gutter);
+            border-bottom: 1px solid var(--border);
+        }
+        .stat dt {
+            font-size: 10px; font-weight: 600; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.3; white-space: nowrap;
+        }
+        .stat dt .short { display: none; }
+        .stat dd { font-size: 16px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+        /* ---- toolbar ---- */
+        .toolbar {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px var(--gutter);
+        }
+        .toolbar .spacer { flex: 1; }
+        .toolbar .btn, .find { flex: none; }
+        .find { display: flex; align-items: center; gap: 8px; }
+        input[type="search"], input[type="text"] {
+            padding: 6px 12px;
+            border: 2px solid var(--border-strong);
+            border-radius: 8px;
+            font-size: 14px;
+            background: var(--surface);
+            color: var(--text);
+            transition: border-color 0.3s;
+        }
+        input:focus { outline: none; border-color: var(--accent); }
+        #find { width: 200px; }
+        #find-count { font-size: 12px; color: var(--text-muted); min-width: 70px; }
+
+        /* ---- shelf ---- */
+        .shelf {
+            display: flex; align-items: center; gap: 8px;
+            height: 62px; flex: none;
+            padding: 6px var(--gutter);
+            overflow-x: auto; overflow-y: hidden;
+            background: rgba(232, 229, 223, 0.55);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border-strong);
+            scrollbar-width: thin;
+        }
+        .shelf-empty { color: var(--text-muted); font-size: 13px; }
+        .card {
+            display: flex; align-items: stretch; flex: none;
+            height: 44px; max-width: 240px;
+            background: var(--fill, #fff);
+            border: 1.5px solid var(--edge, var(--border-strong));
+            border-radius: 8px;
+            user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+            transition: opacity 0.2s;
+        }
+        .card-main {
+            min-width: 0; padding: 4px 10px; cursor: pointer; border-radius: 7px;
+            display: flex; flex-direction: column; justify-content: center;
+            touch-action: pan-x;
+        }
+        .card-label { font-weight: 500; font-size: 13px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .card-meta { font-size: 11px; line-height: 1.3; color: var(--text-muted); white-space: nowrap; }
+        .locate {
+            flex: none; width: 32px; border: none; border-left: 1px solid var(--edge);
+            background: transparent; color: var(--text); cursor: pointer; border-radius: 0 7px 7px 0;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .locate:hover { background: rgba(255, 255, 255, 0.6); }
+        .card.done { --fill: var(--accent); --edge: var(--accent); color: #fff; }
+        .card.done .card-meta { color: #E8E5DF; }
+        .card.arrive { animation: pop 0.5s ease; }
+
+        /* ---- board ---- */
+        #scroller {
+            flex: 1; min-height: 0; position: relative;
+            overflow-x: hidden; overflow-y: scroll;
+            scrollbar-gutter: stable;
+            overscroll-behavior: contain;
+            display: flex; flex-direction: column;
+        }
+        #board { position: relative; flex: 1 0 auto; width: 100%; max-width: 1400px; margin: 0 auto; }
+        .chip {
+            position: absolute; left: 0; top: 0;
+            width: max-content; max-width: calc(100% - 16px);
+            transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg));
+            cursor: grab; outline: none;
+            touch-action: pan-y pinch-zoom;
+            user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+            transition: opacity 0.2s;
+        }
+        .chip .face {
+            position: relative;
+            display: flex; align-items: center; gap: 8px;
+            padding: 6px 12px;
+            background: var(--surface);
+            border: 1.5px solid var(--border-strong);
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(58, 47, 40, 0.06);
+            font-weight: 500; font-size: 14px; line-height: 20px;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .chip .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .chip:hover { z-index: 3; }
+        .chip:hover .face { border-color: var(--accent); }
+        .chip:focus-visible { z-index: 5; }
+        .chip:focus-visible .face { outline: 3px solid var(--accent); outline-offset: 2px; }
+        .chip.glide { transition: transform 0.22s ease, opacity 0.22s ease; }
+        .chip.gone { opacity: 0; pointer-events: none; }
+
+        .chip.group { z-index: 2; max-width: min(250px, calc(100% - 16px)); }
+        .chip.group .label { max-width: 140px; }
+        .chip.group .face {
+            background: var(--fill); border-color: var(--edge);
+            padding-bottom: 10px; margin: 0 5px 5px 0;
+            box-shadow: 3px 3px 0 -1px var(--fill), 3px 3px 0 0.5px var(--edge),
+                        6px 6px 0 -2px var(--fill), 6px 6px 0 -0.5px var(--edge);
+        }
+        .badge {
+            flex: none; min-width: 22px; padding: 0 6px; border-radius: 20px;
+            background: var(--text); color: #fff; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center;
+        }
+        .bar { position: absolute; left: 12px; right: 12px; bottom: 4px; height: 3px; border-radius: 3px; background: rgba(58, 47, 40, 0.14); overflow: hidden; }
+        .bar i { display: block; height: 100%; background: var(--accent); }
+
+        .hit .face, .card.hit { background: #fff3cd; border-color: #d39e00; }
+        .dim { opacity: 0.22; }
+        .chip.selected { z-index: 4; }
+        .chip.selected .face, .card.selected { border-color: var(--accent); outline: 3px solid var(--accent); outline-offset: 0; }
+        .chip.selected:not(.group):not(.hit) .face { background: #E6ECE3; }
+        .chip.hinted { z-index: 4; }
+        .chip.hinted .face { border-color: var(--accent-soft); outline: 3px dashed var(--accent-soft); outline-offset: 3px; }
+        .chip.target .face, .card.target { background: #DCE6D8; border-color: var(--accent); outline: 3px solid var(--accent); }
+        .chip.flash .face { animation: pulse 0.6s ease 2; }
+        .chip.pop .face { animation: pop 0.3s ease; }
+        .chip.wrong { z-index: 4; }
+        .chip.wrong .face, .card.wrong { background: #fef2f2; border-color: #c33; color: #c33; outline: none; animation: shake 0.4s ease; }
+        .chip.lifted, .card.lifted { opacity: 0.35; }
+        .ghost { position: fixed; z-index: 90; pointer-events: none; }
+        .ghost .face { box-shadow: 0 10px 30px rgba(58, 47, 40, 0.25); }
+        body.dragging, body.dragging * { cursor: grabbing !important; }
+
+        @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+        @keyframes pop { 40% { transform: scale(1.1); } }
+        @keyframes pulse { 50% { transform: scale(1.12); } }
+        @keyframes rise { from { opacity: 0; transform: translate(-50%, 16px); } }
+
+        .empty { position: absolute; inset: 0; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--text-muted); }
+
+        /* ---- end-of-game list ---- */
+        #results {
+            width: 100%; max-width: 1400px; margin: 0 auto; flex: 1 0 auto; align-content: start;
+            padding: 20px var(--gutter);
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px;
+        }
+        .result { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px rgba(58, 47, 40, 0.04); }
+        .result h3 { font-size: 1rem; font-weight: 600; color: var(--accent); }
+        .result .tag { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+        .result p { font-size: 13px; line-height: 1.6; }
+
+        /* ---- popover ---- */
+        #pop {
+            position: fixed; z-index: 60; left: 0; top: 0;
+            width: min(360px, calc(100vw - 16px));
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 12px; padding: 12px 14px;
+            box-shadow: 0 20px 60px rgba(58, 47, 40, 0.2);
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        #pop.preview { pointer-events: none; }
+        body.dragging #pop, body.dragging #multi-bar { display: none; }
+        .pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+        .pop-title { font-weight: 600; overflow-wrap: anywhere; }
+        .pop-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .pop-close { flex: none; width: 28px; height: 28px; border: none; border-radius: 8px; background: transparent; color: var(--text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+        .pop-close:hover { background: var(--pill-bg); }
+        .pop-items { display: flex; flex-wrap: wrap; gap: 4px; overflow-y: auto; min-height: 0; list-style: none; }
+        .pop-items li { background: var(--pill-bg); border-radius: 20px; padding: 1px 9px; font-size: 12px; }
+        .pop-name { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
+
+        #multi-bar {
+            position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 70;
+            display: flex; gap: 8px; align-items: center;
+            background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px;
+            padding: 8px; box-shadow: 0 20px 60px rgba(58, 47, 40, 0.25);
+        }
+
+        #flourish {
+            position: fixed; left: 50%; top: 40%; transform: translate(-50%, 0); z-index: 80;
+            pointer-events: none; text-align: center; max-width: calc(100vw - 32px); width: max-content;
+            background: linear-gradient(135deg, #4A5D47 0%, #8B6F47 100%); color: #fff;
+            border-radius: 16px; padding: 20px 36px;
+            box-shadow: 0 20px 60px rgba(58, 47, 40, 0.3);
+            animation: rise 0.35s ease;
+        }
+        #flourish small { display: block; font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; }
+        #flourish strong { font-size: 1.5rem; font-weight: 600; line-height: 1.2; }
+
+        /* ---- dialogs ---- */
+        dialog {
+            margin: auto; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+            overflow-y: auto;
+            border: 1px solid var(--border); border-radius: 16px; padding: 28px;
+            background: var(--surface); color: var(--text);
+            box-shadow: 0 20px 60px rgba(58, 47, 40, 0.25);
+        }
+        dialog::backdrop { background: rgba(58, 47, 40, 0.45); }
+        dialog h2 { font-size: 1.25rem; font-weight: 600; color: var(--accent); margin-bottom: 8px; line-height: 1.2; }
+        dialog p { color: var(--text-muted); margin-bottom: 12px; }
+        dialog ul { padding-left: 18px; margin-bottom: 12px; }
+        dialog li { margin-bottom: 6px; }
+        .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+        kbd { font: 500 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--pill-bg); border-radius: 4px; padding: 1px 5px; }
+
+        fieldset { border: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+        legend { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+        .count input { position: absolute; opacity: 0; }
+        .count { position: relative; }
+        .count span { display: block; text-align: center; padding: 12px 4px; border: 2px solid transparent; border-radius: 12px; background: var(--pill-bg); cursor: pointer; font-size: 12px; }
+        .count b { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
+        .count input:checked + span { background: var(--surface); border-color: var(--accent); }
+        .count input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+        .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
+        .summary-grid div { background: var(--tint); border-radius: 12px; padding: 12px 8px; text-align: center; font-size: 12px; color: var(--text-muted); }
+        .summary-grid b { display: block; font-size: 1.25rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+
+        .toast {
+            position: fixed; bottom: 24px; right: 24px; z-index: 100;
+            max-width: calc(100vw - 48px);
+            background: var(--accent); color: #fff;
+            padding: 10px 18px; border-radius: 8px; font-size: 13px;
+            box-shadow: 0 10px 30px rgba(58, 47, 40, 0.2);
+            opacity: 0; transition: opacity 0.3s; pointer-events: none;
+        }
+        .toast.show { opacity: 1; }
+        .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+        footer {
+            flex: none;
+            padding: 20px 24px;
+            text-align: center;
+            font-weight: 300; font-size: 0.875rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.3);
+        }
+        footer a { color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+        footer a:hover { color: var(--text); }
+
+        @media (max-width: 768px) {
+            :root { --gutter: 12px; }
+            header { padding: 8px var(--gutter); }
+            .logo-box { width: 32px; height: 32px; border-radius: 8px; font-size: 12px; }
+            .brand { gap: 8px; }
+            .brand-sub { display: none; }
+            .brand-title { font-size: 14px; }
+            .header-actions .btn { padding: 6px 10px; font-size: 12px; }
+            .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px 6px; padding: 6px var(--gutter); }
+            .stat dt { font-size: 10px; letter-spacing: 0; }
+            .stat dt .long { display: none; }
+            .stat dt .short { display: inline; }
+            .stat dd { font-size: 14px; }
+            .toolbar { overflow-x: auto; padding: 6px var(--gutter); scrollbar-width: none; }
+            .toolbar .spacer { display: none; }
+            #find { width: 124px; font-size: 16px; padding: 4px 8px; }
+            #find-count:empty { display: none; }
+            #find-count { min-width: 0; white-space: nowrap; }
+            .pop-name input { font-size: 16px; }
+            .shelf { height: 58px; }
+            dialog { padding: 20px; }
+            .summary-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        /* A phone on its side: give the board every pixel we can. */
+        @media (max-height: 480px) {
+            header { padding: 4px var(--gutter); }
+            .logo-box, .brand-sub { display: none; }
+            .header-actions .btn, .toolbar .btn { padding: 3px 10px; }
+            .stats { padding: 2px var(--gutter); }
+            .stat { display: flex; align-items: baseline; gap: 4px; }
+            .stat dt .long { display: none; }
+            .stat dt .short { display: inline; }
+            .stat dd { font-size: 13px; }
+            .toolbar { padding: 3px var(--gutter); }
+            #find { padding: 2px 8px; }
+            .shelf { height: 50px; padding-block: 2px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <div class="logo-box">CT</div>
+            <div>
+                <div class="brand-title">Common Thread</div>
+                <div class="brand-sub">Link what belongs together. Work out why.</div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn outline compact" id="btn-help">How to play</button>
+            <button class="btn compact" id="btn-new">New game</button>
+        </div>
+    </header>
+
+    <dl class="stats" id="stats" aria-label="Game statistics"></dl>
+
+    <div class="toolbar" role="toolbar" aria-label="Game tools">
+        <div class="find">
+            <input type="search" id="find" placeholder="Find a word" aria-label="Find a word on the board" autocomplete="off" spellcheck="false">
+            <span id="find-count" aria-live="polite"></span>
+        </div>
+        <button class="btn outline compact" id="btn-multi" aria-pressed="false">Select several</button>
+        <button class="btn outline compact" id="btn-hint">Hint</button>
+        <button class="btn outline compact" id="btn-tidy">Tidy</button>
+        <span class="spacer"></span>
+        <button class="btn outline compact" id="btn-link">Copy puzzle link</button>
+        <button class="btn outline compact" id="btn-giveup">Give up</button>
+    </div>
+
+    <div class="shelf" id="shelf" role="group" aria-label="Your groups"></div>
+
+    <div id="scroller">
+        <div id="board" role="group" aria-label="Board of words"></div>
+        <div id="results" hidden></div>
+        <footer>
+            No ads, no tracking, no data leaves your browser.
+            <a href="/disclaimer.html">Disclaimer &amp; Terms</a>
+        </footer>
+    </div>
+
+    <div id="pop" role="group" aria-label="Group contents" hidden></div>
+    <div id="multi-bar" hidden>
+        <button class="btn compact" id="btn-link-sel">Link</button>
+        <button class="btn outline compact" id="btn-clear-sel">Clear</button>
+    </div>
+    <div id="flourish" hidden></div>
+    <div class="toast" id="toast"></div>
+    <div class="sr" id="live" role="status" aria-live="polite"></div>
+
+    <dialog id="dlg-help" aria-labelledby="help-title">
+        <h2 id="help-title">How to play</h2>
+        <p>The board mixes words and phrases from several hidden categories, 30 from each. Nobody tells you what the categories are: work them out, and link the items that belong together.</p>
+        <ul>
+            <li><strong>Drag</strong> one item onto another, or <strong>click one, then the other</strong>. On a touch screen, tap to link; press and hold to drag.</li>
+            <li><strong>Several at once:</strong> Shift-click items (or turn on "Select several"), then press Link. If even one doesn't belong, nothing links and it counts as one mistake.</li>
+            <li>Linked items collapse into a <strong>group</strong>, which also appears on the shelf above the board. Drop items on either one. Hover over a group or select it to see what's inside and give it a nickname.</li>
+            <li>Two of your groups may turn out to share a category. Link them too.</li>
+            <li>Collect all 30 and the category's real name is revealed.</li>
+        </ul>
+        <p><strong>Keyboard:</strong> arrow keys move, <kbd>Space</kbd> selects, <kbd>Enter</kbd> links, <kbd>Esc</kbd> clears, <kbd>/</kbd> finds a word, <kbd>N</kbd> names the selected group.</p>
+        <div class="actions"><button class="btn" data-close autofocus>Got it</button></div>
+    </dialog>
+
+    <dialog id="dlg-new" aria-labelledby="new-title">
+        <h2 id="new-title">New game</h2>
+        <p>How many hidden categories? Each one adds 30 items to the board.</p>
+        <fieldset id="counts"><legend>Categories</legend></fieldset>
+        <p id="best-line"></p>
+        <div class="actions">
+            <button class="btn outline" data-close>Cancel</button>
+            <button class="btn" id="btn-start">Start</button>
+        </div>
+    </dialog>
+
+    <dialog id="dlg-ask" aria-labelledby="ask-title">
+        <h2 id="ask-title"></h2>
+        <p id="ask-body"></p>
+        <div class="actions">
+            <button class="btn outline" id="ask-no">Keep playing</button>
+            <button class="btn danger" id="ask-yes"></button>
+        </div>
+    </dialog>
+
+    <dialog id="dlg-summary" aria-labelledby="sum-title">
+        <h2 id="sum-title"></h2>
+        <div class="summary-grid" id="sum-grid"></div>
+        <ul id="sum-cats"></ul>
+        <div class="actions">
+            <button class="btn outline" data-close>See the board</button>
+            <button class="btn outline" id="btn-copy-result">Copy result</button>
+            <button class="btn" id="btn-again" autofocus>Play again</button>
+        </div>
+    </dialog>
+
+    <script>
+        /* The categories that feed the game. To add one, append an object to this
+           array; nothing else needs to change. Rules:
+             - id: unique, and never changed afterwards (saved games and shared
+               links refer to it)
+             - items: exactly 30
+             - no item that could legitimately belong to another category. Near-miss
+               decoys ("Saffron" / "Saffron milk cap") are deliberate and fine.
+           A category with the wrong number of items, or with an item an earlier
+           category already uses, is skipped with a console warning at load. */
+        const CATEGORY_DATA = [
+          {
+            "id": "sports-teams",
+            "name": "Single-word sports teams",
+            "difficulty": 2,
+            "items": ["Arsenal", "Everton", "Juventus", "Ajax", "Benfica", "Celtic", "Fulham", "Feyenoord", "Galatasaray", "Lazio", "Napoli", "Anderlecht", "Wasps", "Saracens", "Harlequins", "Lakers", "Yankees", "Dodgers", "Knicks", "Packers", "Steelers", "Canucks", "Broncos", "Seahawks", "Springboks", "Wallabies", "Crusaders", "Astros", "Bruins", "Raptors"]
+          },
+          {
+            "id": "number-theory",
+            "name": "Terms from number theory",
+            "difficulty": 2,
+            "items": ["Twin primes", "Mersenne prime", "Perfect number", "Totient", "Modulus", "Congruence", "Quadratic residue", "Diophantine equation", "Sieve of Eratosthenes", "Coprime", "Greatest common divisor", "Fermat's Little Theorem", "Goldbach conjecture", "Riemann zeta function", "Euclidean algorithm", "Chinese remainder theorem", "Pell's equation", "Amicable numbers", "Primitive root", "Legendre symbol", "Quadratic reciprocity", "Möbius function", "Carmichael number", "Pythagorean triple", "Continued fraction", "Semiprime", "Abundant number", "Sophie Germain prime", "Wilson's theorem", "Composite number"]
+          },
+          {
+            "id": "christmas-foods",
+            "name": "Traditional Christmas foods",
+            "difficulty": 1,
+            "items": ["Mince pies", "Christmas pudding", "Brandy butter", "Roast turkey", "Pigs in blankets", "Brussels sprouts", "Cranberry sauce", "Bread sauce", "Stollen", "Panettone", "Yule log", "Gingerbread house", "Eggnog", "Roast chestnuts", "Christmas cake", "Candy canes", "Roast goose", "Glazed ham", "Sage and onion stuffing", "Honey-roast parsnips", "Sherry trifle", "Lebkuchen", "Turrón", "Pfeffernüsse", "Sugarplums", "Figgy pudding", "Wassail", "Chocolate coins", "Satsumas", "Braised red cabbage"]
+          },
+          {
+            "id": "olympic-sports",
+            "name": "Olympic sports",
+            "difficulty": 1,
+            "items": ["Archery", "Badminton", "Fencing", "Judo", "Taekwondo", "Triathlon", "Modern pentathlon", "Water polo", "Handball", "Weightlifting", "Rowing", "Canoe slalom", "Dressage", "Trampolining", "Rhythmic gymnastics", "Artistic swimming", "Diving", "Table tennis", "Beach volleyball", "BMX racing", "Skateboarding", "Sport climbing", "Surfing", "Curling", "Biathlon", "Bobsleigh", "Luge", "Skeleton", "Ski jumping", "Speed skating"]
+          },
+          {
+            "id": "sailing-terms",
+            "name": "Sailing terms",
+            "difficulty": 2,
+            "items": ["Halyard", "Mainsheet", "Spinnaker", "Boom vang", "Keel", "Rudder", "Tiller", "Starboard", "Leeward", "Windward", "Luffing", "Reefing", "Close-hauled", "Broad reach", "In irons", "Heeling", "Forestay", "Backstay", "Shrouds", "Winch", "Gunwale", "Transom", "Bowsprit", "Centreboard", "Jib", "Mizzen", "Gybe", "Fathom", "Kedge anchor", "Telltales"]
+          },
+          {
+            "id": "cooking",
+            "name": "Cooking implements and methods",
+            "difficulty": 2,
+            "items": ["Whisk", "Colander", "Spatula", "Ladle", "Mandoline", "Wok", "Skillet", "Dutch oven", "Pestle and mortar", "Zester", "Rolling pin", "Bain-marie", "Sauté", "Braise", "Poach", "Blanch", "Julienne", "Deglaze", "Flambé", "Simmer", "Sear", "Confit", "Sous vide", "Baste", "Parboil", "Knead", "Emulsify", "Ramekin", "Cleaver", "Griddle"]
+          },
+          {
+            "id": "wines-spirits",
+            "name": "Wines and spirits",
+            "difficulty": 1,
+            "items": ["Chardonnay", "Merlot", "Rioja", "Chianti", "Prosecco", "Cava", "Beaujolais", "Chablis", "Sauvignon Blanc", "Pinot Noir", "Riesling", "Malbec", "Zinfandel", "Sancerre", "Barolo", "Amontillado", "Vintage port", "Gin", "Vodka", "Tequila", "Mezcal", "Bourbon", "Cognac", "Armagnac", "Calvados", "Grappa", "Absinthe", "Schnapps", "Scotch whisky", "Gewürztraminer"]
+          },
+          {
+            "id": "obscure-colours",
+            "name": "Obscure colours",
+            "difficulty": 3,
+            "items": ["Vermilion", "Cerulean", "Feldgrau", "Puce", "Mauve", "Taupe", "Ochre", "Sienna", "Umber", "Celadon", "Viridian", "Carmine", "Cerise", "Periwinkle", "Gamboge", "Sepia", "Eau de nil", "Fulvous", "Glaucous", "Isabelline", "Smalt", "Zaffre", "Coquelicot", "Incarnadine", "Verdigris", "Bistre", "Tyrian purple", "Russet", "Ecru", "Ultramarine"]
+          },
+          {
+            "id": "sports-equipment",
+            "name": "Sports equipment",
+            "difficulty": 2,
+            "items": ["Shuttlecock", "Hockey puck", "Cricket bat", "Shin pads", "Gumshield", "Tennis racquet", "Golf tee", "Putter", "Sand wedge", "Snorkel", "Pommel horse", "Parallel bars", "Balance beam", "Épée", "Boxing gloves", "Punchbag", "Skipping rope", "Kettlebell", "Dumbbell", "Medicine ball", "Starting blocks", "Relay baton", "Crampons", "Carabiner", "Lacrosse stick", "Catcher's mitt", "Pool cue", "Dartboard", "Hurdles", "Bails"]
+          },
+          {
+            "id": "herbs-spices",
+            "name": "Herbs and spices",
+            "difficulty": 1,
+            "items": ["Basil", "Oregano", "Thyme", "Rosemary", "Sage", "Tarragon", "Marjoram", "Chervil", "Dill", "Coriander", "Cumin", "Turmeric", "Cardamom", "Saffron", "Paprika", "Nutmeg", "Cinnamon", "Cloves", "Star anise", "Fenugreek", "Caraway", "Lovage", "Mace", "Allspice", "Vanilla", "Lemongrass", "Galangal", "Asafoetida", "Chives", "Parsley"]
+          },
+          {
+            "id": "capital-cities",
+            "name": "Capital cities",
+            "difficulty": 1,
+            "items": ["Reykjavik", "Ulaanbaatar", "Tegucigalpa", "Ljubljana", "Bratislava", "Canberra", "Lisbon", "Montevideo", "Asunción", "Kathmandu", "Thimphu", "Vientiane", "Tashkent", "Tbilisi", "Yerevan", "Helsinki", "Tallinn", "Vilnius", "Bogotá", "Quito", "Hanoi", "Jakarta", "Islamabad", "Nairobi", "Addis Ababa", "Ouagadougou", "Antananarivo", "Windhoek", "Copenhagen", "Budapest"]
+          },
+          {
+            "id": "rivers",
+            "name": "Rivers",
+            "difficulty": 1,
+            "items": ["Amazon", "Nile", "Danube", "Volga", "Rhine", "Seine", "Thames", "Tiber", "Tigris", "Euphrates", "Ganges", "Mekong", "Yangtze", "Mississippi", "Yukon", "Orinoco", "Zambezi", "Limpopo", "Irrawaddy", "Brahmaputra", "Dnieper", "Vistula", "Elbe", "Tagus", "Ebro", "Shannon", "Severn", "Okavango", "Yenisei", "Potomac"]
+          },
+          {
+            "id": "minerals",
+            "name": "Minerals",
+            "difficulty": 2,
+            "items": ["Quartz", "Feldspar", "Mica", "Calcite", "Gypsum", "Pyrite", "Galena", "Hematite", "Magnetite", "Muscovite", "Azurite", "Fluorite", "Halite", "Talc", "Olivine", "Orthoclase", "Topaz", "Beryl", "Corundum", "Tourmaline", "Zircon", "Apatite", "Dolomite", "Barite", "Chalcopyrite", "Graphite", "Sphalerite", "Kyanite", "Cassiterite", "Hornblende"]
+          },
+          {
+            "id": "trees",
+            "name": "Tree species",
+            "difficulty": 1,
+            "items": ["Oak", "Ash", "Beech", "Silver birch", "Wych elm", "Sycamore", "Hornbeam", "Hawthorn", "Rowan", "Alder", "Weeping willow", "Aspen", "Larch", "Yew", "Scots pine", "Douglas fir", "Sitka spruce", "Cedar of Lebanon", "Giant sequoia", "Baobab", "Eucalyptus", "Monkey puzzle", "Ginkgo", "Magnolia", "Linden", "Sugar maple", "Black walnut", "Banyan", "Jacaranda", "London plane"]
+          },
+          {
+            "id": "mushrooms",
+            "name": "Types of mushroom",
+            "difficulty": 2,
+            "items": ["Chanterelle", "Porcini", "Morel", "Shiitake", "Enoki", "Portobello", "Cremini", "Fly agaric", "Death cap", "Destroying angel", "Giant puffball", "Shaggy ink cap", "Hen of the woods", "Chicken of the woods", "Lion's mane", "King trumpet", "Wood blewit", "Honey fungus", "Parasol mushroom", "Saffron milk cap", "Horn of plenty", "Amethyst deceiver", "Jelly ear", "Turkey tail", "Stinkhorn", "Liberty cap", "Velvet shank", "Dryad's saddle", "Matsutake", "Scarlet elf cup"]
+          },
+          {
+            "id": "novels",
+            "name": "Titles of novels",
+            "difficulty": 2,
+            "items": ["Middlemarch", "Jane Eyre", "Wuthering Heights", "Great Expectations", "Pride and Prejudice", "Moby-Dick", "Catch-22", "Brave New World", "Nineteen Eighty-Four", "The Great Gatsby", "To Kill a Mockingbird", "Dracula", "Frankenstein", "Rebecca", "Beloved", "Crime and Punishment", "War and Peace", "Anna Karenina", "Madame Bovary", "Don Quixote", "One Hundred Years of Solitude", "The Catcher in the Rye", "Lord of the Flies", "Things Fall Apart", "Midnight's Children", "The Remains of the Day", "Wolf Hall", "Slaughterhouse-Five", "Treasure Island", "Life of Pi"]
+          },
+          {
+            "id": "abba-songs",
+            "name": "ABBA songs",
+            "difficulty": 2,
+            "items": ["Dancing Queen", "Mamma Mia", "Waterloo", "Fernando", "Chiquitita", "Take a Chance on Me", "Knowing Me, Knowing You", "The Winner Takes It All", "Super Trouper", "SOS", "Money, Money, Money", "Voulez-Vous", "Gimme! Gimme! Gimme!", "Does Your Mother Know", "Thank You for the Music", "I Have a Dream", "The Name of the Game", "Lay All Your Love on Me", "One of Us", "Ring Ring", "Honey, Honey", "Summer Night City", "Angeleyes", "Happy New Year", "The Day Before You Came", "Head Over Heels", "Our Last Summer", "Slipping Through My Fingers", "Hasta Mañana", "When I Kissed the Teacher"]
+          },
+          {
+            "id": "beatles-songs",
+            "name": "Beatles songs",
+            "difficulty": 2,
+            "items": ["Hey Jude", "Let It Be", "Yesterday", "Eleanor Rigby", "Penny Lane", "Strawberry Fields Forever", "Come Together", "Here Comes the Sun", "Blackbird", "Help!", "A Hard Day's Night", "Ticket to Ride", "Yellow Submarine", "Norwegian Wood", "Paperback Writer", "Day Tripper", "Lady Madonna", "Get Back", "While My Guitar Gently Weeps", "Octopus's Garden", "Lucy in the Sky with Diamonds", "A Day in the Life", "When I'm Sixty-Four", "All You Need Is Love", "I Am the Walrus", "The Fool on the Hill", "Love Me Do", "Eight Days a Week", "Nowhere Man", "Glass Onion"]
+          },
+          {
+            "id": "african-countries",
+            "name": "Countries in Africa",
+            "difficulty": 1,
+            "items": ["Mali", "Togo", "Benin", "Ghana", "Kenya", "Uganda", "Rwanda", "Burundi", "Tanzania", "Malawi", "Zambia", "Zimbabwe", "Botswana", "Namibia", "Angola", "Mozambique", "Madagascar", "Mauritius", "Eswatini", "Lesotho", "Ethiopia", "Eritrea", "Cameroon", "Somalia", "Tunisia", "Algeria", "Morocco", "Mauritania", "Burkina Faso", "Gabon"]
+          },
+          {
+            "id": "poets",
+            "name": "Poets",
+            "difficulty": 2,
+            "items": ["Keats", "Wordsworth", "Coleridge", "Tennyson", "Lord Byron", "William Blake", "W. B. Yeats", "Philip Larkin", "W. H. Auden", "T. S. Eliot", "Emily Dickinson", "Walt Whitman", "Sylvia Plath", "Seamus Heaney", "Ted Hughes", "Robert Frost", "Robert Burns", "Rilke", "Pablo Neruda", "Lorca", "Baudelaire", "Rimbaud", "Sappho", "Ovid", "Rumi", "Bashō", "Anna Akhmatova", "Maya Angelou", "John Donne", "Carol Ann Duffy"]
+          },
+          {
+            "id": "tintin",
+            "name": "Tintin characters and books",
+            "difficulty": 2,
+            "items": ["Tintin", "Snowy", "Captain Haddock", "Professor Calculus", "Thomson and Thompson", "Bianca Castafiore", "Nestor", "General Alcazar", "Rastapopoulos", "Chang Chong-Chen", "Jolyon Wagg", "Abdullah", "Cutts the Butcher", "Cigars of the Pharaoh", "The Blue Lotus", "The Broken Ear", "The Black Island", "King Ottokar's Sceptre", "The Crab with the Golden Claws", "The Shooting Star", "The Secret of the Unicorn", "Red Rackham's Treasure", "The Seven Crystal Balls", "Prisoners of the Sun", "Land of Black Gold", "Destination Moon", "Explorers on the Moon", "The Calculus Affair", "The Red Sea Sharks", "Flight 714 to Sydney"]
+          },
+          {
+            "id": "pasta-shapes",
+            "name": "Pasta shapes",
+            "difficulty": 1,
+            "items": ["Spaghetti", "Linguine", "Fettuccine", "Tagliatelle", "Pappardelle", "Penne", "Rigatoni", "Fusilli", "Farfalle", "Orecchiette", "Conchiglie", "Macaroni", "Cannelloni", "Ravioli", "Tortellini", "Lasagne", "Orzo", "Bucatini", "Cavatappi", "Ditalini", "Vermicelli", "Capellini", "Ziti", "Paccheri", "Radiatori", "Gemelli", "Strozzapreti", "Trofie", "Mafaldine", "Agnolotti"]
+          },
+          {
+            "id": "dinosaurs",
+            "name": "Dinosaurs",
+            "difficulty": 1,
+            "items": ["Tyrannosaurus", "Triceratops", "Stegosaurus", "Velociraptor", "Diplodocus", "Brachiosaurus", "Allosaurus", "Ankylosaurus", "Iguanodon", "Spinosaurus", "Parasaurolophus", "Pachycephalosaurus", "Apatosaurus", "Compsognathus", "Deinonychus", "Gallimimus", "Giganotosaurus", "Carnotaurus", "Baryonyx", "Megalosaurus", "Protoceratops", "Oviraptor", "Utahraptor", "Therizinosaurus", "Maiasaura", "Styracosaurus", "Coelophysis", "Dilophosaurus", "Plateosaurus", "Argentinosaurus"]
+          },
+          {
+            "id": "nonsense-words",
+            "name": "Words for nonsense",
+            "difficulty": 3,
+            "items": ["Balderdash", "Poppycock", "Codswallop", "Gobbledygook", "Twaddle", "Bunkum", "Hogwash", "Claptrap", "Flapdoodle", "Piffle", "Tosh", "Baloney", "Malarkey", "Hokum", "Drivel", "Gibberish", "Tommyrot", "Humbug", "Hooey", "Guff", "Blather", "Fiddlesticks", "Horsefeathers", "Taradiddle", "Blarney", "Folderol", "Mumbo jumbo", "Bafflegab", "Bosh", "Flimflam"]
+          },
+          {
+            "id": "hats",
+            "name": "Hats",
+            "difficulty": 2,
+            "items": ["Fedora", "Trilby", "Bowler", "Fez", "Beret", "Stetson", "Homburg", "Deerstalker", "Boater", "Sombrero", "Tam o' shanter", "Balaclava", "Bonnet", "Beanie", "Busby", "Top hat", "Turban", "Tricorne", "Mortarboard", "Pillbox", "Ushanka", "Kepi", "Toque", "Fascinator", "Flat cap", "Biretta", "Shako", "Pith helmet", "Panama hat", "Bicorne"]
+          },
+          {
+            "id": "typefaces",
+            "name": "Typefaces",
+            "difficulty": 2,
+            "items": ["Helvetica", "Garamond", "Baskerville", "Futura", "Comic Sans", "Times New Roman", "Arial", "Verdana", "Bodoni", "Caslon", "Gill Sans", "Palatino", "Courier", "Calibri", "Cambria", "Rockwell", "Didot", "Franklin Gothic", "Optima", "Frutiger", "Univers", "Impact", "Tahoma", "Trebuchet", "Papyrus", "Wingdings", "Century Gothic", "Bookman", "Avenir", "Sabon"]
+          },
+          {
+            "id": "moons",
+            "name": "Moons of the Solar System",
+            "difficulty": 3,
+            "items": ["Titan", "Europa", "Ganymede", "Io", "Callisto", "Phobos", "Deimos", "Triton", "Charon", "Enceladus", "Mimas", "Oberon", "Titania", "Miranda", "Ariel", "Umbriel", "Rhea", "Iapetus", "Dione", "Tethys", "Hyperion", "Phoebe", "Nereid", "Proteus", "Amalthea", "Larissa", "Janus", "Pandora", "Prometheus", "Despina"]
+          },
+          {
+            "id": "cheeses",
+            "name": "Cheeses",
+            "difficulty": 1,
+            "items": ["Cheddar", "Brie", "Camembert", "Gouda", "Edam", "Roquefort", "Gorgonzola", "Manchego", "Gruyère", "Emmental", "Feta", "Halloumi", "Mozzarella", "Parmesan", "Pecorino", "Ricotta", "Mascarpone", "Wensleydale", "Red Leicester", "Double Gloucester", "Caerphilly", "Limburger", "Taleggio", "Provolone", "Havarti", "Jarlsberg", "Comté", "Reblochon", "Époisses", "Paneer"]
+          },
+          {
+            "id": "chess-terms",
+            "name": "Chess terms",
+            "difficulty": 2,
+            "items": ["Gambit", "Zugzwang", "En passant", "Castling", "Fianchetto", "Stalemate", "Checkmate", "Zwischenzug", "Endgame", "Blunder", "Rook", "Bishop", "Knight", "Pawn", "Sicilian Defence", "Ruy Lopez", "Tempo", "Discovered check", "Perpetual check", "Grandmaster", "Kingside", "Back-rank mate", "Smothered mate", "Fool's mate", "Scholar's mate", "Patzer", "Passed pawn", "Underpromotion", "Threefold repetition", "Caro-Kann"]
+          }
+        ];
+    </script>
+
+    <script>
+    (() => {
+        'use strict';
+
+        const SIZE = 30;                       // items per category
+        const COUNTS = [4, 6, 8, 10];
+        const DEFAULT_COUNT = 6;
+        const GAME_KEY = 'commonThreadGame';
+        const HISTORY_KEY = 'commonThreadHistory';
+        const PAD = 8;
+        // Group tints, used in order of creation. Never derived from the category.
+        const TINTS = [
+            ['#F6E3C5', '#C49A5A'], ['#DDE6D5', '#87A07C'], ['#F3D9CC', '#C78A6E'], ['#E6DDEA', '#A08BAA'],
+            ['#F4EBB8', '#B9A650'], ['#D6E3E1', '#7A9F9A'], ['#EFD5D8', '#BE858D'], ['#E3D8C8', '#A08A6B']
+        ];
+
+        const $ = id => document.getElementById(id);
+        const board = $('board'), scroller = $('scroller'), shelf = $('shelf'), pop = $('pop');
+        const findEl = $('find');
+        const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+        // ---------- helpers ----------
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // Case- and accent-insensitive form, used for validation and searching.
+        function fold(str) {
+            return String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+                .replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ß/g, 'ss').replace(/ł/g, 'l')
+                .replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
+        }
+
+        function hash32(str) {
+            let h = 2166136261;
+            for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+            h = Math.imul(h ^ (h >>> 16), 2246822507);
+            h = Math.imul(h ^ (h >>> 13), 3266489909);
+            return (h ^ (h >>> 16)) >>> 0;
+        }
+
+        function makeRng(text) {               // mulberry32
+            let a = hash32(text);
+            return () => {
+                a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function shuffled(list, rng) {
+            const a = list.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(rng() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+        function clock(ms) {
+            const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+            const ss = String(s % 60).padStart(2, '0');
+            return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+        }
+
+        let toastTimer;
+        function toast(msg, ms = 2200) {
+            $('toast').textContent = msg;
+            $('toast').classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => $('toast').classList.remove('show'), ms);
+        }
+
+        function announce(msg) {
+            // Clearing first makes a repeated message ("Not a match") be read again.
+            $('live').textContent = '';
+            setTimeout(() => { $('live').textContent = msg; }, 30);
+        }
+
+        async function copyText(text, done) {
+            let ok = false;
+            try { await navigator.clipboard.writeText(text); ok = true; }
+            catch {
+                const t = document.createElement('textarea');
+                t.value = text;
+                t.style.cssText = 'position:fixed;opacity:0';
+                (document.querySelector('dialog[open]') || document.body).append(t);
+                t.select();
+                try { ok = document.execCommand('copy'); } catch { /* reported below */ }
+                t.remove();
+            }
+            toast(ok ? done : 'Could not reach the clipboard.');
+        }
+
+        // ---------- dataset ----------
+
+        function validate(data) {
+            const seen = new Map(), ids = new Set(), good = [];
+            for (const cat of data) {
+                const items = Array.isArray(cat.items) ? cat.items : [];
+                const keys = items.map(fold);
+                let why = '';
+                if (!cat.id || ids.has(cat.id)) why = 'missing or duplicate id';
+                else if (items.length !== SIZE) why = `has ${items.length} items, needs ${SIZE}`;
+                else {
+                    const own = new Set();
+                    keys.forEach((k, i) => {
+                        if (why) return;
+                        if (own.has(k)) why = `lists "${items[i]}" twice`;
+                        else if (seen.has(k)) why = `"${items[i]}" is already in "${seen.get(k)}"`;
+                        own.add(k);
+                    });
+                }
+                if (why) { console.warn(`Common Thread: skipping category "${cat.name || cat.id}": ${why}`); continue; }
+                ids.add(cat.id);
+                keys.forEach(k => seen.set(k, cat.name));
+                good.push(cat);
+            }
+            return good;
+        }
+        const CATS = validate(CATEGORY_DATA);
+        const catById = new Map(CATS.map(c => [c.id, c]));
+
+        // ---------- storage ----------
+
+        function readStore(key) {
+            try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+        }
+        function writeStore(key, value) {
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage full or blocked: play on */ }
+        }
+        const record = Object.assign({ completed: [], best: {}, seenHelp: false }, readStore(HISTORY_KEY));
+
+        let saveTimer;
+        function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); }
+        function saveNow() {
+            clearTimeout(saveTimer);
+            if (!game) return;
+            writeStore(GAME_KEY, {
+                v: 1, seed: game.seed, cats: game.cats.map(c => c.id), print: game.print,
+                width: game.width, groupsMade: game.groupsMade, packs: game.packs,
+                correct: game.correct, mistakes: game.mistakes, hints: game.hints,
+                elapsed: Math.round(game.elapsed), over: game.over,
+                nodes: [...game.nodes.values()].map(n => ({
+                    m: n.members, x: Math.round(n.x), y: Math.round(n.y), r: n.r,
+                    ...(n.members.length > 1 && { t: n.tint, o: n.order, name: n.name }),
+                    ...(n.done && { done: n.done })
+                }))
+            });
+        }
+
+        // ---------- game model ----------
+        // game.items[i] = { text, cat }; a node is one thing on the board: a loose
+        // item (one member) or a group (several). A node's id is its first member's
+        // index and stays fixed for as long as the node exists.
+
+        let game = null;
+        const els = new Map();                 // node id -> chip element
+        const cards = new Map();               // node id -> shelf card element
+        const selection = new Set();
+        let multi = false;
+        let hint = null;                       // [id, id] while a hint is showing
+
+        const isGroup = n => n.members.length > 1;
+        const catOf = n => game.items[n.members[0]].cat;
+        const live = () => [...game.nodes.values()].filter(n => !n.done);
+        const groups = () => live().filter(isGroup).sort((a, b) => a.order - b.order);
+        const doneNodes = () => [...game.nodes.values()].filter(n => n.done).sort((a, b) => a.done - b.done);
+        const playing = () => game && !game.over;
+        const underway = () => playing() && game.correct + game.mistakes + game.hints > 0;
+
+        function autoLabel(n) {
+            const names = n.members.slice(0, 2).map(i => game.items[i].text);
+            const more = n.members.length - names.length;
+            return names.join(', ') + (more ? ` +${more}` : '');
+        }
+        const labelOf = n => n.done ? catOf(n).name : (n.name || autoLabel(n));
+        // What a group chip shows on the board: short, so a merge barely changes the chip's
+        // width and the neighbours stay put. The full label is in the hover/selection popover.
+        const shortLabel = n => n.name || game.items[n.members[0]].text;
+
+        function pickCats(seed, count, avoid) {
+            const all = shuffled(CATS, makeRng(seed + ':cats'));
+            const fresh = all.filter(c => !avoid.has(c.id));
+            const rest = all.filter(c => avoid.has(c.id));
+            return fresh.concat(rest).slice(0, count);
+        }
+
+        function buildGame(seed, cats) {
+            const pool = cats.flatMap(cat => cat.items.map(text => ({ text, cat })));
+            const items = shuffled(pool, makeRng(seed + ':items'));
+            return {
+                seed, cats, items, nodes: new Map(),
+                print: hash32(items.map(i => i.text).join('|')),
+                width: 0, groupsMade: 0, packs: 0, correct: 0, mistakes: 0, hints: 0, elapsed: 0, over: null
+            };
+        }
+
+        function makeNode(members, extra) {
+            return Object.assign({ id: members[0], members, x: 0, y: 0, r: 0, w: 0, h: 0, name: '', tint: 0, order: 0, done: 0 }, extra);
+        }
+
+        function startGame(seed, cats) {
+            game = buildGame(seed, cats);
+            const rng = makeRng(seed + ':tilt');
+            game.items.forEach((_, i) => game.nodes.set(i, makeNode([i], { r: +((rng() * 2 - 1) * 2.2).toFixed(2) })));
+            mountGame(true);
+            saveNow();
+            announce(`New game. ${game.items.length} items in ${cats.length} hidden categories.`);
+        }
+
+        function restoreGame(s) {
+            try {
+                if (!s || s.v !== 1) return false;
+                const cats = s.cats.map(id => catById.get(id));
+                if (!cats.length || cats.includes(undefined)) return false;
+                const g = buildGame(s.seed, cats);
+                if (g.print !== s.print) return false;      // the dataset has changed since
+                const used = new Set();
+                for (const n of s.nodes) {
+                    for (const i of n.m) {
+                        if (!g.items[i] || used.has(i) || g.items[i].cat !== g.items[n.m[0]].cat) return false;
+                        used.add(i);
+                    }
+                    const node = makeNode(n.m, { x: +n.x || 0, y: +n.y || 0, r: +n.r || 0 });
+                    if (n.m.length > 1) Object.assign(node, { tint: n.t | 0, order: n.o | 0, name: String(n.name || '').slice(0, 40) });
+                    node.done = n.done | 0;
+                    g.nodes.set(node.id, node);
+                }
+                if (used.size !== g.items.length) return false;
+                for (const k of ['width', 'groupsMade', 'packs', 'correct', 'mistakes', 'hints', 'elapsed']) g[k] = +s[k] || 0;
+                g.over = s.over === 'won' || s.over === 'gave-up' ? s.over : null;
+                game = g;
+            } catch { return false; }
+            mountGame(false);
+            return true;
+        }
+
+        function mountGame(fresh) {
+            selection.clear(); hint = null; hover = pin = null;
+            setMulti(false);
+            findEl.value = '';
+            els.clear(); cards.clear();
+            board.replaceChildren(); shelf.replaceChildren();
+            $('flourish').hidden = true;
+            const frag = document.createDocumentFragment();
+            if (!game.over) {
+                for (const n of live()) {
+                    const el = document.createElement('div');
+                    el.className = 'chip';
+                    el.dataset.id = n.id;
+                    el.setAttribute('role', 'button');
+                    el.tabIndex = -1;
+                    els.set(n.id, el);
+                    paint(n);
+                    frag.append(el);
+                }
+            }
+            board.append(frag);
+            if (els.size) els.values().next().value.tabIndex = 0;
+            measure(live());
+            if (fresh || Math.abs(game.width - board.clientWidth) > 1) {
+                pack(fresh ? live() : byPosition());
+            } else { live().forEach(place); fitBoard(); }
+            if (fresh) scroller.scrollTop = 0;
+            setHash();
+            lastTick = performance.now();
+            refresh();
+        }
+
+        // ---------- layout ----------
+
+        function measure(nodes) {
+            for (const n of nodes) {
+                const el = els.get(n.id);
+                if (el) { n.w = el.offsetWidth; n.h = el.offsetHeight; }
+            }
+        }
+
+        // Long chips tilt less, so that a tilt never lifts a corner more than 3px.
+        const tilt = n => Math.max(-1, Math.min(1, (6 / Math.max(n.w, 1)) * 57.3 / 2.2)) * n.r;
+
+        function place(n) {
+            const el = els.get(n.id);
+            if (!el) return;
+            el.style.setProperty('--x', n.x + 'px');
+            el.style.setProperty('--y', n.y + 'px');
+            el.style.setProperty('--r', tilt(n).toFixed(2) + 'deg');
+        }
+
+        function fitBoard() {
+            let bottom = 0;
+            for (const n of live()) bottom = Math.max(bottom, n.y + n.h);
+            board.style.minHeight = (game && !game.over ? bottom + 40 : 0) + 'px';
+        }
+
+        const byPosition = () => live().sort((a, b) => Math.round((a.y - b.y) / 40) || a.x - b.x || a.id - b.id);
+
+        // Fill rows with chips, share out what is left of each row as random gaps,
+        // and jitter vertically. Same seed + same width = same board.
+        function pack(order) {
+            const W = board.clientWidth;
+            if (!W) return;
+            const rng = makeRng(`${game.seed}:layout:${game.packs++}`);
+            const inner = W - PAD * 2, gap = 10, jitter = W < 600 ? 5 : 8;
+            let y = 14, row = [], used = 0, limit = inner * (0.78 + rng() * 0.22);
+            const flush = () => {
+                const spare = inner - row.reduce((s, n) => s + n.w, 0) - gap * (row.length - 1);
+                const cuts = row.map(() => rng() + 0.15);
+                const total = cuts.reduce((a, b) => a + b, rng() + 0.15);
+                const tall = Math.max(...row.map(n => n.h));
+                let x = PAD;
+                row.forEach((n, i) => {
+                    x += Math.max(0, spare) * cuts[i] / total;
+                    n.x = Math.round(x);
+                    n.y = Math.round(y + (tall - n.h) / 2 + jitter + (rng() * 2 - 1) * jitter);
+                    x += n.w + gap;
+                });
+                y += tall + jitter * 2 + 8;
+                row = []; used = 0; limit = inner * (0.78 + rng() * 0.22);
+            };
+            for (const n of order) {
+                if (row.length && used + n.w > limit) flush();
+                row.push(n);
+                used += n.w + gap;
+            }
+            if (row.length) flush();
+            game.width = W;
+            order.forEach(place);
+            fitBoard();
+            save();
+        }
+
+        const overlaps = (a, x, y, b) =>
+            x < b.x + b.w + 4 && b.x < x + a.w + 4 && y < b.y + b.h + 4 && b.y < y + a.h + 4;
+
+        // Nearest spot to n's own position where it covers none of the given nodes.
+        function findFree(n, others) {
+            const maxX = Math.max(PAD, board.clientWidth - PAD - n.w);
+            for (let rad = 0; rad < 3000; rad += 6) {
+                const steps = rad ? 24 : 1;
+                for (let k = 0; k < steps; k++) {
+                    const a = k / steps * Math.PI * 2;
+                    const x = Math.round(Math.min(maxX, Math.max(PAD, n.x + Math.cos(a) * rad)));
+                    const y = Math.round(Math.max(PAD, n.y + Math.sin(a) * rad));
+                    if (!others.some(o => overlaps(n, x, y, o))) return [x, y];
+                }
+            }
+            return [n.x, n.y];
+        }
+
+        function glide(n) {
+            const el = els.get(n.id);
+            if (el && !calm.matches) {
+                el.classList.add('glide');
+                setTimeout(() => el.classList.remove('glide'), 240);
+            }
+            place(n);
+        }
+
+        // Put a node exactly where it is wanted and have whatever it now covers step
+        // aside, by as little as possible, nudging their own neighbours in turn. Each
+        // node moves at most once, so this always ends. (A group chip is usually wider
+        // than the chip it replaced; a dropped chip may land half on another.)
+        function makeRoom(n) {
+            n.x = Math.round(Math.min(Math.max(PAD, n.x), Math.max(PAD, board.clientWidth - PAD - n.w)));
+            n.y = Math.round(Math.max(PAD, n.y));
+            place(n);
+            const settled = [n], waiting = new Set(live().filter(o => o !== n));
+            for (let i = 0; i < settled.length; i++) {
+                for (const o of waiting) {
+                    if (!overlaps(settled[i], settled[i].x, settled[i].y, o)) continue;
+                    [o.x, o.y] = findFree(o, settled);
+                    glide(o);
+                    waiting.delete(o);
+                    settled.push(o);
+                }
+            }
+            fitBoard();
+        }
+
+        let resizeTimer;
+        new ResizeObserver(() => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (!playing() || !board.clientWidth || Math.abs(board.clientWidth - game.width) <= 1) return;
+                cancelDrag();
+                measure(live());
+                pack(byPosition());
+                showPop();
+            }, 200);
+        }).observe(board);
+
+        // ---------- rendering ----------
+
+        function paint(n) {
+            const el = els.get(n.id);
+            if (!el) return;
+            const label = labelOf(n), size = n.members.length;
+            el.classList.toggle('group', isGroup(n));
+            if (isGroup(n)) {
+                el.style.setProperty('--fill', TINTS[n.tint][0]);
+                el.style.setProperty('--edge', TINTS[n.tint][1]);
+                el.setAttribute('aria-label', `Group ${label}, ${size} of ${SIZE}`);
+                el.innerHTML = `<div class="face"><span class="label">${escapeHtml(shortLabel(n))}</span><span class="badge">${size}</span>` +
+                    `<span class="bar"><i style="width:${size / SIZE * 100}%"></i></span></div>`;
+            } else {
+                el.innerHTML = `<div class="face"><span class="label">${escapeHtml(label)}</span></div>`;
+            }
+        }
+
+        function paintShelf() {
+            const want = game ? [...(game.over ? [] : groups()), ...doneNodes()] : [];
+            for (const [id, el] of cards) {
+                if (!want.some(n => n.id === id)) { el.remove(); cards.delete(id); }
+            }
+            want.forEach((n, i) => {
+                let el = cards.get(n.id);
+                if (!el) {
+                    el = document.createElement('div');
+                    el.className = 'card';
+                    el.dataset.id = n.id;
+                    el.innerHTML = '<div class="card-main" role="button" tabindex="0"><span class="card-label"></span><span class="card-meta"></span></div>' +
+                        '<button class="locate"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg></button>';
+                    cards.set(n.id, el);
+                }
+                const label = labelOf(n);
+                el.style.setProperty('--fill', n.done ? '' : TINTS[n.tint][0]);
+                el.style.setProperty('--edge', n.done ? '' : TINTS[n.tint][1]);
+                el.classList.toggle('done', !!n.done);
+                el.querySelector('.card-label').textContent = label;
+                el.querySelector('.card-meta').textContent = n.done ? 'Complete' : `${n.members.length} of ${SIZE}`;
+                el.querySelector('.card-main').setAttribute('aria-label',
+                    n.done ? `Completed category ${label}. Show its items.` : `Group ${label}, ${n.members.length} of ${SIZE}`);
+                const loc = el.querySelector('.locate');
+                loc.hidden = !!n.done;
+                loc.title = 'Show on board';
+                loc.setAttribute('aria-label', `Show ${label} on the board`);
+                if (shelf.children[i] !== el) shelf.insertBefore(el, shelf.children[i] || null);
+            });
+            let note = shelf.querySelector('.shelf-empty');
+            if (want.length) note?.remove();
+            else if (!note) {
+                note = document.createElement('span');
+                note.className = 'shelf-empty';
+                note.textContent = 'Groups you build will appear here.';
+                shelf.append(note);
+            }
+        }
+
+        const STATS = [
+            ['Total items', 'Items', () => game.items.length],
+            ['Uncategorised', 'Loose', () => live().filter(n => !isGroup(n)).length],
+            ['Groups in progress', 'Groups', () => groups().length],
+            ['Categories', 'Found', () => `${doneNodes().length} / ${game.cats.length}`],
+            ['Correct links', 'Correct', () => game.correct],
+            ['Mistakes', 'Mistakes', () => game.mistakes],
+            ['Accuracy', 'Accuracy', () => accuracy()],
+            ['Hints used', 'Hints', () => game.hints],
+            ['Time', 'Time', () => clock(game.elapsed)]
+        ];
+        $('stats').innerHTML = STATS.map(([long, short]) =>
+            `<div class="stat"><dt><span class="long">${long}</span><span class="short">${short}</span></dt><dd>–</dd></div>`).join('');
+        const statEls = [...$('stats').querySelectorAll('dd')];
+
+        function accuracy() {
+            const tries = game.correct + game.mistakes;
+            return tries ? Math.floor(game.correct / tries * 100) + '%' : '–';
+        }
+        function paintStats() {
+            STATS.forEach(([, , get], i) => {
+                const v = game ? String(get()) : '–';
+                if (statEls[i].textContent !== v) statEls[i].textContent = v;
+            });
+        }
+
+        function paintMarks() {
+            const q = fold(findEl.value);
+            let hits = 0;
+            const mark = (el, n) => {
+                const sel = selection.has(n.id);
+                el.classList.toggle('selected', sel);
+                (el.querySelector('.card-main') || el).setAttribute('aria-pressed', sel);
+            };
+            const found = n => fold(n.name).includes(q) || n.members.some(i => fold(game.items[i].text).includes(q));
+            if (game) for (const n of live()) {
+                const el = els.get(n.id);
+                if (!el) continue;
+                const hit = !!q && found(n);
+                if (hit) hits++;
+                mark(el, n);
+                el.classList.toggle('hinted', !!hint && hint.includes(n.id));
+                for (const e of [el, cards.get(n.id)]) {
+                    e?.classList.toggle('hit', hit);
+                    e?.classList.toggle('dim', !!q && !hit);
+                }
+                if (cards.has(n.id)) mark(cards.get(n.id), n);
+            }
+            $('find-count').textContent = q ? `${hits} ${hits === 1 ? 'match' : 'matches'}` : '';
+            const bar = $('multi-bar'), size = selection.size;
+            bar.hidden = !(size > 1 || (multi && size));
+            $('btn-link-sel').textContent = `Link ${size}`;
+            $('btn-link-sel').disabled = size < 2;
+        }
+
+        function paintEnd() {
+            const over = !!game?.over;
+            board.hidden = over;
+            $('results').hidden = !over;
+            if (over) {
+                const solved = new Set(doneNodes().map(n => catOf(n)));
+                $('results').innerHTML = game.cats.map(c =>
+                    `<section class="result"><h3>${escapeHtml(c.name)}</h3><div class="tag">${solved.has(c) ? 'Completed' : 'Revealed'}</div>` +
+                    `<p>${c.items.map(escapeHtml).join(', ')}</p></section>`).join('');
+            }
+            let empty = board.querySelector('.empty');
+            if (game) empty?.remove();
+            else if (!empty) {
+                board.innerHTML = '<div class="empty"><p>No game yet.</p><button class="btn">Choose a puzzle</button></div>';
+                board.querySelector('button').addEventListener('click', openNew);
+            }
+            for (const id of ['btn-multi', 'btn-hint', 'btn-tidy', 'btn-giveup']) $(id).disabled = !playing();
+            findEl.disabled = !playing();
+            $('btn-link').disabled = !game;
+        }
+
+        function refresh() { paintShelf(); paintStats(); paintMarks(); paintEnd(); showPop(); }
+
+        // ---------- popover ----------
+
+        let hover = null, pin = null;          // { id, from: 'board' | 'shelf' }
+        let popKey = '';
+
+        function anchorOf(p) {
+            const el = p.from === 'shelf' ? cards.get(p.id) : els.get(p.id);
+            if (!el) return null;
+            const r = el.getBoundingClientRect(), box = (p.from === 'shelf' ? shelf : scroller).getBoundingClientRect();
+            const seen = r.bottom > box.top + 4 && r.top < box.bottom - 4 && r.right > box.left && r.left < box.right;
+            return seen ? r : null;
+        }
+
+        function showPop() {
+            const naming = pop.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
+            const p = !naming && hover && hover.id !== pin?.id ? hover : pin;
+            const n = p && game?.nodes.get(p.id);
+            if (!n || !isGroup(n)) { pop.hidden = true; popKey = ''; return; }
+            const rect = anchorOf(p);
+            if (!rect) { if (!naming) pop.hidden = true; return; }
+            const pinned = p === pin;
+            const key = `${n.id}:${n.members.length}:${pinned}:${n.done}`;
+            if (key !== popKey) {
+                popKey = key;
+                pop.classList.toggle('preview', !pinned);
+                const meta = n.done ? '' : plural(n.members.length, 'item') + ` of ${SIZE}`;
+                pop.innerHTML = `<div class="pop-head"><div><div class="pop-title">${escapeHtml(labelOf(n))}</div>` +
+                    (meta ? `<div class="pop-meta">${escapeHtml(meta)}</div>` : '') + '</div>' +
+                    (pinned ? '<button class="pop-close" aria-label="Close group contents">&times;</button>' : '') + '</div>' +
+                    `<ul class="pop-items">${n.members.map(i => `<li>${escapeHtml(game.items[i].text)}</li>`).join('')}</ul>` +
+                    (pinned && !n.done ? '<label class="pop-name">Your nickname for this group<input type="text" maxlength="40" autocomplete="off" placeholder="What links them?"></label>' : '');
+                pop.querySelector('.pop-close')?.addEventListener('click', () => { pin = null; showPop(); });
+                const input = pop.querySelector('input');
+                if (input) {
+                    input.value = n.name;
+                    input.addEventListener('input', () => {
+                        n.name = input.value.trim();
+                        pop.querySelector('.pop-title').textContent = labelOf(n);
+                        paint(n); paintShelf(); paintMarks(); save();
+                    });
+                    input.addEventListener('change', () => { if (els.has(n.id)) { measure([n]); makeRoom(n); save(); } });
+                    input.addEventListener('keydown', e => {
+                        if (e.key === 'Enter' || e.key === 'Escape') {
+                            e.preventDefault(); e.stopPropagation();
+                            input.blur();
+                            els.get(n.id)?.focus({ preventScroll: true });
+                        }
+                    });
+                }
+            }
+            pop.hidden = false;
+            if (naming) return;                // don't move the box while it is being typed in
+            const below = innerHeight - rect.bottom - 16, above = rect.top - 16;
+            pop.style.maxHeight = '';
+            const under = pop.offsetHeight <= below || below >= above;
+            pop.style.maxHeight = Math.max(120, under ? below : above) + 'px';
+            const h = pop.offsetHeight;
+            const left = Math.min(Math.max(8, rect.left), innerWidth - pop.offsetWidth - 8);
+            const top = under ? rect.bottom + 8 : Math.max(8, rect.top - 8 - h);
+            pop.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+        }
+        scroller.addEventListener('scroll', () => { if (hover || pin) showPop(); }, { passive: true });
+        shelf.addEventListener('scroll', () => { if (hover || pin) showPop(); }, { passive: true });
+
+        shelf.addEventListener('wheel', e => {  // a plain mouse wheel scrolls the strip sideways
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) shelf.scrollLeft += e.deltaY;
+        }, { passive: true });
+
+        let hoverTimer;
+        for (const [box, from] of [[board, 'board'], [shelf, 'shelf']]) {
+            box.addEventListener('pointerover', e => {
+                if (e.pointerType !== 'mouse' || drag) return;
+                const id = idFrom(e.target);
+                const next = id !== null && isGroup(game.nodes.get(id)) ? { id, from } : null;
+                if (next?.id === hover?.id && next?.from === hover?.from) return;
+                clearTimeout(hoverTimer);
+                hoverTimer = setTimeout(() => { hover = next; showPop(); }, next ? 160 : 80);
+            });
+            box.addEventListener('pointerleave', () => {
+                clearTimeout(hoverTimer);
+                if (hover) hoverTimer = setTimeout(() => { hover = null; showPop(); }, 80);
+            });
+        }
+
+        // ---------- selecting ----------
+
+        function idFrom(target) {
+            const el = target?.closest?.('.chip, .card');
+            if (!el || !game || el.dataset.id === undefined) return null;
+            const id = +el.dataset.id;
+            return game.nodes.has(id) ? id : null;
+        }
+
+        function setMulti(on) {
+            multi = on;
+            $('btn-multi').setAttribute('aria-pressed', on);
+        }
+
+        function clearSelection() {
+            selection.clear();
+            pin = null;
+            paintMarks(); showPop();
+        }
+
+        function toggle(id, from) {
+            const n = game.nodes.get(id);
+            if (selection.delete(id)) { if (pin?.id === id) pin = null; }
+            else {
+                selection.add(id);
+                pin = isGroup(n) ? { id, from } : (pin && selection.has(pin.id) ? pin : null);
+            }
+            paintMarks(); showPop();
+            announce(selection.has(id) ? `${labelOf(n)} selected.` : `${labelOf(n)} deselected.`);
+        }
+
+        // One click / tap on a chip or shelf card.
+        function activate(id, from, additive) {
+            const n = game.nodes.get(id);
+            if (n.done) {
+                pin = pin?.id === id ? null : { id, from };
+                hover = null;
+                return showPop();
+            }
+            if (game.over) return;
+            if (additive || multi || !selection.size || selection.has(id)) toggle(id, from);
+            else link([...selection, id], id);
+        }
+
+        // ---------- linking ----------
+
+        function link(ids, targetId) {
+            ids = [...new Set(ids)].filter(id => game.nodes.has(id) && !game.nodes.get(id).done);
+            if (ids.length < 2 || game.over) return;
+            const nodes = ids.map(id => game.nodes.get(id));
+            const target = game.nodes.get(targetId);
+            const same = nodes.every(n => catOf(n) === catOf(target));
+            selection.clear();
+            pin = hover = null;
+            if (same) merge(nodes, target); else miss(nodes);
+            save();
+        }
+
+        function miss(nodes) {
+            game.mistakes++;
+            for (const n of nodes) {
+                for (const el of [els.get(n.id), cards.get(n.id)]) {
+                    if (!el) continue;
+                    el.classList.remove('wrong');
+                    void el.offsetWidth;       // restart the shake if it is still running
+                    el.classList.add('wrong');
+                    clearTimeout(el._wrong);
+                    el._wrong = setTimeout(() => el.classList.remove('wrong'), 700);
+                }
+            }
+            refresh();
+            announce(`Not a match. ${plural(game.mistakes, 'mistake')}.`);
+        }
+
+        function merge(nodes, target) {
+            game.correct++;
+            if (hint && nodes.some(n => hint.includes(n.id))) hint = null;
+            const hadFocus = nodes.some(n => els.get(n.id) === document.activeElement || cards.get(n.id)?.contains(document.activeElement));
+            // An existing group keeps its identity (tint, nickname, shelf place); the
+            // result always sits where the target was.
+            const others = nodes.filter(n => n !== target);
+            const keep = isGroup(target) ? target : others.find(isGroup) || target;
+            const x = target.x, y = target.y;
+            if (!isGroup(keep)) {
+                keep.tint = game.groupsMade % TINTS.length;
+                keep.order = ++game.groupsMade;
+            }
+            const rest = nodes.filter(n => n !== keep);
+            for (const n of rest) {
+                keep.members.push(...n.members);
+                if (!keep.name) keep.name = n.name;
+                game.nodes.delete(n.id);
+                const el = els.get(n.id);
+                els.delete(n.id);
+                fadeOut(el, x, y);
+            }
+            keep.x = x; keep.y = y;
+            const el = els.get(keep.id);
+            paint(keep);
+            if (keep.members.length === SIZE) return complete(keep, hadFocus);
+            measure([keep]);
+            if (keep !== target) glide(keep);
+            makeRoom(keep);
+            el.classList.remove('pop');
+            void el.offsetWidth;
+            el.classList.add('pop');
+            if (hadFocus) focusChip(el, true);
+            else ensureTabStop();
+            refresh();
+            announce(`Linked. ${labelOf(keep)}: ${keep.members.length} of ${SIZE}.`);
+        }
+
+        function fadeOut(el, x, y) {
+            if (!el) return;
+            delete el.dataset.id;
+            if (calm.matches) return el.remove();
+            el.classList.add('glide', 'gone');
+            el.style.setProperty('--x', x + 'px');
+            el.style.setProperty('--y', y + 'px');
+            setTimeout(() => el.remove(), 230);
+        }
+
+        function complete(n, hadFocus) {
+            n.done = doneNodes().length + 1;
+            const el = els.get(n.id), name = catOf(n).name;
+            els.delete(n.id);
+            fadeOut(el, n.x, n.y);
+            if (!record.completed.includes(catOf(n).id)) record.completed.push(catOf(n).id);
+            const won = doneNodes().length === game.cats.length;
+            if (won) finish('won');
+            writeStore(HISTORY_KEY, record);
+            ensureTabStop();
+            refresh();
+            if (hadFocus && !won) board.querySelector('.chip[tabindex="0"]')?.focus({ preventScroll: true });
+            const card = cards.get(n.id);
+            card.classList.add('arrive');
+            card.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+            const f = $('flourish');
+            f.innerHTML = `<small>Category complete</small><strong>${escapeHtml(name)}</strong>`;
+            f.hidden = true; void f.offsetWidth; f.hidden = false;
+            clearTimeout(f._t);
+            f._t = setTimeout(() => {
+                f.hidden = true;
+                if (won && game.over) openSummary();
+            }, won ? 1600 : 2200);
+            announce(`Category complete: ${name}. ${doneNodes().length} of ${game.cats.length}.`);
+        }
+
+        // ---------- hint, give up, finish ----------
+
+        function giveHint() {
+            if (!playing()) return;
+            const say = () => {
+                const [a, b] = hint.map(id => labelOf(game.nodes.get(id)));
+                toast(`"${a}" and "${b}" belong together.`, 6000);
+                announce(`Hint: ${a} and ${b} belong together.`);
+            };
+            if (!hint) {                       // an unused hint is simply shown again, free
+                const byCat = new Map();
+                for (const n of live()) {
+                    if (!byCat.has(catOf(n))) byCat.set(catOf(n), []);
+                    byCat.get(catOf(n)).push(n);
+                }
+                const pools = [...byCat.values()].filter(p => p.length > 1);
+                const pool = pools[Math.floor(Math.random() * pools.length)];
+                // The closest pair, so both are likely to be on screen together.
+                let best = null;
+                for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
+                    const d = Math.abs(pool[i].y - pool[j].y) + Math.random();
+                    if (!best || d < best.d) best = { d, pair: [pool[i], pool[j]] };
+                }
+                hint = best.pair.map(n => n.id);
+                game.hints++;
+                save();
+            }
+            const [a, b] = hint.map(id => game.nodes.get(id));
+            scrollBoard((a.y + b.y + a.h) / 2);
+            refresh();
+            say();
+        }
+
+        function scrollBoard(y) {
+            scroller.scrollTo({ top: y - scroller.clientHeight / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+        }
+
+        function locate(id) {
+            const n = game.nodes.get(id), el = els.get(id);
+            if (!el) return;
+            scrollBoard(n.y + n.h / 2);
+            el.classList.remove('flash');
+            void el.offsetWidth;
+            el.classList.add('flash');
+            focusChip(el, true);
+        }
+
+        function finish(how) {
+            tick();
+            game.over = how;
+            selection.clear(); hint = null; hover = pin = null;
+            setMulti(false);
+            findEl.value = '';
+            if (how === 'won') {
+                const n = game.cats.length, old = record.best[n] || {};
+                record.best[n] = {
+                    time: Math.min(old.time ?? Infinity, Math.round(game.elapsed)),
+                    mistakes: Math.min(old.mistakes ?? Infinity, game.mistakes)
+                };
+            }
+            scroller.scrollTop = 0;
+            saveNow();
+        }
+
+        async function giveUp() {
+            if (!playing()) return;
+            const yes = await ask('Give up?', 'Every category will be revealed and this game will end.', 'Give up');
+            if (!yes || !playing()) return;
+            finish('gave-up');
+            els.clear();
+            board.replaceChildren();
+            refresh();
+            openSummary();
+        }
+
+        function openSummary() {
+            const solved = new Set(doneNodes().map(n => catOf(n)));
+            $('sum-title').textContent = game.over === 'won' ? 'Every category found' : `${solved.size} of ${game.cats.length} categories found`;
+            $('sum-grid').innerHTML = [['Time', clock(game.elapsed)], ['Mistakes', game.mistakes], ['Accuracy', accuracy()], ['Hints', game.hints]]
+                .map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join('');
+            $('sum-cats').innerHTML = game.cats.map(c =>
+                `<li>${escapeHtml(c.name)}${solved.has(c) ? '' : ' (not found)'}</li>`).join('');
+            openDialog($('dlg-summary'));
+        }
+
+        function resultText() {
+            // Names are left out because the link lets the reader play the same puzzle.
+            const found = doneNodes().length;
+            return [
+                `Common Thread: ${game.cats.length} categories, ${game.items.length} items`,
+                game.over === 'won' ? `Solved in ${clock(game.elapsed)}` : `Gave up after ${clock(game.elapsed)} with ${found} of ${game.cats.length} found`,
+                `Mistakes: ${game.mistakes}`, `Accuracy: ${accuracy()}`, `Hints: ${game.hints}`,
+                `Same puzzle: ${puzzleUrl()}`
+            ].join('\n');
+        }
+
+        // ---------- dialogs ----------
+
+        function openDialog(d) { if (!d.open) d.showModal(); }
+        document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+        function ask(title, body, yes) {
+            const d = $('dlg-ask');
+            $('ask-title').textContent = title;
+            $('ask-body').textContent = body;
+            $('ask-yes').textContent = yes;
+            d.returnValue = '';
+            openDialog(d);
+            return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
+        }
+        $('ask-yes').addEventListener('click', () => $('dlg-ask').close('yes'));
+        $('ask-no').addEventListener('click', () => $('dlg-ask').close(''));
+
+        const sizes = COUNTS.filter(n => n <= CATS.length);
+        for (const n of sizes) {
+            const l = document.createElement('label');
+            l.className = 'count';
+            l.innerHTML = `<input type="radio" name="count" value="${n}"${n === DEFAULT_COUNT ? ' checked' : ''}><span><b>${n}</b>${n * SIZE} items</span>`;
+            $('counts').append(l);
+        }
+        const chosenCount = () => +(document.querySelector('input[name="count"]:checked')?.value || sizes[0]);
+        function paintBest() {
+            const b = record.best[chosenCount()];
+            const done = record.completed.filter(id => catById.has(id)).length;
+            $('best-line').textContent = (b ? `Best time ${clock(b.time)}, fewest mistakes ${b.mistakes}. ` : '') +
+                `Categories completed so far: ${done} of ${CATS.length}.`;
+        }
+        $('counts').addEventListener('change', paintBest);
+
+        function openNew() { paintBest(); openDialog($('dlg-new')); }
+
+        const confirmReplace = () =>
+            ask('Leave this game?', 'You have a game in progress. Starting another one discards it.', 'Start another');
+
+        $('btn-start').addEventListener('click', async () => {
+            const count = chosenCount();
+            if (underway() && !await confirmReplace()) return;
+            $('dlg-new').close();
+            const seed = [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join('');
+            startGame(seed, pickCats(seed, count, new Set(record.completed)));
+        });
+
+        function openHelp() {
+            openDialog($('dlg-help'));
+            if (!record.seenHelp) { record.seenHelp = true; writeStore(HISTORY_KEY, record); }
+        }
+
+        // ---------- puzzle links ----------
+        // The hash holds the seed, the category count and an opaque code per chosen
+        // category. The codes matter because which categories get drawn also depends
+        // on what the player has completed before, which the recipient doesn't share.
+        // A hash with only seed and n still works: it draws from the whole dataset.
+
+        const codeOf = id => (hash32('ct:' + id) % 1679616).toString(36).padStart(4, '0');
+        const byCode = new Map(CATS.map(c => [codeOf(c.id), c]));
+        const hashFor = g => `#seed=${g.seed}&n=${g.cats.length}&c=${g.cats.map(c => codeOf(c.id)).join('')}`;
+        const puzzleUrl = () => location.origin + location.pathname + hashFor(game);
+        function setHash() { history.replaceState(null, '', location.pathname + location.search + hashFor(game)); }
+
+        function readHash() {
+            const p = new URLSearchParams(location.hash.slice(1));
+            if (!p.has('seed')) return null;
+            const seed = p.get('seed'), n = +p.get('n'), c = p.get('c');
+            if (!/^[a-z0-9]{1,24}$/i.test(seed) || !sizes.includes(n)) return { bad: true };
+            if (c === null) return { seed, cats: pickCats(seed, n, new Set()) };
+            const cats = (c.match(/.{4}/g) || []).map(k => byCode.get(k));
+            if (c.length !== n * 4 || cats.includes(undefined) || new Set(cats).size !== n) return { bad: true };
+            return { seed, cats };
+        }
+
+        const isCurrent = p => game && game.seed === p.seed && game.cats.map(c => c.id).join() === p.cats.map(c => c.id).join();
+
+        // Returns true if the hash named a puzzle that is now on the board.
+        async function followHash(p) {
+            if (!p) return false;
+            if (p.bad) { toast('That puzzle link does not work with this version of the game.', 5000); if (game) setHash(); return false; }
+            if (isCurrent(p)) return true;
+            if (underway() && !await confirmReplace()) { setHash(); return true; }
+            document.querySelectorAll('dialog[open]').forEach(d => d.close());
+            startGame(p.seed, p.cats);
+            return true;
+        }
+        addEventListener('hashchange', () => followHash(readHash()));
+
+        // ---------- pointer input ----------
+
+        let press = null, drag = null, quietUntil = 0;
+
+        document.addEventListener('pointerdown', e => {
+            quietUntil = 0;                    // a new press is never the tail of the last drag
+            if (e.button !== 0 || !e.isPrimary || drag || !playing()) return;
+            if (e.target.closest?.('.locate')) return;
+            const id = idFrom(e.target);
+            if (id === null || game.nodes.get(id).done) return;
+            const from = e.target.closest('.card') ? 'shelf' : 'board';
+            const r = els.get(id).getBoundingClientRect();
+            const n = game.nodes.get(id);
+            press = {
+                id, from, pid: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse',
+                dx: from === 'board' ? e.clientX - (r.left + r.width / 2 - n.w / 2) : n.w / 2,
+                dy: from === 'board' ? e.clientY - (r.top + r.height / 2 - n.h / 2) : n.h / 2
+            };
+            // On touch a swipe must scroll, so only a held press picks a chip up.
+            if (press.touch) press.timer = setTimeout(beginDrag, 300);
+        });
+
+        function endPress() { clearTimeout(press?.timer); press = null; }
+
+        document.addEventListener('pointermove', e => {
+            if (drag) {
+                if (e.pointerId !== drag.pid) return;
+                drag.x = e.clientX; drag.y = e.clientY;
+                if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 6) drag.moved = true;
+                return;                        // the frame loop does the drawing
+            }
+            if (!press || e.pointerId !== press.pid) return;
+            const d = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+            if (press.touch) { if (d > 10) endPress(); }
+            else if (d > 6) { beginDrag(); if (drag) Object.assign(drag, { x: e.clientX, y: e.clientY, moved: true }); }
+        });
+
+        function beginDrag() {
+            const p = press;
+            endPress();
+            if (!p || !game.nodes.has(p.id) || !els.has(p.id)) return;
+            const ids = selection.has(p.id) && selection.size > 1 ? [...selection] : [p.id];
+            const ghost = els.get(p.id).cloneNode(true);
+            ghost.classList.remove('selected', 'hinted', 'dim', 'hit', 'pop', 'flash', 'wrong', 'glide');
+            ghost.classList.add('ghost');
+            ghost.removeAttribute('data-id');
+            ghost.setAttribute('aria-hidden', 'true');
+            if (ids.length > 1) {
+                const b = ghost.querySelector('.badge') || document.createElement('span');
+                b.className = 'badge';
+                b.textContent = `${ids.length} selected`;
+                ghost.querySelector('.face').append(b);
+            }
+            drag = { ...p, ids, ghost, x0: p.x, y0: p.y, moved: false, target: null };
+            ids.forEach(id => { els.get(id)?.classList.add('lifted'); cards.get(id)?.classList.add('lifted'); });
+            document.body.append(ghost);
+            document.body.classList.add('dragging');
+            hover = null;
+            if (p.touch) navigator.vibrate?.(12);
+            frame();
+        }
+
+        function targetAt(x, y) {
+            const id = idFrom(document.elementFromPoint(x, y));
+            return id === null || drag.ids.includes(id) || game.nodes.get(id).done ? null : id;
+        }
+
+        function setTarget(id) {
+            if (drag.target === id) return;
+            for (const [k, on] of [[drag.target, false], [id, true]]) {
+                if (k === null) continue;
+                els.get(k)?.classList.toggle('target', on);
+                cards.get(k)?.classList.toggle('target', on);
+            }
+            drag.target = id;
+        }
+
+        function edgeSpeed(pos, lo, hi) {      // px per frame when within 56px of an edge
+            const zone = 56;
+            if (pos < lo + zone) return -Math.ceil((lo + zone - Math.max(pos, lo)) / 4);
+            if (pos > hi - zone) return Math.ceil((Math.min(pos, hi) - hi + zone) / 4);
+            return 0;
+        }
+
+        function frame() {
+            if (!drag) return;
+            const g = drag.ghost;
+            g.style.setProperty('--x', drag.x - drag.dx + 'px');
+            g.style.setProperty('--y', drag.y - drag.dy + 'px');
+            if (drag.moved) {
+                const s = scroller.getBoundingClientRect(), sh = shelf.getBoundingClientRect();
+                if (drag.y > s.top) scroller.scrollTop += edgeSpeed(drag.y, s.top, s.bottom);
+                else if (drag.y > sh.top) shelf.scrollLeft += edgeSpeed(drag.x, sh.left, sh.right);
+                setTarget(targetAt(drag.x, drag.y));
+            }
+            drag.raf = requestAnimationFrame(frame);
+        }
+
+        function cancelDrag() {
+            endPress();
+            if (!drag) return null;
+            const d = drag;
+            setTarget(null);
+            drag = null;
+            cancelAnimationFrame(d.raf);
+            d.ghost.remove();
+            document.body.classList.remove('dragging');
+            d.ids.forEach(id => { els.get(id)?.classList.remove('lifted'); cards.get(id)?.classList.remove('lifted'); });
+            quietUntil = performance.now() + (d.touch ? 400 : 60);
+            return d;
+        }
+
+        document.addEventListener('pointerup', e => {
+            if (!drag) return endPress();
+            if (e.pointerId !== drag.pid) return;
+            drag.x = e.clientX; drag.y = e.clientY;
+            const target = drag.moved ? targetAt(drag.x, drag.y) : null;
+            const d = cancelDrag();
+            if (!d.moved) return activate(d.id, d.from, false);      // held, but never moved: a slow tap
+            const n = game.nodes.get(d.id), b = board.getBoundingClientRect(), s = scroller.getBoundingClientRect();
+            const x = d.x - d.dx - b.left, y = d.y - d.dy - b.top;
+            if (target !== null) {
+                const el = els.get(n.id);      // animate from where it was dropped
+                el.style.setProperty('--x', x + 'px');
+                el.style.setProperty('--y', y + 'px');
+                void el.offsetWidth;
+                link([...d.ids, target], target);
+                place(n);
+            } else if (d.y > s.top && d.y < s.bottom && d.x > s.left && d.x < s.right) {
+                n.x = x; n.y = y;
+                makeRoom(n);
+                save();
+            }
+            showPop();
+        });
+        document.addEventListener('pointercancel', cancelDrag);
+        addEventListener('blur', cancelDrag);
+
+        // touch-action is fixed at touch start, so this is what stops the page
+        // scrolling once a long press has picked a chip up.
+        document.addEventListener('touchmove', e => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
+
+        // Swallow the click that follows a drag.
+        addEventListener('click', e => {
+            if (performance.now() < quietUntil) { e.stopPropagation(); e.preventDefault(); }
+        }, true);
+
+        document.addEventListener('contextmenu', e => {
+            const id = idFrom(e.target);
+            if (id === null || !playing()) return;
+            if (e.ctrlKey) {                   // on a Mac, Ctrl-click arrives here instead of as a click
+                e.preventDefault();
+                endPress();
+                quietUntil = performance.now() + 60;
+                activate(id, e.target.closest('.card') ? 'shelf' : 'board', true);
+            } else if (drag || press?.touch) e.preventDefault();
+        });
+
+        function onClick(e, from) {
+            const id = idFrom(e.target);
+            if (e.target.closest('.locate')) return locate(id);
+            if (id !== null) return activate(id, from, e.shiftKey || e.ctrlKey || e.metaKey);
+            if (selection.size <= 1 && !e.target.closest('button')) clearSelection();
+        }
+        board.addEventListener('click', e => onClick(e, 'board'));
+        shelf.addEventListener('click', e => onClick(e, 'shelf'));
+
+        // ---------- keyboard ----------
+
+        function ensureTabStop() {
+            if (board.querySelector('.chip[data-id][tabindex="0"]')) return;
+            const first = byPosition()[0];
+            if (first && els.has(first.id)) els.get(first.id).tabIndex = 0;
+        }
+        function focusChip(el, still) {
+            el.focus({ preventScroll: true });
+            if (still) return;
+            const n = game.nodes.get(+el.dataset.id), top = scroller.scrollTop, h = scroller.clientHeight;
+            if (n.y < top + 20 || n.y + n.h > top + h - 20) scroller.scrollTop = n.y - h / 2;
+        }
+        board.addEventListener('focusin', e => {
+            const el = e.target.closest('.chip');
+            if (!el) return;
+            board.querySelectorAll('.chip[tabindex="0"]').forEach(c => { c.tabIndex = -1; });
+            el.tabIndex = 0;
+        });
+
+        const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+        function moveFocus(id, [ax, ay]) {
+            const from = game.nodes.get(id), cx = n => n.x + n.w / 2, cy = n => n.y + n.h / 2;
+            let best = null;
+            for (const n of live()) {
+                if (n === from) continue;
+                const dx = cx(n) - cx(from), dy = cy(n) - cy(from);
+                const along = ax ? dx * ax : dy * ay, across = Math.abs(ax ? dy : dx);
+                if (along < (ax ? 4 : from.h * 0.7)) continue;
+                // Left and right stay in the row while it lasts, whatever the jitter.
+                const cost = along + across * (ax ? 4 : 1.5) + (ax && across > 28 ? 5000 : 0);
+                if (!best || cost < best.cost) best = { cost, n };
+            }
+            if (best) focusChip(els.get(best.n.id));
+        }
+
+        const linkSelection = () => { if (selection.size > 1) { const ids = [...selection]; link(ids, ids[ids.length - 1]); } };
+
+        document.addEventListener('keydown', e => {
+            if (document.querySelector('dialog[open]')) return;
+            if (e.key === 'Escape' && drag) return void cancelDrag();
+            const inField = e.target.matches?.('input');
+            if (e.key === 'Escape') {
+                if (inField) { findEl.value = ''; paintMarks(); findEl.blur(); }
+                else clearSelection();
+                return;
+            }
+            if (inField || e.altKey || e.metaKey || e.ctrlKey) return;
+            if (e.key === '/' && playing()) { e.preventDefault(); findEl.focus(); findEl.select(); return; }
+            if (e.key.toLowerCase() === 'n' && pin && !pop.hidden) {
+                const input = pop.querySelector('input');
+                if (input) { e.preventDefault(); input.focus(); }
+                return;
+            }
+            const spot = e.target.closest?.('.chip, .card-main');
+            const id = idFrom(spot);
+            const from = e.target.closest?.('.card') ? 'shelf' : 'board';
+            if (id === null) {
+                if (e.key === 'Enter' && !e.target.closest?.('button, a') && playing()) linkSelection();
+                return;
+            }
+            if (ARROWS[e.key]) {
+                e.preventDefault();
+                if (from === 'board') moveFocus(id, ARROWS[e.key]);
+                else if (ARROWS[e.key][0]) {
+                    const next = ARROWS[e.key][0] > 0 ? 'nextElementSibling' : 'previousElementSibling';
+                    e.target.closest('.card')[next]?.querySelector('.card-main')?.focus();
+                }
+            } else if (e.key === ' ') {
+                e.preventDefault();
+                activate(id, from, true);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (game.nodes.get(id).done || !selection.size) activate(id, from, false);
+                else if (selection.has(id) || (from === 'board' && selection.size > 1)) linkSelection();
+                else link([...selection, id], id);
+            }
+        });
+
+        // ---------- find ----------
+
+        let findAt = -1;
+        findEl.addEventListener('input', () => { findAt = -1; paintMarks(); });
+        findEl.addEventListener('keydown', e => {
+            if (e.key !== 'Enter') return;
+            const hits = byPosition().filter(n => els.get(n.id)?.classList.contains('hit'));
+            if (!hits.length) return;
+            findAt = (findAt + 1) % hits.length;
+            const n = hits[findAt], el = els.get(n.id);
+            scrollBoard(n.y + n.h / 2);
+            el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+        });
+
+        // ---------- buttons ----------
+
+        $('btn-new').addEventListener('click', openNew);
+        $('btn-help').addEventListener('click', openHelp);
+        $('btn-again').addEventListener('click', () => { $('dlg-summary').close(); openNew(); });
+        $('btn-copy-result').addEventListener('click', () => copyText(resultText(), 'Result copied.'));
+        $('btn-link').addEventListener('click', () => copyText(puzzleUrl(), 'Puzzle link copied.'));
+        $('btn-hint').addEventListener('click', giveHint);
+        $('btn-giveup').addEventListener('click', giveUp);
+        $('btn-tidy').addEventListener('click', () => {
+            pack(byPosition());
+            scroller.scrollTop = 0;
+            showPop();
+            announce('Board tidied.');
+        });
+        $('btn-multi').addEventListener('click', () => { setMulti(!multi); paintMarks(); });
+        $('btn-link-sel').addEventListener('click', linkSelection);
+        $('btn-clear-sel').addEventListener('click', clearSelection);
+
+        // ---------- clock ----------
+
+        let lastTick = performance.now(), ticks = 0;
+        function tick() {
+            const now = performance.now();
+            // The cap keeps a laptop's sleep from being counted as playing time.
+            if (playing() && !$('dlg-help').open) game.elapsed += Math.min(now - lastTick, 3000);
+            lastTick = now;
+        }
+        setInterval(() => {
+            if (document.hidden) return;
+            tick();
+            paintStats();
+            if (++ticks % 10 === 0 && playing()) save();
+        }, 1000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { tick(); saveNow(); }
+            else lastTick = performance.now();
+        });
+        addEventListener('pagehide', () => { if (!document.hidden) tick(); saveNow(); });
+
+        // ---------- start ----------
+
+        async function init() {
+            refresh();
+            // Chip widths decide the layout, so wait (briefly) for the real font.
+            const font = document.fonts.load('500 14px Inter').catch(() => {});
+            let late = true;
+            await Promise.race([font.then(() => { late = false; }), new Promise(r => setTimeout(r, 1500))]);
+            const wanted = readHash();             // restoring rewrites the hash, so read it first
+            const saved = restoreGame(readStore(GAME_KEY));
+            if (late) font.then(() => {
+                if (playing() && !underway()) { measure(live()); game.packs = 0; pack([...live()].sort((a, b) => a.id - b.id)); }
+            });
+            const first = !record.seenHelp;
+            const linked = await followHash(wanted);
+            if (linked || saved) { if (game.over && !first) openSummary(); if (first) openHelp(); return; }
+            if (first) {
+                $('dlg-help').addEventListener('close', () => { if (!game) openNew(); }, { once: true });
+                openHelp();
+            } else openNew();
+        }
+
+        if (new URLSearchParams(location.search).has('debug')) {
+            window.commonThread = { get game() { return game; }, els, cards, selection, live, catOf, link, startGame, CATS, validate, pickCats, saveNow, GAME_KEY, HISTORY_KEY };
+        }
+
+        init();
+    })();
+    </script>
+</body>
+</html>

@@ -85,6 +85,10 @@
       "rewrite": "/dc-cross-connect.html"
     },
     {
+      "route": "/common-thread",
+      "rewrite": "/common-thread.html"
+    },
+    {
       "route": "/disclaimer",
       "rewrite": "/disclaimer.html"
     },
@@ -196,6 +200,11 @@
     {
       "route": "/dc-cross-connect.html",
       "redirect": "/dc-cross-connect",
+      "statusCode": 301
+    },
+    {
+      "route": "/common-thread.html",
+      "redirect": "/common-thread",
       "statusCode": 301
     },
     {

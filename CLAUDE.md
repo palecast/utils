@@ -33,6 +33,7 @@ npx serve .
 - `dc-single-line.html` — DC Single-Line Designer: electrical single-line diagrams for 5–50 MW data centres with a power-balance solver, scenarios, Sankey and PUE (see below)
 - `dc-single-line-guide.html` — Static how-to guide for the DC Single-Line Designer, linked from its header Help button
 - `dc-cross-connect.html` — DC Cross-Connects: register of cross-connects with hop trace, panel port maps and a room overlay (see below)
+- `common-thread.html` — Common Thread, a word-grouping game. The `CATEGORY_DATA` array in its first `<script>` block feeds the whole game: add a category there (unique permanent id, exactly 30 items, none that could belong to another category) and nothing else changes. Invalid categories are skipped with a console warning. `?debug` exposes `window.commonThread` for testing
 - `dc-inventory.html` — **Obsolete**: unmaintained, deliberately absent from `index.html` (role-gated in `staticwebapp.config.json`); do not extend
 
 ### DC Room Viewer: 2D plan vs 3D view
@@ -152,6 +153,8 @@ Several tools persist user state to `localStorage`:
 | `dc-single-line.html` | `dcSldMinimap` | Diagram minimap collapsed (`'1'`) or expanded |
 | `dc-cross-connect.html` | `dcXcUiState` | UI chrome only (active tab, "all filtered circuits" plan toggle) |
 | `dc-cross-connect.html` | `dcXcAutosave:<tabId>` | Per-tab crash-recovery snapshot of the unsaved register (same heartbeat scheme, via `dcXcAutosaveHb:<tabId>` and `sessionStorage` `dcXcTabId`) |
+| `common-thread.html` | `commonThreadGame` | Game in progress (seed, category ids, chip positions, groups and nicknames, stats, elapsed time) plus a fingerprint of its items; discarded if the dataset has since changed. The URL hash carries the seed, count and category codes and wins over the saved game |
+| `common-thread.html` | `commonThreadHistory` | Completed category ids (new games prefer unplayed ones), best results per category count, whether How to play has been shown |
 
 `org-chart.html` also uses a `BroadcastChannel` (`org-chart-tabs`) to warn when the same file appears to be open in more than one tab; `dc-room-viewer.html` does the same on `dc-room-tabs`, and `dc-single-line.html` on `dc-sld-tabs`.
 
