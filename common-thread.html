@@ -293,6 +293,8 @@
         dialog ul { padding-left: 18px; margin-bottom: 12px; }
         dialog li { margin-bottom: 6px; }
         .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+        .actions .push { margin-right: auto; }
+        .btn:disabled { opacity: 0.45; cursor: default; }
         kbd { font: 500 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--pill-bg); border-radius: 4px; padding: 1px 5px; }
 
         fieldset { border: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
@@ -448,6 +450,7 @@
         <fieldset id="counts"><legend>Categories</legend></fieldset>
         <p id="best-line"></p>
         <div class="actions">
+            <button class="btn outline push" id="btn-clear-history">Clear history</button>
             <button class="btn outline" data-close>Cancel</button>
             <button class="btn" id="btn-start">Start</button>
         </div>
@@ -797,6 +800,9 @@
         }
         function writeStore(key, value) {
             try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage full or blocked: play on */ }
+        }
+        function dropStore(key) {
+            try { localStorage.removeItem(key); } catch { /* storage blocked: nothing was kept anyway */ }
         }
         const record = Object.assign({ completed: [], best: {}, seenHelp: false }, readStore(HISTORY_KEY));
 
@@ -1528,11 +1534,12 @@
         function openDialog(d) { if (!d.open) d.showModal(); }
         document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 
-        function ask(title, body, yes) {
+        function ask(title, body, yes, no = 'Keep playing') {
             const d = $('dlg-ask');
             $('ask-title').textContent = title;
             $('ask-body').textContent = body;
             $('ask-yes').textContent = yes;
+            $('ask-no').textContent = no;
             d.returnValue = '';
             openDialog(d);
             return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
@@ -1553,8 +1560,23 @@
             const done = record.completed.filter(id => catById.has(id)).length;
             $('best-line').textContent = (b ? `Best time ${clock(b.time)}, fewest mistakes ${b.mistakes}. ` : '') +
                 `Categories completed so far: ${done} of ${CATS.length}.`;
+            $('btn-clear-history').disabled = !record.completed.length && !Object.keys(record.best).length;
         }
         $('counts').addEventListener('change', paintBest);
+
+        // Forgets everything this browser remembers about past games. The game in
+        // progress is a separate key and is left alone.
+        $('btn-clear-history').addEventListener('click', async () => {
+            const yes = await ask('Clear history?',
+                'This removes your completed categories and best results from this browser. It cannot be undone.' +
+                (underway() ? ' The game in progress is kept.' : ''), 'Clear history', 'Cancel');
+            if (!yes) return;
+            record.completed = [];
+            record.best = {};
+            dropStore(HISTORY_KEY);
+            paintBest();
+            announce('History cleared.');
+        });
 
         function openNew() { paintBest(); openDialog($('dlg-new')); }
 

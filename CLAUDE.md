@@ -154,7 +154,7 @@ Several tools persist user state to `localStorage`:
 | `dc-cross-connect.html` | `dcXcUiState` | UI chrome only (active tab, "all filtered circuits" plan toggle) |
 | `dc-cross-connect.html` | `dcXcAutosave:<tabId>` | Per-tab crash-recovery snapshot of the unsaved register (same heartbeat scheme, via `dcXcAutosaveHb:<tabId>` and `sessionStorage` `dcXcTabId`) |
 | `common-thread.html` | `commonThreadGame` | Game in progress (seed, category ids, chip positions, groups and nicknames, stats, elapsed time) plus a fingerprint of its items; discarded if the dataset has since changed. The URL hash carries the seed, count and category codes and wins over the saved game |
-| `common-thread.html` | `commonThreadHistory` | Completed category ids (new games prefer unplayed ones), best results per category count, whether How to play has been shown |
+| `common-thread.html` | `commonThreadHistory` | Completed category ids (new games prefer unplayed ones), best results per category count, whether How to play has been shown. The New game dialog's "Clear history" button removes the key (the game in progress is kept) |
 
 `org-chart.html` also uses a `BroadcastChannel` (`org-chart-tabs`) to warn when the same file appears to be open in more than one tab; `dc-room-viewer.html` does the same on `dc-room-tabs`, and `dc-single-line.html` on `dc-sld-tabs`.
 
