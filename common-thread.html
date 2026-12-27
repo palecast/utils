@@ -484,11 +484,22 @@
              - items: exactly 30
              - no item that could legitimately belong to another category. Near-miss
                decoys ("Saffron" / "Saffron milk cap") are deliberate and fine.
+             - difficulty: 1 (easy), 2 or 3 (hard). A game is given at least one
+               easy and one hard category where it can be.
+             - within a category, don't let the form give it away: no more than
+               a handful of items sharing a suffix ("-ite") or a head word
+               ("... turn"), and no item that contains the category's name.
              - notWith (optional): ids of categories this one must never share a
                game with, for pairs whose members genuinely overlap. "Trinity" is
                listed under Cambridge only but is an Oxford college too, so the
-               two college categories are kept apart. One side naming the other
-               is enough.
+               two college categories are kept apart. It also covers an item
+               here that belongs in the other category without being listed
+               there ("Rook" is a chess term and a bird). One side naming the
+               other is enough.
+             - goodWith (optional): ids of categories whose items are easily
+               mistaken for this one's (pasta and cheeses, moons and stars).
+               About every other category in a game is drawn from the partners
+               of those already chosen. One side naming the other is enough.
            A category with the wrong number of items, or with an item an earlier
            category already uses, is skipped with a console warning at load. */
         const CATEGORY_DATA = [
@@ -502,41 +513,44 @@
             "id": "number-theory",
             "name": "Terms from number theory",
             "difficulty": 2,
-            "items": ["Twin primes", "Mersenne prime", "Perfect number", "Totient", "Modulus", "Congruence", "Quadratic residue", "Diophantine equation", "Sieve of Eratosthenes", "Coprime", "Greatest common divisor", "Fermat's Little Theorem", "Goldbach conjecture", "Riemann zeta function", "Euclidean algorithm", "Chinese remainder theorem", "Pell's equation", "Amicable numbers", "Primitive root", "Legendre symbol", "Quadratic reciprocity", "Möbius function", "Carmichael number", "Pythagorean triple", "Continued fraction", "Semiprime", "Abundant number", "Sophie Germain prime", "Wilson's theorem", "Composite number"]
+            "items": ["Twin primes", "Partition", "Perfect number", "Totient", "Modulus", "Congruence", "Bézout's identity", "Diophantine equation", "Sieve of Eratosthenes", "Coprime", "Greatest common divisor", "Fermat's Little Theorem", "Goldbach conjecture", "Riemann zeta function", "Euclidean algorithm", "Chinese remainder theorem", "Pell's equation", "Amicable numbers", "Primitive root", "Legendre symbol", "Quadratic reciprocity", "Möbius function", "Emirp", "Pythagorean triple", "Continued fraction", "Aliquot sequence", "Repunit", "Sophie Germain prime", "Gaussian integer", "Primorial"]
           },
           {
             "id": "christmas-foods",
             "name": "Traditional Christmas foods",
             "difficulty": 1,
-            "items": ["Mince pies", "Christmas pudding", "Brandy butter", "Roast turkey", "Pigs in blankets", "Brussels sprouts", "Cranberry sauce", "Bread sauce", "Stollen", "Panettone", "Yule log", "Gingerbread house", "Eggnog", "Roast chestnuts", "Christmas cake", "Candy canes", "Roast goose", "Glazed ham", "Sage and onion stuffing", "Honey-roast parsnips", "Sherry trifle", "Lebkuchen", "Turrón", "Pfeffernüsse", "Sugarplums", "Figgy pudding", "Wassail", "Chocolate coins", "Satsumas", "Braised red cabbage"]
+            "items": ["Mince pies", "Plum pudding", "Brandy butter", "Roast turkey", "Pigs in blankets", "Brussels sprouts", "Cranberry sauce", "Bread sauce", "Stollen", "Panettone", "Yule log", "Gingerbread house", "Eggnog", "Roast chestnuts", "Dundee cake", "Candy canes", "Devils on horseback", "Glazed ham", "Sage and onion stuffing", "Honey-roast parsnips", "Sherry trifle", "Lebkuchen", "Turrón", "Pfeffernüsse", "Sugarplums", "Figgy pudding", "Wassail", "Chocolate coins", "Satsumas", "Braised red cabbage"]
           },
           {
             "id": "olympic-sports",
             "name": "Olympic sports",
             "difficulty": 1,
-            "items": ["Archery", "Badminton", "Fencing", "Judo", "Taekwondo", "Triathlon", "Modern pentathlon", "Water polo", "Handball", "Weightlifting", "Rowing", "Canoe slalom", "Dressage", "Trampolining", "Rhythmic gymnastics", "Artistic swimming", "Diving", "Table tennis", "Beach volleyball", "BMX racing", "Skateboarding", "Sport climbing", "Surfing", "Curling", "Biathlon", "Bobsleigh", "Luge", "Skeleton", "Ski jumping", "Speed skating"]
+            "items": ["Archery", "Badminton", "Fencing", "Judo", "Taekwondo", "Triathlon", "Modern pentathlon", "Water polo", "Handball", "Karate", "Rowing", "Canoe slalom", "Dressage", "Golf", "Rhythmic gymnastics", "Artistic swimming", "Diving", "Table tennis", "Beach volleyball", "BMX racing", "Skateboarding", "Sport climbing", "Surfing", "Curling", "Biathlon", "Figure skating", "Nordic combined", "Rugby sevens", "Ski jumping", "Hockey"]
           },
           {
             "id": "sailing-terms",
             "name": "Sailing terms",
             "difficulty": 2,
+            "goodWith": ["shipping-forecast", "fish"],
             "items": ["Halyard", "Mainsheet", "Spinnaker", "Boom vang", "Keel", "Rudder", "Tiller", "Starboard", "Leeward", "Windward", "Luffing", "Reefing", "Close-hauled", "Broad reach", "In irons", "Heeling", "Forestay", "Backstay", "Shrouds", "Winch", "Gunwale", "Transom", "Bowsprit", "Centreboard", "Jib", "Mizzen", "Gybe", "Topsail", "Kedge anchor", "Telltales"]
           },
           {
             "id": "cooking",
             "name": "Cooking implements and methods",
             "difficulty": 2,
+            "goodWith": ["christmas-foods"],
             "items": ["Grater", "Colander", "Spatula", "Ladle", "Mandoline", "Wok", "Skillet", "Dutch oven", "Pestle and mortar", "Zester", "Rolling pin", "Bain-marie", "Sauté", "Braise", "Poach", "Blanch", "Julienne", "Deglaze", "Flambé", "Simmer", "Sear", "Confit", "Sous vide", "Baste", "Parboil", "Knead", "Emulsify", "Ramekin", "Cleaver", "Griddle"]
           },
           {
             "id": "wines-spirits",
             "name": "Wines and spirits",
             "difficulty": 1,
+            "goodWith": ["cocktails", "cheeses"],
             "items": ["Chardonnay", "Merlot", "Rioja", "Chianti", "Prosecco", "Cava", "Beaujolais", "Chablis", "Sauvignon Blanc", "Pinot Noir", "Riesling", "Malbec", "Zinfandel", "Sancerre", "Barolo", "Amontillado", "Vintage port", "Gin", "Vodka", "Tequila", "Mezcal", "Bourbon", "Cognac", "Armagnac", "Calvados", "Grappa", "Absinthe", "Schnapps", "Scotch whisky", "Gewürztraminer"]
           },
           {
             "id": "obscure-colours",
-            "name": "Obscure colours",
+            "name": "Unusual colours",
             "difficulty": 3,
             "items": ["Vermilion", "Cerulean", "Feldgrau", "Puce", "Mauve", "Taupe", "Ochre", "Sienna", "Umber", "Celadon", "Viridian", "Carmine", "Cerise", "Periwinkle", "Gamboge", "Sepia", "Eau de nil", "Fulvous", "Glaucous", "Isabelline", "Smalt", "Zaffre", "Coquelicot", "Incarnadine", "Verdigris", "Bistre", "Tyrian purple", "Russet", "Ecru", "Ultramarine"]
           },
@@ -544,60 +558,69 @@
             "id": "sports-equipment",
             "name": "Sports equipment",
             "difficulty": 2,
-            "items": ["Shuttlecock", "Hockey puck", "Cricket bat", "Shin pads", "Gumshield", "Tennis racquet", "Golf tee", "Putter", "Sand wedge", "Snorkel", "Pommel horse", "Parallel bars", "Balance beam", "Épée", "Boxing gloves", "Punchbag", "Skipping rope", "Kettlebell", "Dumbbell", "Medicine ball", "Starting blocks", "Relay baton", "Crampons", "Carabiner", "Lacrosse stick", "Catcher's mitt", "Pool cue", "Dartboard", "Hurdles", "Bails"]
+            "goodWith": ["olympic-sports", "sports-teams"],
+            "items": ["Shuttlecock", "Hockey puck", "Cricket bat", "Shin pads", "Gumshield", "Tennis racquet", "Golf tee", "Putter", "Sand wedge", "Snorkel", "Scrum cap", "Goalposts", "Swimming goggles", "Épée", "Boxing gloves", "Punchbag", "Skipping rope", "Kettlebell", "Dumbbell", "Medicine ball", "Starting blocks", "Relay baton", "Crampons", "Carabiner", "Lacrosse stick", "Catcher's mitt", "Pool cue", "Dartboard", "Ice skates", "Bails"]
           },
           {
             "id": "herbs-spices",
             "name": "Herbs and spices",
             "difficulty": 1,
+            "goodWith": ["cooking", "christmas-foods", "cocktails"],
             "items": ["Basil", "Oregano", "Thyme", "Rosemary", "Sage", "Tarragon", "Marjoram", "Chervil", "Dill", "Coriander", "Cumin", "Turmeric", "Cardamom", "Saffron", "Paprika", "Nutmeg", "Cinnamon", "Cloves", "Star anise", "Fenugreek", "Caraway", "Lovage", "Mace", "Allspice", "Vanilla", "Lemongrass", "Galangal", "Asafoetida", "Chives", "Parsley"]
           },
           {
             "id": "capital-cities",
             "name": "Capital cities",
             "difficulty": 1,
+            "goodWith": ["african-countries", "islands"],
             "items": ["Reykjavik", "Ulaanbaatar", "Tegucigalpa", "Ljubljana", "Bratislava", "Canberra", "Lisbon", "Montevideo", "Asunción", "Kathmandu", "Thimphu", "Vientiane", "Tashkent", "Tbilisi", "Yerevan", "Helsinki", "Tallinn", "Vilnius", "Bogotá", "Quito", "Hanoi", "Jakarta", "Islamabad", "Nairobi", "Addis Ababa", "Ouagadougou", "Antananarivo", "Windhoek", "Copenhagen", "Budapest"]
           },
           {
             "id": "rivers",
             "name": "Rivers",
             "difficulty": 1,
+            "goodWith": ["african-countries", "capital-cities", "islands"],
             "items": ["Amazon", "Nile", "Danube", "Volga", "Rhine", "Seine", "Thames", "Tiber", "Tigris", "Euphrates", "Ganges", "Mekong", "Yangtze", "Mississippi", "Yukon", "Orinoco", "Zambezi", "Limpopo", "Irrawaddy", "Brahmaputra", "Dnieper", "Vistula", "Elbe", "Tagus", "Ebro", "Shannon", "Severn", "Okavango", "Yenisei", "Potomac"]
           },
           {
             "id": "minerals",
             "name": "Minerals",
             "difficulty": 2,
-            "items": ["Quartz", "Feldspar", "Mica", "Calcite", "Gypsum", "Pyrite", "Galena", "Hematite", "Magnetite", "Muscovite", "Azurite", "Fluorite", "Halite", "Talc", "Olivine", "Orthoclase", "Topaz", "Beryl", "Corundum", "Tourmaline", "Zircon", "Apatite", "Dolomite", "Barite", "Chalcopyrite", "Graphite", "Sphalerite", "Kyanite", "Cassiterite", "Hornblende"]
+            "goodWith": ["rocks", "obscure-colours", "elements"],
+            "items": ["Quartz", "Feldspar", "Mica", "Calcite", "Gypsum", "Pyrite", "Galena", "Hematite", "Cinnabar", "Muscovite", "Azurite", "Garnet", "Spinel", "Talc", "Olivine", "Orthoclase", "Topaz", "Beryl", "Corundum", "Tourmaline", "Zircon", "Diamond", "Rutile", "Borax", "Realgar", "Graphite", "Orpiment", "Epidote", "Serpentine", "Hornblende"]
           },
           {
             "id": "trees",
             "name": "Tree species",
             "difficulty": 1,
+            "goodWith": ["birds"],
             "items": ["Oak", "Ash", "Beech", "Silver birch", "Wych elm", "Sycamore", "Hornbeam", "Hawthorn", "Rowan", "Alder", "Weeping willow", "Aspen", "Larch", "Yew", "Scots pine", "Douglas fir", "Sitka spruce", "Cedar of Lebanon", "Giant sequoia", "Baobab", "Eucalyptus", "Monkey puzzle", "Ginkgo", "Magnolia", "Linden", "Sugar maple", "Black walnut", "Banyan", "Jacaranda", "London plane"]
           },
           {
             "id": "mushrooms",
             "name": "Types of mushroom",
             "difficulty": 2,
-            "items": ["Chanterelle", "Porcini", "Morel", "Shiitake", "Enoki", "Portobello", "Cremini", "Fly agaric", "Death cap", "Destroying angel", "Giant puffball", "Shaggy ink cap", "Hen of the woods", "Chicken of the woods", "Lion's mane", "King trumpet", "Wood blewit", "Honey fungus", "Parasol mushroom", "Saffron milk cap", "Horn of plenty", "Amethyst deceiver", "Jelly ear", "Turkey tail", "Stinkhorn", "Liberty cap", "Velvet shank", "Dryad's saddle", "Matsutake", "Scarlet elf cup"]
+            "items": ["Chanterelle", "Porcini", "Morel", "Shiitake", "Enoki", "Portobello", "The sickener", "Fly agaric", "Death cap", "Destroying angel", "Giant puffball", "Shaggy ink cap", "Hen of the woods", "Chicken of the woods", "Lion's mane", "King trumpet", "Wood blewit", "Plums and custard", "Parasol", "Saffron milk cap", "Horn of plenty", "Amethyst deceiver", "Jelly ear", "Turkey tail", "Stinkhorn", "Liberty cap", "Velvet shank", "Dryad's saddle", "Matsutake", "Scarlet elf cup"]
           },
           {
             "id": "novels",
             "name": "Titles of novels",
             "difficulty": 2,
+            "goodWith": ["beatles-songs", "abba-songs", "tintin", "dickens-characters", "poets"],
             "items": ["Middlemarch", "Jane Eyre", "Wuthering Heights", "Great Expectations", "Pride and Prejudice", "Moby-Dick", "Catch-22", "Brave New World", "Nineteen Eighty-Four", "The Great Gatsby", "To Kill a Mockingbird", "Dracula", "Frankenstein", "Rebecca", "Beloved", "Crime and Punishment", "War and Peace", "Anna Karenina", "Madame Bovary", "Don Quixote", "One Hundred Years of Solitude", "The Catcher in the Rye", "Lord of the Flies", "Things Fall Apart", "Midnight's Children", "The Remains of the Day", "Wolf Hall", "Slaughterhouse-Five", "Treasure Island", "Life of Pi"]
           },
           {
             "id": "abba-songs",
             "name": "ABBA songs",
             "difficulty": 2,
+            "goodWith": ["bond-films"],
             "items": ["Dancing Queen", "Mamma Mia", "Waterloo", "Fernando", "Chiquitita", "Take a Chance on Me", "Knowing Me, Knowing You", "The Winner Takes It All", "Super Trouper", "SOS", "Money, Money, Money", "Voulez-Vous", "Gimme! Gimme! Gimme!", "Does Your Mother Know", "Thank You for the Music", "I Have a Dream", "The Name of the Game", "Lay All Your Love on Me", "One of Us", "Ring Ring", "Honey, Honey", "Summer Night City", "Angeleyes", "Happy New Year", "The Day Before You Came", "Head Over Heels", "Our Last Summer", "Slipping Through My Fingers", "Hasta Mañana", "When I Kissed the Teacher"]
           },
           {
             "id": "beatles-songs",
             "name": "Beatles songs",
             "difficulty": 2,
+            "goodWith": ["abba-songs", "bond-films", "tintin"],
             "items": ["Hey Jude", "Let It Be", "Yesterday", "Eleanor Rigby", "Penny Lane", "Strawberry Fields Forever", "Come Together", "Here Comes the Sun", "Blackbird", "Help!", "A Hard Day's Night", "Ticket to Ride", "Yellow Submarine", "Norwegian Wood", "Paperback Writer", "Day Tripper", "Lady Madonna", "Get Back", "While My Guitar Gently Weeps", "Octopus's Garden", "Lucy in the Sky with Diamonds", "A Day in the Life", "When I'm Sixty-Four", "All You Need Is Love", "I Am the Walrus", "The Fool on the Hill", "Love Me Do", "Eight Days a Week", "Nowhere Man", "Glass Onion"]
           },
           {
@@ -616,42 +639,47 @@
             "id": "tintin",
             "name": "Tintin characters and books",
             "difficulty": 2,
-            "items": ["Tintin", "Snowy", "Captain Haddock", "Professor Calculus", "Thomson and Thompson", "Bianca Castafiore", "Nestor", "General Alcazar", "Rastapopoulos", "Chang Chong-Chen", "Jolyon Wagg", "Abdullah", "Cutts the Butcher", "Cigars of the Pharaoh", "The Blue Lotus", "The Broken Ear", "The Black Island", "King Ottokar's Sceptre", "The Crab with the Golden Claws", "The Shooting Star", "The Secret of the Unicorn", "Red Rackham's Treasure", "The Seven Crystal Balls", "Prisoners of the Sun", "Land of Black Gold", "Destination Moon", "Explorers on the Moon", "The Calculus Affair", "The Red Sea Sharks", "Flight 714 to Sydney"]
+            "goodWith": ["bond-films"],
+            "items": ["Oliveira da Figueira", "Snowy", "Captain Haddock", "Professor Calculus", "Thomson and Thompson", "Bianca Castafiore", "Nestor", "General Alcazar", "Rastapopoulos", "Chang Chong-Chen", "Jolyon Wagg", "Abdullah", "Cutts the Butcher", "Cigars of the Pharaoh", "The Blue Lotus", "The Broken Ear", "The Black Island", "King Ottokar's Sceptre", "The Crab with the Golden Claws", "The Shooting Star", "The Secret of the Unicorn", "Red Rackham's Treasure", "The Seven Crystal Balls", "Prisoners of the Sun", "Land of Black Gold", "Destination Moon", "Explorers on the Moon", "The Calculus Affair", "The Red Sea Sharks", "Flight 714 to Sydney"]
           },
           {
             "id": "pasta-shapes",
             "name": "Pasta shapes",
             "difficulty": 1,
+            "goodWith": ["cheeses", "wines-spirits", "mushrooms", "breads"],
             "items": ["Spaghetti", "Linguine", "Fettuccine", "Tagliatelle", "Pappardelle", "Penne", "Rigatoni", "Fusilli", "Farfalle", "Orecchiette", "Conchiglie", "Macaroni", "Cannelloni", "Ravioli", "Tortellini", "Lasagne", "Orzo", "Bucatini", "Cavatappi", "Ditalini", "Vermicelli", "Capellini", "Ziti", "Paccheri", "Radiatori", "Gemelli", "Strozzapreti", "Trofie", "Mafaldine", "Agnolotti"]
           },
           {
             "id": "dinosaurs",
             "name": "Dinosaurs",
             "difficulty": 1,
-            "items": ["Tyrannosaurus", "Triceratops", "Stegosaurus", "Velociraptor", "Diplodocus", "Brachiosaurus", "Allosaurus", "Ankylosaurus", "Iguanodon", "Spinosaurus", "Parasaurolophus", "Pachycephalosaurus", "Apatosaurus", "Compsognathus", "Deinonychus", "Gallimimus", "Giganotosaurus", "Carnotaurus", "Baryonyx", "Megalosaurus", "Protoceratops", "Oviraptor", "Utahraptor", "Therizinosaurus", "Maiasaura", "Styracosaurus", "Coelophysis", "Dilophosaurus", "Plateosaurus", "Argentinosaurus"]
+            "items": ["Tyrannosaurus", "Triceratops", "Stegosaurus", "Velociraptor", "Diplodocus", "Brachiosaurus", "Allosaurus", "Ankylosaurus", "Iguanodon", "Spinosaurus", "Parasaurolophus", "Troodon", "Hypsilophodon", "Compsognathus", "Deinonychus", "Gallimimus", "Irritator", "Carnotaurus", "Baryonyx", "Minmi", "Protoceratops", "Oviraptor", "Utahraptor", "Dracorex", "Maiasaura", "Giraffatitan", "Coelophysis", "Dilophosaurus", "Dreadnoughtus", "Patagotitan"]
           },
           {
             "id": "nonsense-words",
             "name": "Words for nonsense",
-            "difficulty": 3,
+            "difficulty": 2,
             "items": ["Balderdash", "Poppycock", "Codswallop", "Gobbledygook", "Twaddle", "Bunkum", "Hogwash", "Claptrap", "Flapdoodle", "Piffle", "Tosh", "Baloney", "Malarkey", "Hokum", "Drivel", "Gibberish", "Tommyrot", "Humbug", "Hooey", "Guff", "Blather", "Fiddlesticks", "Horsefeathers", "Taradiddle", "Blarney", "Folderol", "Mumbo jumbo", "Bafflegab", "Bosh", "Flimflam"]
           },
           {
             "id": "hats",
             "name": "Hats",
             "difficulty": 2,
+            "goodWith": ["fabrics", "mushrooms"],
             "items": ["Fedora", "Trilby", "Bowler", "Fez", "Beret", "Stetson", "Homburg", "Deerstalker", "Boater", "Sombrero", "Tam o' shanter", "Balaclava", "Bonnet", "Beanie", "Busby", "Top hat", "Turban", "Tricorne", "Mortarboard", "Pillbox", "Ushanka", "Kepi", "Toque", "Fascinator", "Flat cap", "Biretta", "Shako", "Pith helmet", "Panama hat", "Bicorne"]
           },
           {
             "id": "typefaces",
             "name": "Typefaces",
             "difficulty": 2,
+            "goodWith": ["punctuation"],
             "items": ["Helvetica", "Garamond", "Baskerville", "Futura", "Comic Sans", "Times New Roman", "Arial", "Verdana", "Bodoni", "Caslon", "Gill Sans", "Palatino", "Courier", "Calibri", "Cambria", "Rockwell", "Didot", "Franklin Gothic", "Optima", "Frutiger", "Univers", "Impact", "Tahoma", "Trebuchet", "Lucida", "Wingdings", "Century Gothic", "Bookman", "Avenir", "Sabon"]
           },
           {
             "id": "moons",
             "name": "Moons of the Solar System",
             "difficulty": 3,
+            "goodWith": ["stars", "constellations"],
             "items": ["Titan", "Europa", "Ganymede", "Io", "Callisto", "Phobos", "Deimos", "Triton", "Charon", "Enceladus", "Mimas", "Oberon", "Titania", "Miranda", "Ariel", "Umbriel", "Rhea", "Iapetus", "Dione", "Tethys", "Hyperion", "Phoebe", "Nereid", "Proteus", "Amalthea", "Larissa", "Janus", "Pandora", "Prometheus", "Despina"]
           },
           {
@@ -664,7 +692,8 @@
             "id": "chess-terms",
             "name": "Chess terms",
             "difficulty": 2,
-            "items": ["Gambit", "Zugzwang", "En passant", "Castling", "Fianchetto", "Stalemate", "Checkmate", "Zwischenzug", "Endgame", "Blunder", "Rook", "Bishop", "Knight", "Pawn", "Sicilian Defence", "Ruy Lopez", "Fifty-move rule", "Discovered check", "Perpetual check", "Grandmaster", "Kingside", "Back-rank mate", "Smothered mate", "Fool's mate", "Scholar's mate", "Patzer", "Passed pawn", "Underpromotion", "Threefold repetition", "Caro-Kann"]
+            "goodWith": ["poker-terms", "cricket-terms"],
+            "items": ["Gambit", "Zugzwang", "En passant", "Castling", "Fianchetto", "Stalemate", "Checkmate", "Zwischenzug", "Nimzo-Indian", "Blunder", "Rook", "Bishop", "Knight", "Pawn", "Sicilian Defence", "Ruy Lopez", "Fifty-move rule", "Discovered check", "Perpetual check", "Grandmaster", "Kibitzer", "Luft", "Smothered mate", "Zeitnot", "Tempo", "Patzer", "Desperado", "Outpost", "Windmill", "Caro-Kann"]
           },
           {
             "id": "currencies",
@@ -676,7 +705,8 @@
             "id": "weights-measures",
             "name": "Weights and measures",
             "difficulty": 2,
-            "items": ["Ounce", "Hundredweight", "Carat", "Furlong", "Cubit", "Bushel", "Peck", "Gallon", "Quart", "Pint", "Firkin", "Hogshead", "Scruple", "Pennyweight", "Acre", "Hectare", "Kilogram", "Tonne", "Litre", "Fathom", "League", "Parsec", "Light-year", "Chain", "Mile", "Inch", "Stone", "Kilderkin", "Rood", "Millimetre"]
+            "goodWith": ["currencies"],
+            "items": ["Ounce", "Hundredweight", "Carat", "Furlong", "Cubit", "Bushel", "Peck", "Gallon", "Quart", "Pint", "Firkin", "Hogshead", "Scruple", "Pennyweight", "Acre", "Hectare", "Kilogram", "Tonne", "Litre", "Gill", "Grain", "Parsec", "Light-year", "Chain", "Mile", "Inch", "Stone", "Kilderkin", "Rood", "Millimetre"]
           },
           {
             "id": "fabrics",
@@ -688,7 +718,8 @@
             "id": "ballroom-dancing",
             "name": "Ballroom dancing terms",
             "difficulty": 3,
-            "items": ["Waltz", "Foxtrot", "Quickstep", "Tango", "Rumba", "Samba", "Cha-cha-cha", "Paso doble", "Jive", "Viennese waltz", "Chassé", "Fleckerl", "Feather step", "Natural turn", "Reverse turn", "Promenade position", "Telemark", "Hesitation change", "Contra check", "Heel turn", "Spin turn", "Lock step", "Fallaway", "Oversway", "Rise and fall", "Closed hold", "Line of dance", "Cucaracha", "Double reverse spin", "Impetus turn"]
+            "goodWith": ["cricket-terms", "musical-instruments"],
+            "items": ["Waltz", "Foxtrot", "Quickstep", "Tango", "Rumba", "Samba", "Cha-cha-cha", "Paso doble", "Jive", "Viennese waltz", "Chassé", "Fleckerl", "Feather step", "Natural turn", "Wing", "Promenade position", "Telemark", "New Yorker", "Contra check", "Weave", "Spin turn", "Alemana", "Volta", "Oversway", "Rise and fall", "Closed hold", "Line of dance", "Cucaracha", "Double reverse spin", "Hover corté"]
           },
           {
             "id": "native-american-nations",
@@ -712,12 +743,14 @@
             "id": "fish",
             "name": "Fish",
             "difficulty": 1,
+            "goodWith": ["birds", "knots"],
             "items": ["Cod", "Haddock", "Salmon", "Trout", "Mackerel", "Herring", "Sardine", "Anchovy", "Tuna", "Halibut", "Turbot", "Plaice", "Sea bass", "Bream", "Carp", "Pike", "Roach", "Tench", "Barbel", "Sturgeon", "Swordfish", "Marlin", "Barracuda", "Piranha", "Stickleback", "Minnow", "Pollock", "Whiting", "Hake", "Monkfish"]
           },
           {
             "id": "stars",
             "name": "Stars",
             "difficulty": 3,
+            "goodWith": ["constellations", "greek-roman-gods"],
             "items": ["Sirius", "Vega", "Rigel", "Betelgeuse", "Polaris", "Altair", "Deneb", "Antares", "Arcturus", "Capella", "Spica", "Aldebaran", "Procyon", "Canopus", "Achernar", "Regulus", "Castor", "Pollux", "Bellatrix", "Mizar", "Alcor", "Fomalhaut", "Algol", "Mira", "Dubhe", "Alnitak", "Alnilam", "Mintaka", "Saiph", "Thuban"]
           },
           {
@@ -725,7 +758,8 @@
             "name": "Oxford colleges",
             "difficulty": 3,
             "notWith": ["cambridge-colleges"],
-            "items": ["All Souls", "Balliol", "Brasenose", "Christ Church", "Exeter", "Green Templeton", "Harris Manchester", "Hertford", "Keble", "Kellogg", "Lady Margaret Hall", "Linacre", "Magdalen", "Mansfield", "Merton", "Nuffield", "Oriel", "Reuben", "St Anne's", "St Antony's", "St Catherine's", "St Cross", "St Edmund Hall", "St Hilda's", "St Hugh's", "St Peter's", "Somerville", "University", "Wadham", "Worcester"]
+            "goodWith": ["tube-stations"],
+            "items": ["All Souls", "Balliol", "Brasenose", "Christ Church", "Exeter", "Green Templeton", "Harris Manchester", "Hertford", "Keble", "Kellogg", "Lady Margaret Hall", "Linacre", "Magdalen", "Mansfield", "Merton", "Nuffield", "Oriel", "Reuben", "St Anne's", "Queen's", "St Catherine's", "New", "St Edmund Hall", "St Hilda's", "St Hugh's", "St Peter's", "Somerville", "University", "Wadham", "Worcester"]
           },
           {
             "id": "cambridge-colleges",
@@ -739,6 +773,144 @@
             "name": "Motor car brands",
             "difficulty": 1,
             "items": ["Ford", "Toyota", "Honda", "Nissan", "Mazda", "Subaru", "Volkswagen", "Audi", "Porsche", "Vauxhall", "Rolls-Royce", "Bentley", "Jaguar", "Aston Martin", "Lotus", "Chevrolet", "Ferrari", "Lamborghini", "Maserati", "Alfa Romeo", "Fiat", "Peugeot", "Renault", "Citroën", "Bugatti", "Volvo", "Saab", "Škoda", "Hyundai", "Cadillac"]
+          },
+          {
+            "id": "shakespeare-characters",
+            "name": "Shakespeare characters",
+            "difficulty": 2,
+            "notWith": ["moons"],
+            "goodWith": ["dickens-characters", "poets"],
+            "items": ["Hamlet", "Macbeth", "Othello", "King Lear", "Falstaff", "Portia", "Shylock", "Prospero", "Caliban", "Puck", "Bottom", "Iago", "Desdemona", "Cordelia", "Ophelia", "Polonius", "Horatio", "Mercutio", "Tybalt", "Malvolio", "Beatrice", "Benedick", "Petruchio", "Banquo", "Rosalind", "Touchstone", "Coriolanus", "Dogberry", "Hotspur", "Romeo"]
+          },
+          {
+            "id": "musical-instruments",
+            "name": "Musical instruments",
+            "difficulty": 1,
+            "goodWith": ["mushrooms"],
+            "items": ["Mandolin", "Recorder", "Triangle", "Cor anglais", "Serpent", "Oboe", "Bassoon", "Piccolo", "Flugelhorn", "Euphonium", "Sousaphone", "Trombone", "Cello", "Double bass", "Harpsichord", "Celesta", "Glockenspiel", "Marimba", "Timpani", "Tambourine", "Castanets", "Sitar", "Balalaika", "Didgeridoo", "Theremin", "Ocarina", "Zither", "Hurdy-gurdy", "Viola da gamba", "Bagpipes"]
+          },
+          {
+            "id": "rocks",
+            "name": "Rocks",
+            "difficulty": 3,
+            "goodWith": ["elements"],
+            "items": ["Granite", "Basalt", "Gneiss", "Schist", "Andesite", "Rhyolite", "Quartzite", "Dolerite", "Diorite", "Gabbro", "Obsidian", "Pumice", "Sandstone", "Limestone", "Mudstone", "Shale", "Slate", "Marble", "Chalk", "Flint", "Chert", "Tuff", "Breccia", "Conglomerate", "Peridotite", "Syenite", "Anthracite", "Travertine", "Hornfels", "Pegmatite"]
+          },
+          {
+            "id": "birds",
+            "name": "Birds",
+            "difficulty": 1,
+            "notWith": ["chess-terms", "moons", "beatles-songs"],
+            "goodWith": ["dog-breeds"],
+            "items": ["Kite", "Swift", "Crane", "Bittern", "Wren", "Robin", "Dunnock", "Chaffinch", "Goldfinch", "Nuthatch", "Treecreeper", "Lapwing", "Curlew", "Avocet", "Puffin", "Gannet", "Cormorant", "Kestrel", "Osprey", "Sparrowhawk", "Nightjar", "Kingfisher", "Jackdaw", "Magpie", "Starling", "Fieldfare", "Waxwing", "Capercaillie", "Albatross", "Hoopoe"]
+          },
+          {
+            "id": "greek-roman-gods",
+            "name": "Greek and Roman gods",
+            "difficulty": 1,
+            "notWith": ["moons"],
+            "goodWith": ["constellations", "elements"],
+            "items": ["Zeus", "Hera", "Poseidon", "Athena", "Apollo", "Artemis", "Ares", "Aphrodite", "Hephaestus", "Hermes", "Demeter", "Dionysus", "Hades", "Hestia", "Persephone", "Jupiter", "Juno", "Neptune", "Minerva", "Mars", "Venus", "Vulcan", "Bacchus", "Ceres", "Diana", "Vesta", "Eros", "Morpheus", "Nemesis", "Aurora"]
+          },
+          {
+            "id": "knots",
+            "name": "Knots",
+            "difficulty": 3,
+            "notWith": ["sailing-terms"],
+            "goodWith": ["herbs-spices"],
+            "items": ["Bowline", "Sheepshank", "Clove hitch", "Reef knot", "Granny knot", "Figure of eight", "Sheet bend", "Rolling hitch", "Timber hitch", "Prusik", "Alpine butterfly", "Monkey's fist", "Turk's head", "Carrick bend", "Cow hitch", "Constrictor", "Half Windsor", "Four-in-hand", "Zeppelin bend", "Blood knot", "Hangman's noose", "Cat's paw", "Square lashing", "Sailmaker's whipping", "Double fisherman's", "Thief knot", "Stevedore", "Bowline on a bight", "Bimini twist", "Palomar"]
+          },
+          {
+            "id": "cocktails",
+            "name": "Cocktails",
+            "difficulty": 2,
+            "items": ["Negroni", "Paloma", "Cosmopolitan", "Sidecar", "Old Fashioned", "Martini", "Margarita", "Mojito", "Daiquiri", "Piña colada", "Mai Tai", "Bloody Mary", "Moscow Mule", "Singapore Sling", "Long Island Iced Tea", "Tom Collins", "Whisky sour", "Mint julep", "Sazerac", "Caipirinha", "Bellini", "White Russian", "Dark 'n' Stormy", "Zombie", "Gimlet", "Bramble", "Screwdriver", "Harvey Wallbanger", "Rusty Nail", "Black Velvet"]
+          },
+          {
+            "id": "dog-breeds",
+            "name": "Dog breeds",
+            "difficulty": 1,
+            "notWith": ["islands"],
+            "items": ["Boxer", "Pointer", "Dalmatian", "Beagle", "Whippet", "Greyhound", "Saluki", "Borzoi", "Dachshund", "Rottweiler", "Dobermann", "Labrador", "Pomeranian", "Pekingese", "Chihuahua", "Corgi", "Bloodhound", "Great Dane", "St Bernard", "Schnauzer", "Poodle", "Pug", "Shih Tzu", "Samoyed", "Akita", "Husky", "Springer spaniel", "Border collie", "Airedale", "Weimaraner"]
+          },
+          {
+            "id": "shipping-forecast",
+            "name": "Shipping forecast areas, past and present",
+            "difficulty": 3,
+            "notWith": ["rivers", "islands"],
+            "items": ["Viking", "North Utsire", "South Utsire", "Forties", "Cromarty", "Forth", "Tyne", "Dogger", "Fisher", "German Bight", "Humber", "Dover", "Wight", "Portland", "Plymouth", "Biscay", "Trafalgar", "FitzRoy", "Lundy", "Fastnet", "Irish Sea", "Rockall", "Malin", "Hebrides", "Bailey", "Fair Isle", "Faeroes", "Southeast Iceland", "Finisterre", "Heligoland"]
+          },
+          {
+            "id": "tube-stations",
+            "name": "London Underground stations",
+            "difficulty": 2,
+            "notWith": ["sports-teams", "abba-songs", "car-brands"],
+            "goodWith": ["rocks", "bond-films"],
+            "items": ["Bank", "Angel", "Temple", "Oval", "Monument", "Embankment", "Blackfriars", "Goodge Street", "Cockfosters", "Mornington Crescent", "Piccadilly Circus", "Oxford Circus", "Seven Sisters", "Swiss Cottage", "Marble Arch", "Chalk Farm", "Burnt Oak", "Shepherd's Bush", "White City", "Tooting Bec", "Maida Vale", "Baker Street", "Bond Street", "Elephant & Castle", "St John's Wood", "Knightsbridge", "Pimlico", "Paddington", "Canada Water", "Elm Park"]
+          },
+          {
+            "id": "architecture",
+            "name": "Architectural terms",
+            "difficulty": 3,
+            "notWith": ["oxford-colleges", "sailing-terms"],
+            "goodWith": ["capital-cities", "punctuation"],
+            "items": ["Architrave", "Corbel", "Finial", "Pediment", "Cornice", "Frieze", "Entablature", "Pilaster", "Buttress", "Gargoyle", "Clerestory", "Cupola", "Portico", "Colonnade", "Loggia", "Spandrel", "Quoin", "Lintel", "Mullion", "Dado", "Plinth", "Capital", "Keystone", "Voussoir", "Apse", "Transept", "Tympanum", "Mansard", "Gable", "Balustrade"]
+          },
+          {
+            "id": "dickens-characters",
+            "name": "Dickens characters",
+            "difficulty": 2,
+            "goodWith": ["poets"],
+            "items": ["Fagin", "Bill Sikes", "The Artful Dodger", "Mr Bumble", "Ebenezer Scrooge", "Bob Cratchit", "Tiny Tim", "Jacob Marley", "Uriah Heep", "Mr Micawber", "Betsey Trotwood", "Pip", "Miss Havisham", "Magwitch", "Estella", "Joe Gargery", "Wackford Squeers", "Smike", "Little Nell", "Daniel Quilp", "Sam Weller", "Sydney Carton", "Madame Defarge", "Mr Gradgrind", "Seth Pecksniff", "Lady Dedlock", "Inspector Bucket", "Mrs Gamp", "Nancy", "Mr Pickwick"]
+          },
+          {
+            "id": "bond-films",
+            "name": "James Bond films and characters",
+            "difficulty": 2,
+            "notWith": ["novels"],
+            "goodWith": ["poker-terms"],
+            "items": ["Dr. No", "From Russia with Love", "Goldfinger", "Thunderball", "You Only Live Twice", "On Her Majesty's Secret Service", "Diamonds Are Forever", "Live and Let Die", "The Man with the Golden Gun", "The Spy Who Loved Me", "Moonraker", "For Your Eyes Only", "Octopussy", "A View to a Kill", "The Living Daylights", "Licence to Kill", "GoldenEye", "Tomorrow Never Dies", "The World Is Not Enough", "Die Another Day", "Casino Royale", "Quantum of Solace", "Skyfall", "Spectre", "No Time to Die", "Blofeld", "Oddjob", "Moneypenny", "Scaramanga", "Felix Leiter"]
+          },
+          {
+            "id": "cricket-terms",
+            "name": "Cricket terms",
+            "difficulty": 2,
+            "notWith": ["hats", "sports-equipment"],
+            "goodWith": ["poker-terms"],
+            "items": ["Googly", "Yorker", "Doosra", "Silly mid-off", "Gully", "Third man", "Cover drive", "Square leg", "Leg before wicket", "Maiden over", "Golden duck", "Nightwatchman", "Bouncer", "Full toss", "Beamer", "Follow-on", "Declaration", "Innings", "Stumped", "Hat-trick", "Sticky wicket", "No-ball", "Mankad", "Duckworth-Lewis", "Sledging", "Reverse sweep", "Off break", "Popping crease", "Howzat", "Tail-ender"]
+          },
+          {
+            "id": "constellations",
+            "name": "Constellations",
+            "difficulty": 2,
+            "items": ["Orion", "Cassiopeia", "Andromeda", "Perseus", "Pegasus", "Ursa Major", "Cygnus", "Lyra", "Aquila", "Draco", "Hercules", "Boötes", "Corona Borealis", "Leo", "Taurus", "Gemini", "Scorpius", "Sagittarius", "Capricornus", "Aquarius", "Pisces", "Aries", "Virgo", "Libra", "Ophiuchus", "Centaurus", "Crux", "Canis Major", "Cepheus", "Auriga"]
+          },
+          {
+            "id": "elements",
+            "name": "Chemical elements",
+            "difficulty": 1,
+            "items": ["Hydrogen", "Carbon", "Nitrogen", "Oxygen", "Fluorine", "Neon", "Silicon", "Phosphorus", "Chlorine", "Argon", "Manganese", "Cobalt", "Zinc", "Arsenic", "Krypton", "Tungsten", "Radon", "Xenon", "Iodine", "Antimony", "Boron", "Bromine", "Beryllium", "Zirconium", "Titanium", "Polonium", "Promethium", "Francium", "Plutonium", "Einsteinium"]
+          },
+          {
+            "id": "poker-terms",
+            "name": "Poker terms",
+            "difficulty": 3,
+            "goodWith": ["rivers"],
+            "items": ["Flop", "River", "Big blind", "Ante", "All-in", "Bluff", "Showdown", "Royal flush", "Full house", "Two pair", "High card", "Kicker", "Pocket rockets", "Tell", "Tilt", "Bad beat", "Rake", "Muck", "Button", "Gutshot", "The nuts", "Under the gun", "Pot odds", "Burn card", "Slow play", "Limp", "Whale", "Texas hold 'em", "Dead man's hand", "Big slick"]
+          },
+          {
+            "id": "breads",
+            "name": "Breads",
+            "difficulty": 2,
+            "notWith": ["christmas-foods"],
+            "goodWith": ["cheeses"],
+            "items": ["Baguette", "Ciabatta", "Focaccia", "Sourdough", "Brioche", "Challah", "Pumpernickel", "Naan", "Chapati", "Pitta", "Bagel", "Pretzel", "Soda bread", "Bloomer", "Cob", "Bap", "Stottie", "Crumpet", "Tiger bread", "Fougasse", "Lavash", "Injera", "Tortilla", "Cornbread", "Matzo", "Damper", "Farl", "Paratha", "Grissini", "English muffin"]
+          },
+          {
+            "id": "punctuation",
+            "name": "Punctuation and typographical marks",
+            "difficulty": 2,
+            "items": ["Full stop", "Comma", "Semicolon", "Colon", "Question mark", "Apostrophe", "Hyphen", "Em dash", "Ellipsis", "Ampersand", "Asterisk", "Backslash", "Tilde", "Caret", "Pilcrow", "Octothorpe", "Interrobang", "Guillemet", "Obelus", "Dagger", "Parenthesis", "Chevron", "Umlaut", "Cedilla", "Circumflex", "Underscore", "Manicule", "Asterism", "Macron", "Tittle"]
           }
         ];
     </script>
@@ -871,6 +1043,9 @@
         }
         const CATS = validate(CATEGORY_DATA);
         const catById = new Map(CATS.map(c => [c.id, c]));
+        for (const cat of CATS) for (const key of ['notWith', 'goodWith']) for (const id of cat[key] || []) {
+            if (!catById.has(id)) console.warn(`Common Thread: "${cat.name}" names an unknown category "${id}" in ${key}`);
+        }
 
         // ---------- storage ----------
 
@@ -933,15 +1108,31 @@
         // width and the neighbours stay put. The full label is in the hover/selection popover.
         const shortLabel = n => n.name || game.items[n.members[0]].text;
 
+        // True if either category names the other in its notWith / goodWith list.
+        const paired = (a, b, key) => (a[key] || []).includes(b.id) || (b[key] || []).includes(a.id);
+
         function pickCats(seed, count, avoid) {
             const all = shuffled(CATS, makeRng(seed + ':cats'));
+            // Unplayed categories come first; within each half the seed decides.
             const order = all.filter(c => !avoid.has(c.id)).concat(all.filter(c => avoid.has(c.id)));
-            // Categories whose members overlap ("notWith") never go in the same game.
-            const clash = (a, b) => (a.notWith || []).includes(b.id) || (b.notWith || []).includes(a.id);
             const picked = [];
-            for (const c of order) {
-                if (picked.length === count) break;
-                if (!picked.some(p => clash(p, c))) picked.push(c);
+            // Categories whose members overlap ("notWith") never go in the same game.
+            const free = c => !picked.includes(c) && !picked.some(p => paired(p, c, 'notWith'));
+            while (picked.length < count) {
+                let pool = order.filter(free);
+                if (!pool.length) break;
+                // One easy category to start from and one hard one to finish on:
+                // once the open places are all spoken for, only those may be drawn.
+                const owed = [1, 3].filter(d => !picked.some(p => p.difficulty === d) && pool.some(c => c.difficulty === d));
+                if (owed.length >= count - picked.length) pool = pool.filter(c => owed.includes(c.difficulty));
+                // Every other pick is, where possible, a category easily confused with
+                // one already chosen ("goodWith"), but never a played one over an unplayed.
+                if (picked.length % 2) {
+                    const fresh = avoid.has(pool[0].id);
+                    const partner = pool.find(c => avoid.has(c.id) === fresh && picked.some(p => paired(p, c, 'goodWith')));
+                    if (partner) pool = [partner];
+                }
+                picked.push(pool[0]);
             }
             return picked;
         }
