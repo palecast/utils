@@ -33,7 +33,7 @@ npx serve .
 - `dc-single-line.html` — DC Single-Line Designer: electrical single-line diagrams for 5–50 MW data centres with a power-balance solver, scenarios, Sankey and PUE (see below)
 - `dc-single-line-guide.html` — Static how-to guide for the DC Single-Line Designer, linked from its header Help button
 - `dc-cross-connect.html` — DC Cross-Connects: register of cross-connects with hop trace, panel port maps and a room overlay (see below)
-- `common-thread.html` — Common Thread, a word-grouping game. The `CATEGORY_DATA` array in its first `<script>` block feeds the whole game: add a category there (unique permanent id, exactly 30 items, none that could belong to another category) and nothing else changes. Invalid categories are skipped with a console warning. `?debug` exposes `window.commonThread` for testing
+- `common-thread.html` — Common Thread, a word-grouping game. The `CATEGORY_DATA` array in its first `<script>` block feeds the whole game: add a category there (unique permanent id, exactly 30 items, none that could belong to another category) and nothing else changes. Two categories whose members genuinely overlap (Oxford and Cambridge colleges) name each other in an optional `notWith` list, and `pickCats()` never puts them in the same game. Invalid categories are skipped with a console warning. `?debug` exposes `window.commonThread` for testing
 - `dc-inventory.html` — **Obsolete**: unmaintained, deliberately absent from `index.html` (role-gated in `staticwebapp.config.json`); do not extend
 
 ### DC Room Viewer: 2D plan vs 3D view

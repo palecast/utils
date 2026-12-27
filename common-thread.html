@@ -484,6 +484,11 @@
              - items: exactly 30
              - no item that could legitimately belong to another category. Near-miss
                decoys ("Saffron" / "Saffron milk cap") are deliberate and fine.
+             - notWith (optional): ids of categories this one must never share a
+               game with, for pairs whose members genuinely overlap. "Trinity" is
+               listed under Cambridge only but is an Oxford college too, so the
+               two college categories are kept apart. One side naming the other
+               is enough.
            A category with the wrong number of items, or with an item an earlier
            category already uses, is skipped with a console warning at load. */
         const CATEGORY_DATA = [
@@ -515,13 +520,13 @@
             "id": "sailing-terms",
             "name": "Sailing terms",
             "difficulty": 2,
-            "items": ["Halyard", "Mainsheet", "Spinnaker", "Boom vang", "Keel", "Rudder", "Tiller", "Starboard", "Leeward", "Windward", "Luffing", "Reefing", "Close-hauled", "Broad reach", "In irons", "Heeling", "Forestay", "Backstay", "Shrouds", "Winch", "Gunwale", "Transom", "Bowsprit", "Centreboard", "Jib", "Mizzen", "Gybe", "Fathom", "Kedge anchor", "Telltales"]
+            "items": ["Halyard", "Mainsheet", "Spinnaker", "Boom vang", "Keel", "Rudder", "Tiller", "Starboard", "Leeward", "Windward", "Luffing", "Reefing", "Close-hauled", "Broad reach", "In irons", "Heeling", "Forestay", "Backstay", "Shrouds", "Winch", "Gunwale", "Transom", "Bowsprit", "Centreboard", "Jib", "Mizzen", "Gybe", "Topsail", "Kedge anchor", "Telltales"]
           },
           {
             "id": "cooking",
             "name": "Cooking implements and methods",
             "difficulty": 2,
-            "items": ["Whisk", "Colander", "Spatula", "Ladle", "Mandoline", "Wok", "Skillet", "Dutch oven", "Pestle and mortar", "Zester", "Rolling pin", "Bain-marie", "Sauté", "Braise", "Poach", "Blanch", "Julienne", "Deglaze", "Flambé", "Simmer", "Sear", "Confit", "Sous vide", "Baste", "Parboil", "Knead", "Emulsify", "Ramekin", "Cleaver", "Griddle"]
+            "items": ["Grater", "Colander", "Spatula", "Ladle", "Mandoline", "Wok", "Skillet", "Dutch oven", "Pestle and mortar", "Zester", "Rolling pin", "Bain-marie", "Sauté", "Braise", "Poach", "Blanch", "Julienne", "Deglaze", "Flambé", "Simmer", "Sear", "Confit", "Sous vide", "Baste", "Parboil", "Knead", "Emulsify", "Ramekin", "Cleaver", "Griddle"]
           },
           {
             "id": "wines-spirits",
@@ -599,7 +604,7 @@
             "id": "african-countries",
             "name": "Countries in Africa",
             "difficulty": 1,
-            "items": ["Mali", "Togo", "Benin", "Ghana", "Kenya", "Uganda", "Rwanda", "Burundi", "Tanzania", "Malawi", "Zambia", "Zimbabwe", "Botswana", "Namibia", "Angola", "Mozambique", "Madagascar", "Mauritius", "Eswatini", "Lesotho", "Ethiopia", "Eritrea", "Cameroon", "Somalia", "Tunisia", "Algeria", "Morocco", "Mauritania", "Burkina Faso", "Gabon"]
+            "items": ["Mali", "Togo", "Benin", "Ghana", "Kenya", "Uganda", "Rwanda", "Burundi", "Tanzania", "Malawi", "Zambia", "Zimbabwe", "Botswana", "Namibia", "Angola", "Mozambique", "Egypt", "Libya", "Eswatini", "Lesotho", "Ethiopia", "Eritrea", "Cameroon", "Somalia", "Tunisia", "Algeria", "Morocco", "Mauritania", "Burkina Faso", "Gabon"]
           },
           {
             "id": "poets",
@@ -641,7 +646,7 @@
             "id": "typefaces",
             "name": "Typefaces",
             "difficulty": 2,
-            "items": ["Helvetica", "Garamond", "Baskerville", "Futura", "Comic Sans", "Times New Roman", "Arial", "Verdana", "Bodoni", "Caslon", "Gill Sans", "Palatino", "Courier", "Calibri", "Cambria", "Rockwell", "Didot", "Franklin Gothic", "Optima", "Frutiger", "Univers", "Impact", "Tahoma", "Trebuchet", "Papyrus", "Wingdings", "Century Gothic", "Bookman", "Avenir", "Sabon"]
+            "items": ["Helvetica", "Garamond", "Baskerville", "Futura", "Comic Sans", "Times New Roman", "Arial", "Verdana", "Bodoni", "Caslon", "Gill Sans", "Palatino", "Courier", "Calibri", "Cambria", "Rockwell", "Didot", "Franklin Gothic", "Optima", "Frutiger", "Univers", "Impact", "Tahoma", "Trebuchet", "Lucida", "Wingdings", "Century Gothic", "Bookman", "Avenir", "Sabon"]
           },
           {
             "id": "moons",
@@ -659,7 +664,81 @@
             "id": "chess-terms",
             "name": "Chess terms",
             "difficulty": 2,
-            "items": ["Gambit", "Zugzwang", "En passant", "Castling", "Fianchetto", "Stalemate", "Checkmate", "Zwischenzug", "Endgame", "Blunder", "Rook", "Bishop", "Knight", "Pawn", "Sicilian Defence", "Ruy Lopez", "Tempo", "Discovered check", "Perpetual check", "Grandmaster", "Kingside", "Back-rank mate", "Smothered mate", "Fool's mate", "Scholar's mate", "Patzer", "Passed pawn", "Underpromotion", "Threefold repetition", "Caro-Kann"]
+            "items": ["Gambit", "Zugzwang", "En passant", "Castling", "Fianchetto", "Stalemate", "Checkmate", "Zwischenzug", "Endgame", "Blunder", "Rook", "Bishop", "Knight", "Pawn", "Sicilian Defence", "Ruy Lopez", "Fifty-move rule", "Discovered check", "Perpetual check", "Grandmaster", "Kingside", "Back-rank mate", "Smothered mate", "Fool's mate", "Scholar's mate", "Patzer", "Passed pawn", "Underpromotion", "Threefold repetition", "Caro-Kann"]
+          },
+          {
+            "id": "currencies",
+            "name": "Currencies, ancient and modern",
+            "difficulty": 2,
+            "items": ["Dollar", "Euro", "Yen", "Yuan", "Rupee", "Rouble", "Peso", "Franc", "Lira", "Krona", "Zloty", "Forint", "Dinar", "Dirham", "Rupiah", "Baht", "Ringgit", "Rand", "Naira", "Kwacha", "Shilling", "Guilder", "Drachma", "Denarius", "Sestertius", "Ducat", "Florin", "Groat", "Farthing", "Doubloon"]
+          },
+          {
+            "id": "weights-measures",
+            "name": "Weights and measures",
+            "difficulty": 2,
+            "items": ["Ounce", "Hundredweight", "Carat", "Furlong", "Cubit", "Bushel", "Peck", "Gallon", "Quart", "Pint", "Firkin", "Hogshead", "Scruple", "Pennyweight", "Acre", "Hectare", "Kilogram", "Tonne", "Litre", "Fathom", "League", "Parsec", "Light-year", "Chain", "Mile", "Inch", "Stone", "Kilderkin", "Rood", "Millimetre"]
+          },
+          {
+            "id": "fabrics",
+            "name": "Fabrics",
+            "difficulty": 2,
+            "items": ["Denim", "Corduroy", "Velvet", "Satin", "Silk", "Chiffon", "Taffeta", "Organza", "Tulle", "Muslin", "Calico", "Gingham", "Seersucker", "Chintz", "Chambray", "Poplin", "Twill", "Gabardine", "Cashmere", "Mohair", "Damask", "Brocade", "Chenille", "Hessian", "Linen", "Georgette", "Velour", "Moleskin", "Worsted", "Jacquard"]
+          },
+          {
+            "id": "ballroom-dancing",
+            "name": "Ballroom dancing terms",
+            "difficulty": 3,
+            "items": ["Waltz", "Foxtrot", "Quickstep", "Tango", "Rumba", "Samba", "Cha-cha-cha", "Paso doble", "Jive", "Viennese waltz", "Chassé", "Fleckerl", "Feather step", "Natural turn", "Reverse turn", "Promenade position", "Telemark", "Hesitation change", "Contra check", "Heel turn", "Spin turn", "Lock step", "Fallaway", "Oversway", "Rise and fall", "Closed hold", "Line of dance", "Cucaracha", "Double reverse spin", "Impetus turn"]
+          },
+          {
+            "id": "native-american-nations",
+            "name": "Native American tribes and nations",
+            "difficulty": 2,
+            "items": ["Cherokee", "Navajo", "Sioux", "Apache", "Comanche", "Mohican", "Iroquois", "Mohawk", "Seminole", "Choctaw", "Chickasaw", "Shawnee", "Pawnee", "Hopi", "Zuni", "Blackfoot", "Lakota", "Ojibwe", "Cree", "Huron", "Arapaho", "Kiowa", "Osage", "Shoshone", "Paiute", "Tlingit", "Haida", "Algonquin", "Narragansett", "Wampanoag"]
+          },
+          {
+            "id": "archaeology",
+            "name": "Archaeological terms",
+            "difficulty": 3,
+            "items": ["Stratigraphy", "Potsherd", "Midden", "Tumulus", "Long barrow", "Cairn", "Dolmen", "Menhir", "Henge", "Cist", "Artefact", "Radiocarbon dating", "Dendrochronology", "Stele", "Ossuary", "Sarcophagus", "Necropolis", "Hypocaust", "Petroglyph", "Megalith", "Microlith", "Hand axe", "Posthole", "Hillfort", "Crannog", "Cropmark", "Spoil heap", "Grave goods", "Hoard", "Test pit"]
+          },
+          {
+            "id": "islands",
+            "name": "Islands",
+            "difficulty": 1,
+            "items": ["Borneo", "Sumatra", "Java", "Tasmania", "Greenland", "Iceland", "Sicily", "Sardinia", "Corsica", "Crete", "Cyprus", "Rhodes", "Corfu", "Majorca", "Ibiza", "Tenerife", "Skye", "Mull", "Anglesey", "Lindisfarne", "Zanzibar", "Honshu", "Hokkaido", "Bali", "Tahiti", "Maui", "Hispaniola", "Barbados", "Newfoundland", "Elba"]
+          },
+          {
+            "id": "fish",
+            "name": "Fish",
+            "difficulty": 1,
+            "items": ["Cod", "Haddock", "Salmon", "Trout", "Mackerel", "Herring", "Sardine", "Anchovy", "Tuna", "Halibut", "Turbot", "Plaice", "Sea bass", "Bream", "Carp", "Pike", "Roach", "Tench", "Barbel", "Sturgeon", "Swordfish", "Marlin", "Barracuda", "Piranha", "Stickleback", "Minnow", "Pollock", "Whiting", "Hake", "Monkfish"]
+          },
+          {
+            "id": "stars",
+            "name": "Stars",
+            "difficulty": 3,
+            "items": ["Sirius", "Vega", "Rigel", "Betelgeuse", "Polaris", "Altair", "Deneb", "Antares", "Arcturus", "Capella", "Spica", "Aldebaran", "Procyon", "Canopus", "Achernar", "Regulus", "Castor", "Pollux", "Bellatrix", "Mizar", "Alcor", "Fomalhaut", "Algol", "Mira", "Dubhe", "Alnitak", "Alnilam", "Mintaka", "Saiph", "Thuban"]
+          },
+          {
+            "id": "oxford-colleges",
+            "name": "Oxford colleges",
+            "difficulty": 3,
+            "notWith": ["cambridge-colleges"],
+            "items": ["All Souls", "Balliol", "Brasenose", "Christ Church", "Exeter", "Green Templeton", "Harris Manchester", "Hertford", "Keble", "Kellogg", "Lady Margaret Hall", "Linacre", "Magdalen", "Mansfield", "Merton", "Nuffield", "Oriel", "Reuben", "St Anne's", "St Antony's", "St Catherine's", "St Cross", "St Edmund Hall", "St Hilda's", "St Hugh's", "St Peter's", "Somerville", "University", "Wadham", "Worcester"]
+          },
+          {
+            "id": "cambridge-colleges",
+            "name": "Cambridge colleges",
+            "difficulty": 3,
+            "notWith": ["oxford-colleges"],
+            "items": ["Christ's", "Churchill", "Clare", "Clare Hall", "Corpus Christi", "Darwin", "Downing", "Emmanuel", "Fitzwilliam", "Girton", "Gonville and Caius", "Homerton", "Hughes Hall", "Jesus", "King's", "Lucy Cavendish", "Magdalene", "Murray Edwards", "Newnham", "Pembroke", "Peterhouse", "Queens'", "Robinson", "St Catharine's", "St Edmund's", "Selwyn", "Sidney Sussex", "Trinity", "Trinity Hall", "Wolfson"]
+          },
+          {
+            "id": "car-brands",
+            "name": "Motor car brands",
+            "difficulty": 1,
+            "items": ["Ford", "Toyota", "Honda", "Nissan", "Mazda", "Subaru", "Volkswagen", "Audi", "Porsche", "Vauxhall", "Rolls-Royce", "Bentley", "Jaguar", "Aston Martin", "Lotus", "Chevrolet", "Ferrari", "Lamborghini", "Maserati", "Alfa Romeo", "Fiat", "Peugeot", "Renault", "Citroën", "Bugatti", "Volvo", "Saab", "Škoda", "Hyundai", "Cadillac"]
           }
         ];
     </script>
@@ -856,9 +935,15 @@
 
         function pickCats(seed, count, avoid) {
             const all = shuffled(CATS, makeRng(seed + ':cats'));
-            const fresh = all.filter(c => !avoid.has(c.id));
-            const rest = all.filter(c => avoid.has(c.id));
-            return fresh.concat(rest).slice(0, count);
+            const order = all.filter(c => !avoid.has(c.id)).concat(all.filter(c => avoid.has(c.id)));
+            // Categories whose members overlap ("notWith") never go in the same game.
+            const clash = (a, b) => (a.notWith || []).includes(b.id) || (b.notWith || []).includes(a.id);
+            const picked = [];
+            for (const c of order) {
+                if (picked.length === count) break;
+                if (!picked.some(p => clash(p, c))) picked.push(c);
+            }
+            return picked;
         }
 
         function buildGame(seed, cats) {
