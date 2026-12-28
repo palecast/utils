@@ -306,6 +306,12 @@
         .count input:checked + span { background: var(--surface); border-color: var(--accent); }
         .count input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 
+        .daily { display: flex; align-items: center; gap: 12px; background: var(--tint); border-radius: 12px; padding: 12px 16px; margin: 12px 0 16px; }
+        .daily div { flex: 1; font-size: 13px; color: var(--text-muted); }
+        .daily b { display: block; font-size: 14px; font-weight: 600; color: var(--text); }
+        #sum-mix-box h3 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+        #sum-mix li { color: var(--text-muted); }
+        #sum-mix b { font-weight: 500; color: var(--text); }
         .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
         .summary-grid div { background: var(--tint); border-radius: 12px; padding: 12px 8px; text-align: center; font-size: 12px; color: var(--text-muted); }
         .summary-grid b { display: block; font-size: 1.25rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -446,7 +452,11 @@
 
     <dialog id="dlg-new" aria-labelledby="new-title">
         <h2 id="new-title">New game</h2>
-        <p>How many hidden categories? Each one adds 30 items to the board.</p>
+        <div class="daily">
+            <div><b id="daily-title">Today's puzzle</b><span id="daily-line"></span></div>
+            <button class="btn outline" id="btn-daily">Play</button>
+        </div>
+        <p>Or start a random game. How many hidden categories? Each one adds 30 items to the board.</p>
         <fieldset id="counts"><legend>Categories</legend></fieldset>
         <p id="best-line"></p>
         <div class="actions">
@@ -469,6 +479,10 @@
         <h2 id="sum-title"></h2>
         <div class="summary-grid" id="sum-grid"></div>
         <ul id="sum-cats"></ul>
+        <div id="sum-mix-box" hidden>
+            <h3>What fooled you</h3>
+            <ul id="sum-mix"></ul>
+        </div>
         <div class="actions">
             <button class="btn outline" data-close>See the board</button>
             <button class="btn outline" id="btn-copy-result">Copy result</button>
@@ -491,8 +505,9 @@
                ("... turn"), and no item that contains the category's name.
              - notWith (optional): ids of categories this one must never share a
                game with, for pairs whose members genuinely overlap. "Trinity" is
-               listed under Cambridge only but is an Oxford college too, so the
-               two college categories are kept apart. It also covers an item
+               an Oxford college and a Cambridge one, so the two college
+               categories are kept apart, and only such a pair may list the
+               same item. It also covers an item
                here that belongs in the other category without being listed
                there ("Rook" is a chess term and a bird). One side naming the
                other is enough.
@@ -501,7 +516,10 @@
                About every other category in a game is drawn from the partners
                of those already chosen. One side naming the other is enough.
            A category with the wrong number of items, or with an item an earlier
-           category already uses, is skipped with a console warning at load. */
+           category already uses (unless notWith keeps the two apart), is skipped
+           with a console warning at load. Opening the page with ?debug also runs
+           a form check that warns about shared suffixes, repeated words and
+           items that use a word from the category's name. */
         const CATEGORY_DATA = [
           {
             "id": "sports-teams",
@@ -513,7 +531,7 @@
             "id": "number-theory",
             "name": "Terms from number theory",
             "difficulty": 2,
-            "items": ["Twin primes", "Partition", "Perfect number", "Totient", "Modulus", "Congruence", "Bézout's identity", "Diophantine equation", "Sieve of Eratosthenes", "Coprime", "Greatest common divisor", "Fermat's Little Theorem", "Goldbach conjecture", "Riemann zeta function", "Euclidean algorithm", "Chinese remainder theorem", "Pell's equation", "Amicable numbers", "Primitive root", "Legendre symbol", "Quadratic reciprocity", "Möbius function", "Emirp", "Pythagorean triple", "Continued fraction", "Aliquot sequence", "Repunit", "Sophie Germain prime", "Gaussian integer", "Primorial"]
+            "items": ["Twin primes", "Partition", "Collatz conjecture", "Totient", "Modulus", "Congruence", "Bézout's identity", "Diophantine equation", "Sieve of Eratosthenes", "Coprime", "Greatest common divisor", "Fermat's Little Theorem", "Goldbach conjecture", "Riemann zeta function", "Euclidean algorithm", "Chinese remainder theorem", "Pell's equation", "Lucas sequence", "Primitive root", "Legendre symbol", "Quadratic reciprocity", "Möbius function", "Emirp", "Pythagorean triple", "Continued fraction", "Aliquot sequence", "Repunit", "Sophie Germain prime", "Gaussian integer", "Primorial"]
           },
           {
             "id": "christmas-foods",
@@ -525,7 +543,7 @@
             "id": "olympic-sports",
             "name": "Olympic sports",
             "difficulty": 1,
-            "items": ["Archery", "Badminton", "Fencing", "Judo", "Taekwondo", "Triathlon", "Modern pentathlon", "Water polo", "Handball", "Karate", "Rowing", "Canoe slalom", "Dressage", "Golf", "Rhythmic gymnastics", "Artistic swimming", "Diving", "Table tennis", "Beach volleyball", "BMX racing", "Skateboarding", "Sport climbing", "Surfing", "Curling", "Biathlon", "Figure skating", "Nordic combined", "Rugby sevens", "Ski jumping", "Hockey"]
+            "items": ["Archery", "Badminton", "Fencing", "Judo", "Taekwondo", "Triathlon", "Modern pentathlon", "Water polo", "Handball", "Karate", "Rowing", "Canoe slalom", "Dressage", "Golf", "Rhythmic gymnastics", "Artistic swimming", "Diving", "Table tennis", "Beach volleyball", "Football", "Skateboarding", "Basketball", "Surfing", "Curling", "Biathlon", "Figure skating", "Nordic combined", "Rugby sevens", "Ski jumping", "Hockey"]
           },
           {
             "id": "sailing-terms",
@@ -666,7 +684,7 @@
             "name": "Hats",
             "difficulty": 2,
             "goodWith": ["fabrics", "mushrooms"],
-            "items": ["Fedora", "Trilby", "Bowler", "Fez", "Beret", "Stetson", "Homburg", "Deerstalker", "Boater", "Sombrero", "Tam o' shanter", "Balaclava", "Bonnet", "Beanie", "Busby", "Top hat", "Turban", "Tricorne", "Mortarboard", "Pillbox", "Ushanka", "Kepi", "Toque", "Fascinator", "Flat cap", "Biretta", "Shako", "Pith helmet", "Panama hat", "Bicorne"]
+            "items": ["Fedora", "Trilby", "Bowler", "Fez", "Beret", "Stetson", "Homburg", "Deerstalker", "Boater", "Sombrero", "Tam o' shanter", "Balaclava", "Bonnet", "Beanie", "Busby", "Stovepipe", "Turban", "Tricorne", "Mortarboard", "Pillbox", "Ushanka", "Kepi", "Toque", "Fascinator", "Flat cap", "Biretta", "Shako", "Pith helmet", "Panama", "Bicorne"]
           },
           {
             "id": "typefaces",
@@ -759,7 +777,7 @@
             "difficulty": 3,
             "notWith": ["cambridge-colleges"],
             "goodWith": ["tube-stations"],
-            "items": ["All Souls", "Balliol", "Brasenose", "Christ Church", "Exeter", "Green Templeton", "Harris Manchester", "Hertford", "Keble", "Kellogg", "Lady Margaret Hall", "Linacre", "Magdalen", "Mansfield", "Merton", "Nuffield", "Oriel", "Reuben", "St Anne's", "Queen's", "St Catherine's", "New", "St Edmund Hall", "St Hilda's", "St Hugh's", "St Peter's", "Somerville", "University", "Wadham", "Worcester"]
+            "items": ["All Souls", "Balliol", "Brasenose", "Christ Church", "Exeter", "Green Templeton", "Harris Manchester", "Hertford", "Keble", "Kellogg", "Lady Margaret Hall", "Linacre", "Magdalen", "Mansfield", "Merton", "Nuffield", "Oriel", "Reuben", "St Anne's", "Queen's", "St Catherine's", "New", "St Edmund Hall", "Pembroke", "Trinity", "Jesus", "Somerville", "University", "Wadham", "Worcester"]
           },
           {
             "id": "cambridge-colleges",
@@ -794,7 +812,7 @@
             "name": "Rocks",
             "difficulty": 3,
             "goodWith": ["elements"],
-            "items": ["Granite", "Basalt", "Gneiss", "Schist", "Andesite", "Rhyolite", "Quartzite", "Dolerite", "Diorite", "Gabbro", "Obsidian", "Pumice", "Sandstone", "Limestone", "Mudstone", "Shale", "Slate", "Marble", "Chalk", "Flint", "Chert", "Tuff", "Breccia", "Conglomerate", "Peridotite", "Syenite", "Anthracite", "Travertine", "Hornfels", "Pegmatite"]
+            "items": ["Granite", "Basalt", "Gneiss", "Schist", "Andesite", "Rhyolite", "Quartzite", "Dolerite", "Diorite", "Gabbro", "Obsidian", "Pumice", "Sandstone", "Limestone", "Mudstone", "Shale", "Slate", "Marble", "Chalk", "Flint", "Chert", "Tuff", "Breccia", "Conglomerate", "Peridotite", "Greywacke", "Anthracite", "Travertine", "Hornfels", "Gritstone"]
           },
           {
             "id": "birds",
@@ -818,7 +836,7 @@
             "difficulty": 3,
             "notWith": ["sailing-terms"],
             "goodWith": ["herbs-spices"],
-            "items": ["Bowline", "Sheepshank", "Clove hitch", "Reef knot", "Granny knot", "Figure of eight", "Sheet bend", "Rolling hitch", "Timber hitch", "Prusik", "Alpine butterfly", "Monkey's fist", "Turk's head", "Carrick bend", "Cow hitch", "Constrictor", "Half Windsor", "Four-in-hand", "Zeppelin bend", "Blood knot", "Hangman's noose", "Cat's paw", "Square lashing", "Sailmaker's whipping", "Double fisherman's", "Thief knot", "Stevedore", "Bowline on a bight", "Bimini twist", "Palomar"]
+            "items": ["Bowline", "Sheepshank", "Clove hitch", "Perfection loop", "Granny", "Figure of eight", "Sheet bend", "Rolling hitch", "Timber hitch", "Prusik", "Alpine butterfly", "Monkey's fist", "Turk's head", "Carrick bend", "Cow hitch", "Constrictor", "Half Windsor", "Four-in-hand", "Zeppelin bend", "Klemheist", "Hangman's noose", "Cat's paw", "Square lashing", "Sailmaker's whipping", "Double fisherman's", "Tom fool", "Stevedore", "Bowline on a bight", "Bimini twist", "Palomar"]
           },
           {
             "id": "cocktails",
@@ -861,7 +879,7 @@
             "name": "Dickens characters",
             "difficulty": 2,
             "goodWith": ["poets"],
-            "items": ["Fagin", "Bill Sikes", "The Artful Dodger", "Mr Bumble", "Ebenezer Scrooge", "Bob Cratchit", "Tiny Tim", "Jacob Marley", "Uriah Heep", "Mr Micawber", "Betsey Trotwood", "Pip", "Miss Havisham", "Magwitch", "Estella", "Joe Gargery", "Wackford Squeers", "Smike", "Little Nell", "Daniel Quilp", "Sam Weller", "Sydney Carton", "Madame Defarge", "Mr Gradgrind", "Seth Pecksniff", "Lady Dedlock", "Inspector Bucket", "Mrs Gamp", "Nancy", "Mr Pickwick"]
+            "items": ["Fagin", "Bill Sikes", "The Artful Dodger", "Mr Bumble", "Ebenezer Scrooge", "Bob Cratchit", "Tiny Tim", "Jacob Marley", "Uriah Heep", "Mr Micawber", "Betsey Trotwood", "Pip", "Miss Havisham", "Magwitch", "Estella", "Joe Gargery", "Wackford Squeers", "Smike", "Little Nell", "Daniel Quilp", "Sam Weller", "Sydney Carton", "Madame Defarge", "Thomas Gradgrind", "Seth Pecksniff", "Lady Dedlock", "Inspector Bucket", "Mrs Gamp", "Nancy", "Samuel Pickwick"]
           },
           {
             "id": "bond-films",
@@ -904,13 +922,119 @@
             "difficulty": 2,
             "notWith": ["christmas-foods"],
             "goodWith": ["cheeses"],
-            "items": ["Baguette", "Ciabatta", "Focaccia", "Sourdough", "Brioche", "Challah", "Pumpernickel", "Naan", "Chapati", "Pitta", "Bagel", "Pretzel", "Soda bread", "Bloomer", "Cob", "Bap", "Stottie", "Crumpet", "Tiger bread", "Fougasse", "Lavash", "Injera", "Tortilla", "Cornbread", "Matzo", "Damper", "Farl", "Paratha", "Grissini", "English muffin"]
+            "items": ["Baguette", "Ciabatta", "Focaccia", "Sourdough", "Brioche", "Challah", "Pumpernickel", "Naan", "Chapati", "Pitta", "Bagel", "Pretzel", "Boule", "Bloomer", "Cob", "Bap", "Stottie", "Crumpet", "Bialy", "Fougasse", "Lavash", "Injera", "Tortilla", "Cornbread", "Matzo", "Damper", "Farl", "Paratha", "Grissini", "English muffin"]
           },
           {
             "id": "punctuation",
             "name": "Punctuation and typographical marks",
             "difficulty": 2,
-            "items": ["Full stop", "Comma", "Semicolon", "Colon", "Question mark", "Apostrophe", "Hyphen", "Em dash", "Ellipsis", "Ampersand", "Asterisk", "Backslash", "Tilde", "Caret", "Pilcrow", "Octothorpe", "Interrobang", "Guillemet", "Obelus", "Dagger", "Parenthesis", "Chevron", "Umlaut", "Cedilla", "Circumflex", "Underscore", "Manicule", "Asterism", "Macron", "Tittle"]
+            "items": ["Full stop", "Comma", "Semicolon", "Colon", "Bullet", "Apostrophe", "Hyphen", "Em dash", "Ellipsis", "Ampersand", "Asterisk", "Backslash", "Tilde", "Caret", "Pilcrow", "Octothorpe", "Interrobang", "Guillemet", "Obelus", "Dagger", "Parenthesis", "Chevron", "Umlaut", "Cedilla", "Circumflex", "Underscore", "Manicule", "Asterism", "Macron", "Tittle"]
+          },
+          {
+            "id": "composers",
+            "name": "Composers",
+            "difficulty": 2,
+            "goodWith": ["poets", "painters", "musical-instruments"],
+            "items": ["Bach", "Handel", "Haydn", "Mozart", "Beethoven", "Schubert", "Chopin", "Liszt", "Brahms", "Wagner", "Verdi", "Puccini", "Tchaikovsky", "Dvořák", "Mahler", "Debussy", "Ravel", "Elgar", "Holst", "Britten", "Stravinsky", "Shostakovich", "Rachmaninov", "Sibelius", "Grieg", "Vivaldi", "Purcell", "Bartók", "Gershwin", "Satie"]
+          },
+          {
+            "id": "painters",
+            "name": "Painters",
+            "difficulty": 2,
+            "goodWith": ["poets"],
+            "items": ["Vermeer", "Rembrandt", "Turner", "Constable", "Hopper", "Whistler", "Bacon", "Caravaggio", "Rothko", "Monet", "Manet", "Cézanne", "Degas", "Renoir", "Gauguin", "Van Gogh", "Picasso", "Matisse", "Dalí", "Magritte", "Klimt", "Munch", "Goya", "Velázquez", "El Greco", "Botticelli", "Raphael", "Bruegel", "Dürer", "Holbein"]
+          },
+          {
+            "id": "roman-emperors",
+            "name": "Roman emperors",
+            "difficulty": 3,
+            "goodWith": ["greek-roman-gods", "constellations", "currencies"],
+            "items": ["Augustus", "Tiberius", "Caligula", "Probus", "Nero", "Galba", "Otho", "Vespasian", "Gallienus", "Domitian", "Nerva", "Trajan", "Hadrian", "Marcus Aurelius", "Commodus", "Caracalla", "Elagabalus", "Diocletian", "Constantine", "Julian", "Theodosius", "Valerian", "Aurelian", "Maximian", "Honorius", "Septimius Severus", "Antoninus Pius", "Pertinax", "Valens", "Vitellius"]
+          },
+          {
+            "id": "mythical-creatures",
+            "name": "Mythical creatures",
+            "difficulty": 2,
+            "notWith": ["heraldry"],
+            "goodWith": ["greek-roman-gods", "constellations"],
+            "items": ["Kraken", "Wyvern", "Selkie", "Golem", "Roc", "Griffin", "Basilisk", "Chimera", "Centaur", "Minotaur", "Banshee", "Djinn", "Yeti", "Sasquatch", "Leprechaun", "Gorgon", "Harpy", "Siren", "Sphinx", "Cyclops", "Manticore", "Unicorn", "Troll", "Werewolf", "Hippogriff", "Cockatrice", "Cerberus", "Wendigo", "Kobold", "Bunyip"]
+          },
+          {
+            "id": "bones",
+            "name": "Bones of the human body",
+            "difficulty": 2,
+            "goodWith": ["elements", "archaeology"],
+            "items": ["Femur", "Tibia", "Fibula", "Patella", "Clavicle", "Scapula", "Sternum", "Humerus", "Radius", "Ulna", "Coccyx", "Sacrum", "Axis", "Mandible", "Maxilla", "Hyoid", "Talus", "Calcaneus", "Scaphoid", "Lunate", "Hamate", "Capitate", "Pisiform", "Trapezium", "Cuboid", "Navicular", "Stapes", "Incus", "Vomer", "Ilium"]
+          },
+          {
+            "id": "heraldry",
+            "name": "Heraldry terms",
+            "difficulty": 3,
+            "notWith": ["obscure-colours", "punctuation"],
+            "goodWith": ["knots", "fabrics"],
+            "items": ["Gules", "Azure", "Sable", "Vert", "Or", "Argent", "Purpure", "Ermine", "Vair", "Fess", "Pale", "Bend", "Saltire", "Chief", "Bordure", "Canton", "Escutcheon", "Rampant", "Passant", "Couchant", "Sejant", "Dexter", "Sinister", "Blazon", "Crest", "Mantling", "Tincture", "Lozenge", "Roundel", "Martlet"]
+          },
+          {
+            "id": "winds-weather",
+            "name": "Winds and weather",
+            "difficulty": 2,
+            "goodWith": ["shipping-forecast", "sailing-terms"],
+            "items": ["Mistral", "Sirocco", "Cirrus", "Haboob", "Squall", "Zephyr", "Cumulus", "Stratus", "Nimbus", "Monsoon", "Derecho", "Foehn", "Bora", "Tramontana", "Levanter", "Harmattan", "Khamsin", "Simoom", "Williwaw", "Typhoon", "Cyclone", "Tornado", "Blizzard", "Sleet", "Drizzle", "Graupel", "Virga", "Haar", "Nor'easter", "Jet stream"]
+          },
+          {
+            "id": "programming-languages",
+            "name": "Programming languages",
+            "difficulty": 2,
+            "notWith": ["stars", "shipping-forecast", "birds", "islands"],
+            "goodWith": ["minerals", "number-theory"],
+            "items": ["Python", "Ruby", "Rust", "Pascal", "Ada", "Scheme", "Perl", "Kotlin", "Scala", "Haskell", "Lisp", "Cobol", "Fortran", "Basic", "Erlang", "Elixir", "Lua", "Smalltalk", "Prolog", "Crystal", "Groovy", "Clojure", "Logo", "Julia", "Go", "Eiffel", "Scratch", "Delphi", "Occam", "Squeak"]
+          },
+          {
+            "id": "desserts",
+            "name": "Desserts",
+            "difficulty": 1,
+            "notWith": ["christmas-foods"],
+            "goodWith": ["pasta-shapes", "cheeses", "breads"],
+            "items": ["Pavlova", "Baklava", "Cannoli", "Macaron", "Tiramisu", "Éclair", "Profiterole", "Panna cotta", "Zabaglione", "Crème brûlée", "Tarte Tatin", "Clafoutis", "Eton mess", "Knickerbocker glory", "Banoffee pie", "Spotted dick", "Treacle tart", "Cheesecake", "Brownie", "Blancmange", "Syllabub", "Baked Alaska", "Sachertorte", "Strudel", "Gulab jamun", "Mochi", "Churros", "Semifreddo", "Fool", "Cobbler"]
+          },
+          {
+            "id": "operas",
+            "name": "Operas",
+            "difficulty": 3,
+            "notWith": ["shakespeare-characters"],
+            "goodWith": ["composers", "beatles-songs", "tintin"],
+            "items": ["Tosca", "Aida", "Carmen", "Turandot", "Otello", "La Bohème", "La Traviata", "Rigoletto", "Il Trovatore", "Nabucco", "Madama Butterfly", "Don Giovanni", "The Magic Flute", "Così fan tutte", "The Marriage of Figaro", "The Barber of Seville", "Fidelio", "Lohengrin", "Tannhäuser", "Parsifal", "Tristan und Isolde", "Das Rheingold", "Salome", "Der Rosenkavalier", "Peter Grimes", "Porgy and Bess", "Pagliacci", "Norma", "Dido and Aeneas", "The Rake's Progress"]
+          },
+          {
+            "id": "workshop-tools",
+            "name": "Workshop tools",
+            "difficulty": 1,
+            "notWith": ["cocktails"],
+            "goodWith": ["cooking", "architecture"],
+            "items": ["Adze", "Awl", "Rasp", "Spokeshave", "Plane", "Chisel", "Mallet", "Bradawl", "Vice", "Spanner", "Hacksaw", "Tenon saw", "Pliers", "Pincers", "Sledgehammer", "Crowbar", "Trowel", "Spirit level", "Set square", "Plumb line", "Scriber", "Punch", "File", "Wrench", "Allen key", "Mole grips", "Auger", "Drawknife", "Froe", "G-clamp"]
+          },
+          {
+            "id": "card-games",
+            "name": "Card games",
+            "difficulty": 2,
+            "notWith": ["poker-terms"],
+            "goodWith": ["chess-terms", "cricket-terms"],
+            "items": ["Whist", "Canasta", "Cribbage", "Euchre", "Patience", "Hearts", "Bridge", "Gin rummy", "Bezique", "Pinochle", "Snap", "Baccarat", "Blackjack", "Pontoon", "Old Maid", "Spades", "Piquet", "Faro", "Skat", "Écarté", "Happy Families", "Beggar-my-neighbour", "Cheat", "Go Fish", "Newmarket", "Klondike", "Brag", "Crazy Eights", "Racing demon", "Vingt-et-un"]
+          },
+          {
+            "id": "collective-nouns",
+            "name": "Collective nouns for animals",
+            "difficulty": 3,
+            "goodWith": ["birds", "fish", "nonsense-words"],
+            "items": ["Murder", "Parliament", "Pride", "Murmuration", "Charm", "Unkindness", "Exaltation", "Gaggle", "Skein", "Shoal", "Covey", "Bevy", "Drove", "Mob", "Crash", "Tower", "Parade", "Ambush", "Sloth", "Skulk", "Business", "Conspiracy", "Mischief", "Clowder", "Bloat", "Dazzle", "Flamboyance", "Shiver", "Shrewdness", "Clutch"]
+          },
+          {
+            "id": "us-states",
+            "name": "US states",
+            "difficulty": 1,
+            "notWith": ["rivers"],
+            "goodWith": ["african-countries", "capital-cities", "native-american-nations"],
+            "items": ["Georgia", "Washington", "Virginia", "Montana", "Nevada", "Texas", "Maine", "Oregon", "Utah", "Idaho", "Ohio", "Vermont", "Wyoming", "Nebraska", "Arkansas", "Kentucky", "Tennessee", "Louisiana", "Florida", "Arizona", "Colorado", "Alaska", "Michigan", "New York", "Wisconsin", "Connecticut", "Massachusetts", "Maryland", "Pennsylvania", "Oklahoma"]
           }
         ];
     </script>
@@ -1018,6 +1142,8 @@
         // ---------- dataset ----------
 
         function validate(data) {
+            // Two categories that never share a game ("notWith") may list the same item.
+            const apart = (a, b) => (a.notWith || []).includes(b.id) || (b.notWith || []).includes(a.id);
             const seen = new Map(), ids = new Set(), good = [];
             for (const cat of data) {
                 const items = Array.isArray(cat.items) ? cat.items : [];
@@ -1030,13 +1156,13 @@
                     keys.forEach((k, i) => {
                         if (why) return;
                         if (own.has(k)) why = `lists "${items[i]}" twice`;
-                        else if (seen.has(k)) why = `"${items[i]}" is already in "${seen.get(k)}"`;
+                        else if ((seen.get(k) || []).some(c => !apart(c, cat))) why = `"${items[i]}" is already in "${seen.get(k).find(c => !apart(c, cat)).name}"`;
                         own.add(k);
                     });
                 }
                 if (why) { console.warn(`Common Thread: skipping category "${cat.name || cat.id}": ${why}`); continue; }
                 ids.add(cat.id);
-                keys.forEach(k => seen.set(k, cat.name));
+                keys.forEach(k => seen.set(k, (seen.get(k) || []).concat(cat)));
                 good.push(cat);
             }
             return good;
@@ -1058,7 +1184,9 @@
         function dropStore(key) {
             try { localStorage.removeItem(key); } catch { /* storage blocked: nothing was kept anyway */ }
         }
-        const record = Object.assign({ completed: [], best: {}, seenHelp: false }, readStore(HISTORY_KEY));
+        const record = Object.assign({ completed: [], best: {}, seenHelp: false, daily: null }, readStore(HISTORY_KEY));
+        // daily.last is the latest day (YYYYMMDD) whose puzzle was solved; streak counts the run of days ending there.
+        if (!record.daily || !/^\d{8}$/.test(record.daily.last)) record.daily = { last: '', streak: 0 };
 
         let saveTimer;
         function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); }
@@ -1069,7 +1197,7 @@
                 v: 1, seed: game.seed, cats: game.cats.map(c => c.id), print: game.print,
                 width: game.width, groupsMade: game.groupsMade, packs: game.packs,
                 correct: game.correct, mistakes: game.mistakes, hints: game.hints,
-                elapsed: Math.round(game.elapsed), over: game.over,
+                elapsed: Math.round(game.elapsed), over: game.over, mix: game.mix,
                 nodes: [...game.nodes.values()].map(n => ({
                     m: n.members, x: Math.round(n.x), y: Math.round(n.y), r: n.r,
                     ...(n.members.length > 1 && { t: n.tint, o: n.order, name: n.name }),
@@ -1143,7 +1271,10 @@
             return {
                 seed, cats, items, nodes: new Map(),
                 print: hash32(items.map(i => i.text).join('|')),
-                width: 0, groupsMade: 0, packs: 0, correct: 0, mistakes: 0, hints: 0, elapsed: 0, over: null
+                width: 0, groupsMade: 0, packs: 0, correct: 0, mistakes: 0, hints: 0, elapsed: 0, over: null,
+                // Mistakes by pair of categories, for the summary: "a-b" (indexes into cats,
+                // a < b) -> { n: how often, x, y: the first two items confused, one from each }.
+                mix: {}
             };
         }
 
@@ -1181,6 +1312,11 @@
                 if (used.size !== g.items.length) return false;
                 for (const k of ['width', 'groupsMade', 'packs', 'correct', 'mistakes', 'hints', 'elapsed']) g[k] = +s[k] || 0;
                 g.over = s.over === 'won' || s.over === 'gave-up' ? s.over : null;
+                for (const [k, m] of Object.entries(s.mix || {})) {
+                    const [a, b] = k.split('-').map(Number);
+                    if (!(a < b) || !m || g.items[m.x]?.cat !== cats[a] || g.items[m.y]?.cat !== cats[b]) continue;
+                    g.mix[`${a}-${b}`] = { n: Math.max(1, m.n | 0), x: m.x, y: m.y };
+                }
                 game = g;
             } catch { return false; }
             mountGame(false);
@@ -1615,12 +1751,22 @@
             const same = nodes.every(n => catOf(n) === catOf(target));
             selection.clear();
             pin = hover = null;
-            if (same) merge(nodes, target); else miss(nodes);
+            if (same) merge(nodes, target); else miss(nodes, target);
             save();
         }
 
-        function miss(nodes) {
+        function miss(nodes, target) {
             game.mistakes++;
+            // Remember which categories were taken for the target's, once per mistake each.
+            const home = game.cats.indexOf(catOf(target)), seen = new Set([home]);
+            for (const n of nodes) {
+                const c = game.cats.indexOf(catOf(n));
+                if (seen.has(c)) continue;
+                seen.add(c);
+                const [lo, hi] = home < c ? [target, n] : [n, target];
+                const key = `${Math.min(home, c)}-${Math.max(home, c)}`;
+                (game.mix[key] ||= { n: 0, x: lo.members[0], y: hi.members[0] }).n++;
+            }
             for (const n of nodes) {
                 for (const el of [els.get(n.id), cards.get(n.id)]) {
                     if (!el) continue;
@@ -1768,6 +1914,12 @@
                     time: Math.min(old.time ?? Infinity, Math.round(game.elapsed)),
                     mistakes: Math.min(old.mistakes ?? Infinity, game.mistakes)
                 };
+                // An old or a not-yet-due daily puzzle (from a link) leaves the streak alone.
+                const day = dailyOf(game), d = record.daily;
+                if (day && day > d.last && day <= dayKey()) {
+                    d.streak = d.last === dayBefore(day) ? d.streak + 1 : 1;
+                    d.last = day;
+                }
             }
             scroller.scrollTop = 0;
             saveNow();
@@ -1791,6 +1943,13 @@
                 .map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join('');
             $('sum-cats').innerHTML = game.cats.map(c =>
                 `<li>${escapeHtml(c.name)}${solved.has(c) ? '' : ' (not found)'}</li>`).join('');
+            const mixes = Object.entries(game.mix)
+                .map(([k, m]) => ({ ...m, pair: k.split('-').map(i => game.cats[i]) }))
+                .sort((p, q) => q.n - p.n).slice(0, 5);
+            $('sum-mix-box').hidden = !mixes.length;
+            $('sum-mix').innerHTML = mixes.map(m =>
+                `<li><b>${escapeHtml(m.pair[0].name)}</b> and <b>${escapeHtml(m.pair[1].name)}</b>, ${m.n === 1 ? 'once:' : m.n + ' times, first'} ` +
+                `${escapeHtml(game.items[m.x].text)} with ${escapeHtml(game.items[m.y].text)}</li>`).join('');
             openDialog($('dlg-summary'));
         }
 
@@ -1798,7 +1957,8 @@
             // Names are left out because the link lets the reader play the same puzzle.
             const found = doneNodes().length;
             return [
-                `Common Thread: ${game.cats.length} categories, ${game.items.length} items`,
+                (dailyOf(game) ? `Common Thread daily puzzle, ${dayLabel(dailyOf(game))}: ` : 'Common Thread: ') +
+                    `${game.cats.length} categories, ${game.items.length} items`,
                 game.over === 'won' ? `Solved in ${clock(game.elapsed)}` : `Gave up after ${clock(game.elapsed)} with ${found} of ${game.cats.length} found`,
                 `Mistakes: ${game.mistakes}`, `Accuracy: ${accuracy()}`, `Hints: ${game.hints}`,
                 `Same puzzle: ${puzzleUrl()}`
@@ -1836,7 +1996,7 @@
             const done = record.completed.filter(id => catById.has(id)).length;
             $('best-line').textContent = (b ? `Best time ${clock(b.time)}, fewest mistakes ${b.mistakes}. ` : '') +
                 `Categories completed so far: ${done} of ${CATS.length}.`;
-            $('btn-clear-history').disabled = !record.completed.length && !Object.keys(record.best).length;
+            $('btn-clear-history').disabled = !record.completed.length && !Object.keys(record.best).length && !record.daily.last;
         }
         $('counts').addEventListener('change', paintBest);
 
@@ -1844,17 +2004,56 @@
         // progress is a separate key and is left alone.
         $('btn-clear-history').addEventListener('click', async () => {
             const yes = await ask('Clear history?',
-                'This removes your completed categories and best results from this browser. It cannot be undone.' +
+                'This removes your completed categories, best results and daily streak from this browser. It cannot be undone.' +
                 (underway() ? ' The game in progress is kept.' : ''), 'Clear history', 'Cancel');
             if (!yes) return;
             record.completed = [];
             record.best = {};
+            record.daily = { last: '', streak: 0 };
             dropStore(HISTORY_KEY);
             paintBest();
+            paintDaily();
             announce('History cleared.');
         });
 
-        function openNew() { paintBest(); openDialog($('dlg-new')); }
+        // ---------- daily puzzle ----------
+        // One puzzle per calendar day, by the player's own clock. Its seed is the date
+        // and its categories ignore the player's history, so everybody on the same
+        // version of the dataset gets the same board.
+
+        const DAILY_COUNT = 6;
+        const dayKey = (d = new Date()) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+        const dayDate = key => new Date(+key.slice(0, 4), key.slice(4, 6) - 1, +key.slice(6));
+        const dayBefore = key => { const d = dayDate(key); d.setDate(d.getDate() - 1); return dayKey(d); };
+        const dayLabel = key => dayDate(key).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+        const dailyPuzzle = key => ({ seed: 'd' + key, cats: pickCats('d' + key, DAILY_COUNT, new Set()) });
+        // The day a game is the daily puzzle of, or '' for any other game.
+        function dailyOf(g) {
+            const m = /^d(\d{8})$/.exec(g.seed);
+            return m && g.cats.map(c => c.id).join() === dailyPuzzle(m[1]).cats.map(c => c.id).join() ? m[1] : '';
+        }
+
+        function paintDaily() {
+            const today = dayKey(), d = record.daily;
+            const mine = game && dailyOf(game) === today && playing() && underway();
+            const streak = d.last === today || d.last === dayBefore(today) ? d.streak : 0;
+            $('daily-title').textContent = `Today's puzzle, ${dayDate(today).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`;
+            $('daily-line').textContent =
+                (d.last === today ? 'Solved. ' : mine ? 'In progress. ' : `${DAILY_COUNT} categories, the same for everyone. `) +
+                (streak ? `Streak: ${plural(streak, 'day')}.` : '');
+            $('btn-daily').textContent = mine ? 'Resume' : d.last === today ? 'Play again' : 'Play';
+        }
+
+        $('btn-daily').addEventListener('click', async () => {
+            const p = dailyPuzzle(dayKey());
+            if (!(isCurrent(p) && playing())) {
+                if (underway() && !await confirmReplace()) return;
+                startGame(p.seed, p.cats);
+            }
+            $('dlg-new').close();
+        });
+
+        function openNew() { paintBest(); paintDaily(); openDialog($('dlg-new')); }
 
         const confirmReplace = () =>
             ask('Leave this game?', 'You have a game in progress. Starting another one discards it.', 'Start another');
@@ -1877,6 +2076,7 @@
         // category. The codes matter because which categories get drawn also depends
         // on what the player has completed before, which the recipient doesn't share.
         // A hash with only seed and n still works: it draws from the whole dataset.
+        // "#daily" on its own opens today's puzzle.
 
         const codeOf = id => (hash32('ct:' + id) % 1679616).toString(36).padStart(4, '0');
         const byCode = new Map(CATS.map(c => [codeOf(c.id), c]));
@@ -1886,12 +2086,14 @@
 
         function readHash() {
             const p = new URLSearchParams(location.hash.slice(1));
+            if (location.hash === '#daily') return dailyPuzzle(dayKey());
             if (!p.has('seed')) return null;
             const seed = p.get('seed'), n = +p.get('n'), c = p.get('c');
             if (!/^[a-z0-9]{1,24}$/i.test(seed) || !sizes.includes(n)) return { bad: true };
             if (c === null) return { seed, cats: pickCats(seed, n, new Set()) };
             const cats = (c.match(/.{4}/g) || []).map(k => byCode.get(k));
             if (c.length !== n * 4 || cats.includes(undefined) || new Set(cats).size !== n) return { bad: true };
+            if (cats.some(a => cats.some(b => paired(a, b, 'notWith')))) return { bad: true };
             return { seed, cats };
         }
 
@@ -2232,8 +2434,39 @@
             } else openNew();
         }
 
+        // ---------- form check (?debug) ----------
+        // Finds categories that can be sorted by the look of their items alone: a
+        // suffix or a word that too many items share, or an item that uses a word
+        // from the category's own name. It cannot tell whether an item also belongs
+        // in another category; that still takes a person.
+
+        const FORM_SUFFIX = 10, FORM_WORD = 5;       // items out of 30 that set off a warning
+        function formCheck(cats = CATS) {
+            const small = new Set(['the', 'of', 'a', 'an', 'and', 'to', 'in', 'on', 'for', 'with', 'from', 'la', 'il', 'der', 'das', 'und']);
+            const generic = new Set(['term', 'type', 'title', 'word', 'single', 'traditional', 'past', 'present', 'ancient', 'modern', 'system', 'area']);
+            const words = text => fold(text).replace(/'s\b/g, '').split(/[^a-z0-9]+/).filter(w => w && !small.has(w)).map(w => w.replace(/s$/, ''));
+            const found = [];
+            for (const cat of cats) {
+                const say = msg => found.push(`"${cat.name}": ${msg}`);
+                const byWord = new Map(), bySuffix = new Map();
+                const add = (map, key, item) => map.set(key, (map.get(key) || []).concat(item));
+                for (const item of cat.items) {
+                    new Set(words(item)).forEach(w => add(byWord, w, item));
+                    const letters = fold(item).replace(/[^a-z]/g, '');
+                    if (letters.length > 4) add(bySuffix, letters.slice(-3), item);
+                }
+                for (const [w, items] of byWord) if (items.length >= FORM_WORD) say(`${items.length} items share the word "${w}"`);
+                for (const [x, items] of bySuffix) if (items.length >= FORM_SUFFIX) say(`${items.length} items end in "-${x}"`);
+                for (const w of words(cat.name)) {
+                    if (w.length > 2 && !generic.has(w) && byWord.has(w)) say(`the name's word "${w}" is in ${byWord.get(w).join(', ')}`);
+                }
+            }
+            return found;
+        }
+
         if (new URLSearchParams(location.search).has('debug')) {
-            window.commonThread = { get game() { return game; }, els, cards, selection, live, catOf, link, startGame, CATS, validate, pickCats, saveNow, GAME_KEY, HISTORY_KEY };
+            formCheck().forEach(msg => console.warn('Common Thread form check: ' + msg));
+            window.commonThread = { formCheck, dailyPuzzle, dailyOf, dayKey, record, openSummary, finish, get game() { return game; }, els, cards, selection, live, catOf, link, startGame, CATS, validate, pickCats, saveNow, GAME_KEY, HISTORY_KEY };
         }
 
         init();
