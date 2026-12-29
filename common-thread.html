@@ -302,6 +302,7 @@
         .count input { position: absolute; opacity: 0; }
         .count { position: relative; }
         .count span { display: block; text-align: center; padding: 12px 4px; border: 2px solid transparent; border-radius: 12px; background: var(--pill-bg); cursor: pointer; font-size: 12px; }
+        .count i { font-style: normal; }
         .count b { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
         .count input:checked + span { background: var(--surface); border-color: var(--accent); }
         .count input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -438,13 +439,13 @@
 
     <dialog id="dlg-help" aria-labelledby="help-title">
         <h2 id="help-title">How to play</h2>
-        <p>The board mixes words and phrases from several hidden categories, 30 from each. Nobody tells you what the categories are: work them out, and link the items that belong together.</p>
+        <p>The board mixes words and phrases from several hidden categories, the same number from each. Nobody tells you what the categories are: work them out, and link the items that belong together.</p>
         <ul>
             <li><strong>Drag</strong> one item onto another, or <strong>click one, then the other</strong>. On a touch screen, tap to link; press and hold to drag.</li>
             <li><strong>Several at once:</strong> Shift-click items (or turn on "Select several"), then press Link. If even one doesn't belong, nothing links and it counts as one mistake.</li>
             <li>Linked items collapse into a <strong>group</strong>, which also appears on the shelf above the board. Drop items on either one. Hover over a group or select it to see what's inside and give it a nickname.</li>
             <li>Two of your groups may turn out to share a category. Link them too.</li>
-            <li>Collect all 30 and the category's real name is revealed.</li>
+            <li>Collect every item of a category and its real name is revealed.</li>
         </ul>
         <p><strong>Keyboard:</strong> arrow keys move, <kbd>Space</kbd> selects, <kbd>Enter</kbd> links, <kbd>Esc</kbd> clears, <kbd>/</kbd> finds a word, <kbd>N</kbd> names the selected group.</p>
         <div class="actions"><button class="btn" data-close autofocus>Got it</button></div>
@@ -456,8 +457,9 @@
             <div><b id="daily-title">Today's puzzle</b><span id="daily-line"></span></div>
             <button class="btn outline" id="btn-daily">Play</button>
         </div>
-        <p>Or start a random game. How many hidden categories? Each one adds 30 items to the board.</p>
+        <p>Or start a random game. Choose how many hidden categories, and how many items to draw from each.</p>
         <fieldset id="counts"><legend>Categories</legend></fieldset>
+        <fieldset id="deals"><legend>Items from each</legend></fieldset>
         <p id="best-line"></p>
         <div class="actions">
             <button class="btn outline push" id="btn-clear-history">Clear history</button>
@@ -495,7 +497,8 @@
            array; nothing else needs to change. Rules:
              - id: unique, and never changed afterwards (saved games and shared
                links refer to it)
-             - items: exactly 30
+             - items: exactly 30. A game deals all of them or a random 10, 15 or
+               20, so a category must still make sense from any ten of its items
              - no item that could legitimately belong to another category. Near-miss
                decoys ("Saffron" / "Saffron milk cap") are deliberate and fine.
              - difficulty: 1 (easy), 2 or 3 (hard). A game is given at least one
@@ -1134,7 +1137,9 @@
     (() => {
         'use strict';
 
-        const SIZE = 30;                       // items per category
+        const SIZE = 30;                       // items a category has
+        const DEALS = [10, 15, 20, SIZE];      // items a game may draw from each category
+        const DEFAULT_DEAL = 15;
         const COUNTS = [4, 6, 8, 10];
         const DEFAULT_COUNT = 6;
         const GAME_KEY = 'commonThreadGame';
@@ -1278,6 +1283,11 @@
         const record = Object.assign({ completed: [], best: {}, seenHelp: false, daily: null }, readStore(HISTORY_KEY));
         // daily.last is the latest day (YYYYMMDD) whose puzzle was solved; streak counts the run of days ending there.
         if (!record.daily || !/^\d{8}$/.test(record.daily.last)) record.daily = { last: '', streak: 0 };
+        // Best results are kept per "categories x items from each". Before games could
+        // be shorter the key was the category count alone, and every game dealt all 30.
+        for (const k of Object.keys(record.best)) {
+            if (/^\d+$/.test(k)) { record.best[`${k}x${SIZE}`] = record.best[k]; delete record.best[k]; }
+        }
 
         let saveTimer;
         function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); }
@@ -1285,7 +1295,7 @@
             clearTimeout(saveTimer);
             if (!game) return;
             writeStore(GAME_KEY, {
-                v: 1, seed: game.seed, cats: game.cats.map(c => c.id), print: game.print,
+                v: 1, seed: game.seed, cats: game.cats.map(c => c.id), size: game.size, print: game.print,
                 width: game.width, groupsMade: game.groupsMade, packs: game.packs,
                 correct: game.correct, mistakes: game.mistakes, hints: game.hints,
                 elapsed: Math.round(game.elapsed), over: game.over, mix: game.mix,
@@ -1356,11 +1366,14 @@
             return picked;
         }
 
-        function buildGame(seed, cats) {
-            const pool = cats.flatMap(cat => cat.items.map(text => ({ text, cat })));
+        // size is how many items each category contributes. A short game draws them at
+        // random, by the seed, so a puzzle link reproduces the same draw.
+        function buildGame(seed, cats, size) {
+            const dealt = cat => size < SIZE ? shuffled(cat.items, makeRng(`${seed}:deal:${cat.id}`)).slice(0, size) : cat.items;
+            const pool = cats.flatMap(cat => dealt(cat).map(text => ({ text, cat })));
             const items = shuffled(pool, makeRng(seed + ':items'));
             return {
-                seed, cats, items, nodes: new Map(),
+                seed, cats, size, items, nodes: new Map(),
                 print: hash32(items.map(i => i.text).join('|')),
                 width: 0, groupsMade: 0, packs: 0, correct: 0, mistakes: 0, hints: 0, elapsed: 0, over: null,
                 // Mistakes by pair of categories, for the summary: "a-b" (indexes into cats,
@@ -1373,8 +1386,8 @@
             return Object.assign({ id: members[0], members, x: 0, y: 0, r: 0, w: 0, h: 0, name: '', tint: 0, order: 0, done: 0 }, extra);
         }
 
-        function startGame(seed, cats) {
-            game = buildGame(seed, cats);
+        function startGame(seed, cats, size = SIZE) {
+            game = buildGame(seed, cats, size);
             const rng = makeRng(seed + ':tilt');
             game.items.forEach((_, i) => game.nodes.set(i, makeNode([i], { r: +((rng() * 2 - 1) * 2.2).toFixed(2) })));
             mountGame(true);
@@ -1387,7 +1400,7 @@
                 if (!s || s.v !== 1) return false;
                 const cats = s.cats.map(id => catById.get(id));
                 if (!cats.length || cats.includes(undefined)) return false;
-                const g = buildGame(s.seed, cats);
+                const g = buildGame(s.seed, cats, DEALS.includes(s.size) ? s.size : SIZE);   // no size: saved before short games
                 if (g.print !== s.print) return false;      // the dataset has changed since
                 const used = new Set();
                 for (const n of s.nodes) {
@@ -1579,9 +1592,9 @@
             if (isGroup(n)) {
                 el.style.setProperty('--fill', TINTS[n.tint][0]);
                 el.style.setProperty('--edge', TINTS[n.tint][1]);
-                el.setAttribute('aria-label', `Group ${label}, ${size} of ${SIZE}`);
+                el.setAttribute('aria-label', `Group ${label}, ${size} of ${game.size}`);
                 el.innerHTML = `<div class="face"><span class="label">${escapeHtml(shortLabel(n))}</span><span class="badge">${size}</span>` +
-                    `<span class="bar"><i style="width:${size / SIZE * 100}%"></i></span></div>`;
+                    `<span class="bar"><i style="width:${size / game.size * 100}%"></i></span></div>`;
             } else {
                 el.innerHTML = `<div class="face"><span class="label">${escapeHtml(label)}</span></div>`;
             }
@@ -1607,9 +1620,9 @@
                 el.style.setProperty('--edge', n.done ? '' : TINTS[n.tint][1]);
                 el.classList.toggle('done', !!n.done);
                 el.querySelector('.card-label').textContent = label;
-                el.querySelector('.card-meta').textContent = n.done ? 'Complete' : `${n.members.length} of ${SIZE}`;
+                el.querySelector('.card-meta').textContent = n.done ? 'Complete' : `${n.members.length} of ${game.size}`;
                 el.querySelector('.card-main').setAttribute('aria-label',
-                    n.done ? `Completed category ${label}. Show its items.` : `Group ${label}, ${n.members.length} of ${SIZE}`);
+                    n.done ? `Completed category ${label}. Show its items.` : `Group ${label}, ${n.members.length} of ${game.size}`);
                 const loc = el.querySelector('.locate');
                 loc.hidden = !!n.done;
                 loc.title = 'Show on board';
@@ -1729,7 +1742,7 @@
             if (key !== popKey) {
                 popKey = key;
                 pop.classList.toggle('preview', !pinned);
-                const meta = n.done ? '' : plural(n.members.length, 'item') + ` of ${SIZE}`;
+                const meta = n.done ? '' : plural(n.members.length, 'item') + ` of ${game.size}`;
                 pop.innerHTML = `<div class="pop-head"><div><div class="pop-title">${escapeHtml(labelOf(n))}</div>` +
                     (meta ? `<div class="pop-meta">${escapeHtml(meta)}</div>` : '') + '</div>' +
                     (pinned ? '<button class="pop-close" aria-label="Close group contents">&times;</button>' : '') + '</div>' +
@@ -1897,7 +1910,7 @@
             keep.x = x; keep.y = y;
             const el = els.get(keep.id);
             paint(keep);
-            if (keep.members.length === SIZE) return complete(keep, hadFocus);
+            if (keep.members.length === game.size) return complete(keep, hadFocus);
             measure([keep]);
             if (keep !== target) glide(keep);
             makeRoom(keep);
@@ -1907,7 +1920,7 @@
             if (hadFocus) focusChip(el, true);
             else ensureTabStop();
             refresh();
-            announce(`Linked. ${labelOf(keep)}: ${keep.members.length} of ${SIZE}.`);
+            announce(`Linked. ${labelOf(keep)}: ${keep.members.length} of ${game.size}.`);
         }
 
         function fadeOut(el, x, y) {
@@ -2000,7 +2013,7 @@
             setMulti(false);
             findEl.value = '';
             if (how === 'won') {
-                const n = game.cats.length, old = record.best[n] || {};
+                const n = bestKey(game.cats.length, game.size), old = record.best[n] || {};
                 record.best[n] = {
                     time: Math.min(old.time ?? Infinity, Math.round(game.elapsed)),
                     mistakes: Math.min(old.mistakes ?? Infinity, game.mistakes)
@@ -2078,18 +2091,38 @@
         for (const n of sizes) {
             const l = document.createElement('label');
             l.className = 'count';
-            l.innerHTML = `<input type="radio" name="count" value="${n}"${n === DEFAULT_COUNT ? ' checked' : ''}><span><b>${n}</b>${n * SIZE} items</span>`;
+            l.innerHTML = `<input type="radio" name="count" value="${n}"><span><b>${n}</b><i></i></span>`;
             $('counts').append(l);
         }
-        const chosenCount = () => +(document.querySelector('input[name="count"]:checked')?.value || sizes[0]);
+        for (const k of DEALS) {
+            const l = document.createElement('label');
+            l.className = 'count';
+            l.innerHTML = `<input type="radio" name="deal" value="${k}"><span><b>${k}</b>${k === SIZE ? 'all' : 'at random'}</span>`;
+            $('deals').append(l);
+        }
+        const bestKey = (n, k) => `${n}x${k}`;
+        const chosen = name => +document.querySelector(`input[name="${name}"]:checked`).value;
+        const chosenCount = () => chosen('count'), chosenDeal = () => chosen('deal');
+        // The dialog opens on the player's last choice, or 6 x 15 the first time.
+        function paintChoice() {
+            const last = record.last || {};
+            const pick = (name, value, list, fallback) =>
+                document.querySelector(`input[name="${name}"][value="${list.includes(value) ? value : fallback}"]`).checked = true;
+            pick('count', last.n, sizes, sizes.includes(DEFAULT_COUNT) ? DEFAULT_COUNT : sizes[0]);
+            pick('deal', last.k, DEALS, DEFAULT_DEAL);
+        }
         function paintBest() {
-            const b = record.best[chosenCount()];
+            document.querySelectorAll('#counts .count').forEach(l => {
+                l.querySelector('i').textContent = `${l.querySelector('input').value * chosenDeal()} items`;
+            });
+            const b = record.best[bestKey(chosenCount(), chosenDeal())];
             const done = record.completed.filter(id => catById.has(id)).length;
             $('best-line').textContent = (b ? `Best time ${clock(b.time)}, fewest mistakes ${b.mistakes}. ` : '') +
                 `Categories completed so far: ${done} of ${CATS.length}.`;
             $('btn-clear-history').disabled = !record.completed.length && !Object.keys(record.best).length && !record.daily.last;
         }
         $('counts').addEventListener('change', paintBest);
+        $('deals').addEventListener('change', paintBest);
 
         // Forgets everything this browser remembers about past games. The game in
         // progress is a separate key and is left alone.
@@ -2100,8 +2133,10 @@
             if (!yes) return;
             record.completed = [];
             record.best = {};
+            delete record.last;
             record.daily = { last: '', streak: 0 };
             dropStore(HISTORY_KEY);
+            paintChoice();
             paintBest();
             paintDaily();
             announce('History cleared.');
@@ -2112,16 +2147,16 @@
         // and its categories ignore the player's history, so everybody on the same
         // version of the dataset gets the same board.
 
-        const DAILY_COUNT = 6;
+        const DAILY_COUNT = 6, DAILY_DEAL = 15;
         const dayKey = (d = new Date()) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
         const dayDate = key => new Date(+key.slice(0, 4), key.slice(4, 6) - 1, +key.slice(6));
         const dayBefore = key => { const d = dayDate(key); d.setDate(d.getDate() - 1); return dayKey(d); };
         const dayLabel = key => dayDate(key).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-        const dailyPuzzle = key => ({ seed: 'd' + key, cats: pickCats('d' + key, DAILY_COUNT, new Set()) });
+        const dailyPuzzle = key => ({ seed: 'd' + key, cats: pickCats('d' + key, DAILY_COUNT, new Set()), size: DAILY_DEAL });
         // The day a game is the daily puzzle of, or '' for any other game.
         function dailyOf(g) {
             const m = /^d(\d{8})$/.exec(g.seed);
-            return m && g.cats.map(c => c.id).join() === dailyPuzzle(m[1]).cats.map(c => c.id).join() ? m[1] : '';
+            return m && g.size === DAILY_DEAL && g.cats.map(c => c.id).join() === dailyPuzzle(m[1]).cats.map(c => c.id).join() ? m[1] : '';
         }
 
         function paintDaily() {
@@ -2130,7 +2165,7 @@
             const streak = d.last === today || d.last === dayBefore(today) ? d.streak : 0;
             $('daily-title').textContent = `Today's puzzle, ${dayDate(today).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`;
             $('daily-line').textContent =
-                (d.last === today ? 'Solved. ' : mine ? 'In progress. ' : `${DAILY_COUNT} categories, the same for everyone. `) +
+                (d.last === today ? 'Solved. ' : mine ? 'In progress. ' : `${DAILY_COUNT} categories, ${DAILY_COUNT * DAILY_DEAL} items, the same for everyone. `) +
                 (streak ? `Streak: ${plural(streak, 'day')}.` : '');
             $('btn-daily').textContent = mine ? 'Resume' : d.last === today ? 'Play again' : 'Play';
         }
@@ -2139,22 +2174,24 @@
             const p = dailyPuzzle(dayKey());
             if (!(isCurrent(p) && playing())) {
                 if (underway() && !await confirmReplace()) return;
-                startGame(p.seed, p.cats);
+                startGame(p.seed, p.cats, p.size);
             }
             $('dlg-new').close();
         });
 
-        function openNew() { paintBest(); paintDaily(); openDialog($('dlg-new')); }
+        function openNew() { paintChoice(); paintBest(); paintDaily(); openDialog($('dlg-new')); }
 
         const confirmReplace = () =>
             ask('Leave this game?', 'You have a game in progress. Starting another one discards it.', 'Start another');
 
         $('btn-start').addEventListener('click', async () => {
-            const count = chosenCount();
+            const count = chosenCount(), deal = chosenDeal();
             if (underway() && !await confirmReplace()) return;
             $('dlg-new').close();
+            record.last = { n: count, k: deal };
+            writeStore(HISTORY_KEY, record);
             const seed = [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join('');
-            startGame(seed, pickCats(seed, count, new Set(record.completed)));
+            startGame(seed, pickCats(seed, count, new Set(record.completed)), deal);
         });
 
         function openHelp() {
@@ -2167,11 +2204,12 @@
         // category. The codes matter because which categories get drawn also depends
         // on what the player has completed before, which the recipient doesn't share.
         // A hash with only seed and n still works: it draws from the whole dataset.
-        // "#daily" on its own opens today's puzzle.
+        // "#daily" on its own opens today's puzzle. k is the number of items from each
+        // category; links made before short games have none and mean all 30.
 
         const codeOf = id => (hash32('ct:' + id) % 1679616).toString(36).padStart(4, '0');
         const byCode = new Map(CATS.map(c => [codeOf(c.id), c]));
-        const hashFor = g => `#seed=${g.seed}&n=${g.cats.length}&c=${g.cats.map(c => codeOf(c.id)).join('')}`;
+        const hashFor = g => `#seed=${g.seed}&n=${g.cats.length}&k=${g.size}&c=${g.cats.map(c => codeOf(c.id)).join('')}`;
         const puzzleUrl = () => location.origin + location.pathname + hashFor(game);
         function setHash() { history.replaceState(null, '', location.pathname + location.search + hashFor(game)); }
 
@@ -2180,15 +2218,16 @@
             if (location.hash === '#daily') return dailyPuzzle(dayKey());
             if (!p.has('seed')) return null;
             const seed = p.get('seed'), n = +p.get('n'), c = p.get('c');
-            if (!/^[a-z0-9]{1,24}$/i.test(seed) || !sizes.includes(n)) return { bad: true };
-            if (c === null) return { seed, cats: pickCats(seed, n, new Set()) };
+            const size = p.has('k') ? +p.get('k') : SIZE;
+            if (!/^[a-z0-9]{1,24}$/i.test(seed) || !sizes.includes(n) || !DEALS.includes(size)) return { bad: true };
+            if (c === null) return { seed, cats: pickCats(seed, n, new Set()), size };
             const cats = (c.match(/.{4}/g) || []).map(k => byCode.get(k));
             if (c.length !== n * 4 || cats.includes(undefined) || new Set(cats).size !== n) return { bad: true };
             if (cats.some(a => cats.some(b => paired(a, b, 'notWith')))) return { bad: true };
-            return { seed, cats };
+            return { seed, cats, size };
         }
 
-        const isCurrent = p => game && game.seed === p.seed && game.cats.map(c => c.id).join() === p.cats.map(c => c.id).join();
+        const isCurrent = p => game && game.seed === p.seed && game.size === p.size && game.cats.map(c => c.id).join() === p.cats.map(c => c.id).join();
 
         // Returns true if the hash named a puzzle that is now on the board.
         async function followHash(p) {
@@ -2197,7 +2236,7 @@
             if (isCurrent(p)) return true;
             if (underway() && !await confirmReplace()) { setHash(); return true; }
             document.querySelectorAll('dialog[open]').forEach(d => d.close());
-            startGame(p.seed, p.cats);
+            startGame(p.seed, p.cats, p.size);
             return true;
         }
         addEventListener('hashchange', () => followHash(readHash()));
