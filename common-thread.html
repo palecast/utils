@@ -315,6 +315,8 @@
         #sum-mix b { font-weight: 500; color: var(--text); }
         .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
         .summary-grid div { background: var(--tint); border-radius: 12px; padding: 12px 8px; text-align: center; font-size: 12px; color: var(--text-muted); }
+        .score { text-align: center; margin: 4px 0 12px; font-size: 13px; color: var(--text-muted); }
+        .score b { display: block; font-size: 2.25rem; font-weight: 600; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
         .summary-grid b { display: block; font-size: 1.25rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 
         .toast {
@@ -447,6 +449,7 @@
             <li>Two of your groups may turn out to share a category. Link them too.</li>
             <li>Collect every item of a category and its real name is revealed.</li>
         </ul>
+        <p id="help-score"></p>
         <p><strong>Keyboard:</strong> arrow keys move, <kbd>Space</kbd> selects, <kbd>Enter</kbd> links, <kbd>Esc</kbd> clears, <kbd>/</kbd> finds a word, <kbd>N</kbd> names the selected group.</p>
         <div class="actions"><button class="btn" data-close autofocus>Got it</button></div>
     </dialog>
@@ -479,6 +482,7 @@
 
     <dialog id="dlg-summary" aria-labelledby="sum-title">
         <h2 id="sum-title"></h2>
+        <div class="score" id="sum-score" hidden><b></b><span></span></div>
         <div class="summary-grid" id="sum-grid"></div>
         <ul id="sum-cats"></ul>
         <div id="sum-mix-box" hidden>
@@ -2030,6 +2034,24 @@
             focusChip(el, true);
         }
 
+        // ---------- score ----------
+        // One number for a solved game. The adjusted time is the time played plus a
+        // penalty for each mistake and hint; the points set it against a par that grows
+        // with the board, so games of different sizes can be compared: par scores 500,
+        // twice as fast 667, twice as slow 333. Mistakes count as such, never as a
+        // share of links made, because how many links a game takes depends on whether
+        // the player links items one by one or many at once. The three constants are
+        // first guesses, not yet tuned against real games.
+
+        const MISTAKE_COST = 20, HINT_COST = 40, PAR_PER_ITEM = 8;      // seconds
+        function scoreOf(g) {
+            const adjusted = g.elapsed + (g.mistakes * MISTAKE_COST + g.hints * HINT_COST) * 1000;
+            const par = g.items.length * PAR_PER_ITEM * 1000;
+            return { adjusted, points: Math.round(1000 * par / (par + adjusted)) };
+        }
+        $('help-score').textContent = `Solve a game and it is scored out of 1,000. Your time, plus ${MISTAKE_COST} seconds for each mistake ` +
+            `and ${HINT_COST} for each hint, is set against a par of ${PAR_PER_ITEM} seconds an item: matching par scores 500.`;
+
         function finish(how) {
             tick();
             game.over = how;
@@ -2040,13 +2062,15 @@
                 const n = bestKey(game.cats.length, game.size), old = record.best[n] || {};
                 record.best[n] = {
                     time: Math.min(old.time ?? Infinity, Math.round(game.elapsed)),
-                    mistakes: Math.min(old.mistakes ?? Infinity, game.mistakes)
+                    mistakes: Math.min(old.mistakes ?? Infinity, game.mistakes),
+                    score: Math.max(old.score ?? 0, scoreOf(game).points)
                 };
                 // An old or a not-yet-due daily puzzle (from a link) leaves the streak alone.
                 const day = dailyOf(game), d = record.daily;
                 if (day && day > d.last && day <= dayKey()) {
                     d.streak = d.last === dayBefore(day) ? d.streak + 1 : 1;
                     d.last = day;
+                    d.score = scoreOf(game).points;       // the first solve of the day; a replay does not replace it
                 }
             }
             scroller.scrollTop = 0;
@@ -2067,6 +2091,12 @@
         function openSummary() {
             const solved = new Set(doneNodes().map(n => catOf(n)));
             $('sum-title').textContent = game.over === 'won' ? 'Every category found' : `${solved.size} of ${game.cats.length} categories found`;
+            const won = game.over === 'won', sc = scoreOf(game);
+            $('sum-score').hidden = !won;
+            $('sum-score').querySelector('b').textContent = `${sc.points} points`;
+            $('sum-score').querySelector('span').textContent = `Adjusted time ${clock(sc.adjusted)}: ${clock(game.elapsed)} played` +
+                (game.mistakes ? `, ${plural(game.mistakes, 'mistake')} at ${MISTAKE_COST} s` : '') +
+                (game.hints ? `, ${plural(game.hints, 'hint')} at ${HINT_COST} s` : '') + '.';
             $('sum-grid').innerHTML = [['Time', clock(game.elapsed)], ['Mistakes', game.mistakes], ['Accuracy', accuracy()], ['Hints', game.hints]]
                 .map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join('');
             $('sum-cats').innerHTML = game.cats.map(c =>
@@ -2087,7 +2117,7 @@
             return [
                 (dailyOf(game) ? `Common Thread daily puzzle, ${dayLabel(dailyOf(game))}: ` : 'Common Thread: ') +
                     `${game.cats.length} categories, ${game.items.length} items`,
-                game.over === 'won' ? `Solved in ${clock(game.elapsed)}` : `Gave up after ${clock(game.elapsed)} with ${found} of ${game.cats.length} found`,
+                game.over === 'won' ? `Score: ${scoreOf(game).points} of 1,000 (adjusted time ${clock(scoreOf(game).adjusted)})\nSolved in ${clock(game.elapsed)}` : `Gave up after ${clock(game.elapsed)} with ${found} of ${game.cats.length} found`,
                 `Mistakes: ${game.mistakes}`, `Accuracy: ${accuracy()}`, `Hints: ${game.hints}`,
                 `Same puzzle: ${puzzleUrl()}`
             ].join('\n');
@@ -2141,7 +2171,7 @@
             });
             const b = record.best[bestKey(chosenCount(), chosenDeal())];
             const done = record.completed.filter(id => catById.has(id)).length;
-            $('best-line').textContent = (b ? `Best time ${clock(b.time)}, fewest mistakes ${b.mistakes}. ` : '') +
+            $('best-line').textContent = (b ? `${b.score ? `Best score ${b.score}, best` : 'Best'} time ${clock(b.time)}, fewest mistakes ${b.mistakes}. ` : '') +
                 `Categories completed so far: ${done} of ${CATS.length}.`;
             $('btn-clear-history').disabled = !record.completed.length && !Object.keys(record.best).length && !record.daily.last;
         }
@@ -2189,7 +2219,7 @@
             const streak = d.last === today || d.last === dayBefore(today) ? d.streak : 0;
             $('daily-title').textContent = `Today's puzzle, ${dayDate(today).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`;
             $('daily-line').textContent =
-                (d.last === today ? 'Solved. ' : mine ? 'In progress. ' : `${DAILY_COUNT} categories, ${DAILY_COUNT * DAILY_DEAL} items, the same for everyone. `) +
+                (d.last === today ? `Solved${d.score ? ` with ${d.score} points` : ''}. ` : mine ? 'In progress. ' : `${DAILY_COUNT} categories, ${DAILY_COUNT * DAILY_DEAL} items, the same for everyone. `) +
                 (streak ? `Streak: ${plural(streak, 'day')}.` : '');
             $('btn-daily').textContent = mine ? 'Resume' : d.last === today ? 'Play again' : 'Play';
         }
@@ -2620,7 +2650,7 @@
 
         if (new URLSearchParams(location.search).has('debug')) {
             formCheck().forEach(msg => console.warn('Common Thread form check: ' + msg));
-            window.commonThread = { formCheck, dailyPuzzle, dailyOf, dayKey, record, openSummary, finish, get game() { return game; }, els, cards, selection, live, catOf, link, startGame, CATS, validate, pickCats, saveNow, GAME_KEY, HISTORY_KEY };
+            window.commonThread = { scoreOf, formCheck, dailyPuzzle, dailyOf, dayKey, record, openSummary, finish, get game() { return game; }, els, cards, selection, live, catOf, link, startGame, CATS, validate, pickCats, saveNow, GAME_KEY, HISTORY_KEY };
         }
 
         init();
