@@ -501,8 +501,12 @@
            array; nothing else needs to change. Rules:
              - id: unique, and never changed afterwards (saved games and shared
                links refer to it)
-             - items: exactly 30. A game deals all of them or a random 10, 15 or
-               20, so a category must still make sense from any ten of its items
+             - items: 30, of which a game deals all or a random 10, 15 or 20, so a
+               category must still make sense from any ten of its items. A set
+               that is naturally closed and smaller (the 24 Greek letters) may
+               have as few as 15: it is then left out of any game that draws
+               more items than it has. Thirty stays the norm; do not use this
+               for a category that merely ran out of ideas
              - no item that could legitimately belong to another category. Near-miss
                decoys ("Saffron" / "Saffron milk cap") are deliberate and fine.
              - difficulty: 1 (easy), 2 or 3 (hard). A game is given at least one
@@ -1157,6 +1161,29 @@
             "notWith": ["ballroom-dancing"],
             "goodWith": ["composers", "musical-instruments", "insects"],
             "items": ["Polka", "Mazurka", "Gavotte", "Fandango", "Hornpipe", "Charleston", "Limbo", "Bolero", "Flamenco", "Jig", "Reel", "Can-can", "Lindy hop", "Twist", "Minuet", "Tarantella", "Morris", "Hula", "Mambo", "Salsa", "Merengue", "Jitterbug", "Hokey cokey", "Highland fling", "Gay Gordons", "Polonaise", "Pavane", "Quadrille", "Czardas", "Moonwalk"]
+          },
+          {
+            "id": "nato-alphabet",
+            "name": "NATO phonetic alphabet",
+            "difficulty": 1,
+            "notWith": ["ballroom-dancing", "shakespeare-characters", "greek-letters", "olympic-sports", "golf-terms", "capital-cities", "wines-spirits", "weights-measures", "dances", "car-brands"],
+            "goodWith": ["sports-teams", "african-countries", "us-states"],
+            "items": ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliett", "Kilo", "Lima", "Mike", "November", "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Uniform", "Victor", "Whiskey", "X-ray", "Yankee", "Zulu"]
+          },
+          {
+            "id": "greek-letters",
+            "name": "Greek letters",
+            "difficulty": 1,
+            "goodWith": ["number-theory", "physics-terms", "constellations"],
+            "items": ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota", "Kappa", "Lambda", "Mu", "Nu", "Xi", "Omicron", "Pi", "Rho", "Sigma", "Tau", "Upsilon", "Phi", "Chi", "Psi", "Omega"]
+          },
+          {
+            "id": "tarot",
+            "name": "Tarot's major arcana",
+            "difficulty": 2,
+            "notWith": ["stars", "moons"],
+            "goodWith": ["card-games", "tintin", "roman-emperors"],
+            "items": ["The Fool", "The Magician", "The High Priestess", "The Empress", "The Emperor", "The Hierophant", "The Lovers", "The Chariot", "Strength", "The Hermit", "Wheel of Fortune", "Justice", "The Hanged Man", "Death", "Temperance", "The Devil", "The Tower", "The Star", "The Moon", "The Sun", "Judgement", "The World"]
           }
         ];
     </script>
@@ -1165,7 +1192,8 @@
     (() => {
         'use strict';
 
-        const SIZE = 30;                       // items a category has
+        const SIZE = 30;                       // items a category has, as a rule
+        const MIN_SIZE = 15;                   // the fewest a naturally small category may have
         const DEALS = [10, 15, 20, SIZE];      // items a game may draw from each category
         const DEFAULT_DEAL = 15;
         const COUNTS = [4, 6, 8, 10];
@@ -1274,7 +1302,7 @@
                 const keys = items.map(fold);
                 let why = '';
                 if (!cat.id || ids.has(cat.id)) why = 'missing or duplicate id';
-                else if (items.length !== SIZE) why = `has ${items.length} items, needs ${SIZE}`;
+                else if (items.length < MIN_SIZE || items.length > SIZE) why = `has ${items.length} items, needs ${MIN_SIZE} to ${SIZE}`;
                 else {
                     const own = new Set();
                     keys.forEach((k, i) => {
@@ -1368,8 +1396,9 @@
         // True if either category names the other in its notWith / goodWith list.
         const paired = (a, b, key) => (a[key] || []).includes(b.id) || (b[key] || []).includes(a.id);
 
-        function pickCats(seed, count, avoid) {
-            const all = shuffled(CATS, makeRng(seed + ':cats'));
+        // size is how many items the game draws from each category; one with fewer is left out.
+        function pickCats(seed, count, avoid, size = SIZE) {
+            const all = shuffled(CATS.filter(c => c.items.length >= size), makeRng(seed + ':cats'));
             // Unplayed categories come first; within each half the seed decides.
             const order = all.filter(c => !avoid.has(c.id)).concat(all.filter(c => avoid.has(c.id)));
             const picked = [];
@@ -1397,7 +1426,7 @@
         // size is how many items each category contributes. A short game draws them at
         // random, by the seed, so a puzzle link reproduces the same draw.
         function buildGame(seed, cats, size) {
-            const dealt = cat => size < SIZE ? shuffled(cat.items, makeRng(`${seed}:deal:${cat.id}`)).slice(0, size) : cat.items;
+            const dealt = cat => size < cat.items.length ? shuffled(cat.items, makeRng(`${seed}:deal:${cat.id}`)).slice(0, size) : cat.items;
             const pool = cats.flatMap(cat => dealt(cat).map(text => ({ text, cat })));
             const items = shuffled(pool, makeRng(seed + ':items'));
             return {
@@ -1428,6 +1457,7 @@
                 if (!s || s.v !== 1) return false;
                 const cats = s.cats.map(id => catById.get(id));
                 if (!cats.length || cats.includes(undefined)) return false;
+                if (cats.some(c => c.items.length < (s.size || SIZE))) return false;
                 const g = buildGame(s.seed, cats, DEALS.includes(s.size) ? s.size : SIZE);   // no size: saved before short games
                 if (g.print !== s.print) return false;      // the dataset has changed since
                 const used = new Set();
@@ -2206,7 +2236,7 @@
         const dayDate = key => new Date(+key.slice(0, 4), key.slice(4, 6) - 1, +key.slice(6));
         const dayBefore = key => { const d = dayDate(key); d.setDate(d.getDate() - 1); return dayKey(d); };
         const dayLabel = key => dayDate(key).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-        const dailyPuzzle = key => ({ seed: 'd' + key, cats: pickCats('d' + key, DAILY_COUNT, new Set()), size: DAILY_DEAL });
+        const dailyPuzzle = key => ({ seed: 'd' + key, cats: pickCats('d' + key, DAILY_COUNT, new Set(), DAILY_DEAL), size: DAILY_DEAL });
         // The day a game is the daily puzzle of, or '' for any other game.
         function dailyOf(g) {
             const m = /^d(\d{8})$/.exec(g.seed);
@@ -2245,7 +2275,7 @@
             record.last = { n: count, k: deal };
             writeStore(HISTORY_KEY, record);
             const seed = [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join('');
-            startGame(seed, pickCats(seed, count, new Set(record.completed)), deal);
+            startGame(seed, pickCats(seed, count, new Set(record.completed), deal), deal);
         });
 
         function openHelp() {
@@ -2274,10 +2304,11 @@
             const seed = p.get('seed'), n = +p.get('n'), c = p.get('c');
             const size = p.has('k') ? +p.get('k') : SIZE;
             if (!/^[a-z0-9]{1,24}$/i.test(seed) || !sizes.includes(n) || !DEALS.includes(size)) return { bad: true };
-            if (c === null) return { seed, cats: pickCats(seed, n, new Set()), size };
+            if (c === null) return { seed, cats: pickCats(seed, n, new Set(), size), size };
             const cats = (c.match(/.{4}/g) || []).map(k => byCode.get(k));
             if (c.length !== n * 4 || cats.includes(undefined) || new Set(cats).size !== n) return { bad: true };
             if (cats.some(a => cats.some(b => paired(a, b, 'notWith')))) return { bad: true };
+            if (cats.some(c => c.items.length < size)) return { bad: true };
             return { seed, cats, size };
         }
 
@@ -2624,7 +2655,7 @@
         // from the category's own name. It cannot tell whether an item also belongs
         // in another category; that still takes a person.
 
-        const FORM_SUFFIX = 10, FORM_WORD = 5;       // items out of 30 that set off a warning
+        const FORM_SUFFIX = 1 / 3, FORM_WORD = 1 / 6;   // the share of a category's items that sets off a warning (10 and 5 of 30)
         function formCheck(cats = CATS) {
             const small = new Set(['the', 'of', 'a', 'an', 'and', 'to', 'in', 'on', 'for', 'with', 'from', 'la', 'il', 'der', 'das', 'und']);
             const generic = new Set(['term', 'type', 'title', 'word', 'single', 'traditional', 'past', 'present', 'ancient', 'modern', 'system', 'area']);
@@ -2639,8 +2670,8 @@
                     const letters = fold(item).replace(/[^a-z]/g, '');
                     if (letters.length > 4) add(bySuffix, letters.slice(-3), item);
                 }
-                for (const [w, items] of byWord) if (items.length >= FORM_WORD) say(`${items.length} items share the word "${w}"`);
-                for (const [x, items] of bySuffix) if (items.length >= FORM_SUFFIX) say(`${items.length} items end in "-${x}"`);
+                for (const [w, items] of byWord) if (items.length >= Math.ceil(cat.items.length * FORM_WORD)) say(`${items.length} items share the word "${w}"`);
+                for (const [x, items] of bySuffix) if (items.length >= Math.ceil(cat.items.length * FORM_SUFFIX)) say(`${items.length} items end in "-${x}"`);
                 for (const w of words(cat.name)) {
                     if (w.length > 2 && !generic.has(w) && byWord.has(w)) say(`the name's word "${w}" is in ${byWord.get(w).join(', ')}`);
                 }
