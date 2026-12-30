@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'none'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
     <title>Common Thread</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
@@ -319,6 +319,15 @@
         .score b { display: block; font-size: 2.25rem; font-weight: 600; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
         .summary-grid b { display: block; font-size: 1.25rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 
+        .update {
+            position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 95;
+            display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px);
+            background: var(--surface); color: var(--text); border: 1px solid var(--accent);
+            padding: 8px 8px 8px 16px; border-radius: 12px; font-size: 13px;
+            box-shadow: 0 10px 30px rgba(58, 47, 40, 0.2);
+        }
+        .update[hidden], .update-note[hidden] { display: none; }
+        .update-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; font-size: 13px; color: var(--text-muted); }
         .toast {
             position: fixed; bottom: 24px; right: 24px; z-index: 100;
             max-width: calc(100vw - 48px);
@@ -437,6 +446,11 @@
     </div>
     <div id="flourish" hidden></div>
     <div class="toast" id="toast"></div>
+    <div class="update" id="update" role="status" hidden>
+        <span>A newer version of the game is available.</span>
+        <button class="btn" data-refresh>Refresh</button>
+        <button class="btn outline" id="btn-update-later">Later</button>
+    </div>
     <div class="sr" id="live" role="status" aria-live="polite"></div>
 
     <dialog id="dlg-help" aria-labelledby="help-title">
@@ -456,6 +470,7 @@
 
     <dialog id="dlg-new" aria-labelledby="new-title">
         <h2 id="new-title">New game</h2>
+        <p class="update-note" id="update-note" hidden><span>A newer version of the game is available.</span><button class="btn outline" data-refresh>Refresh</button></p>
         <div class="daily">
             <div><b id="daily-title">Today's puzzle</b><span id="daily-line"></span></div>
             <button class="btn outline" id="btn-daily">Play</button>
@@ -497,7 +512,7 @@
         </div>
     </dialog>
 
-    <script>
+    <script data-ct>
         /* The categories that feed the game. To add one, append an object to this
            array; nothing else needs to change. Rules:
              - id: unique, and never changed afterwards (saved games and shared
@@ -515,6 +530,11 @@
              - within a category, don't let the form give it away: no more than
                a handful of items sharing a suffix ("-ite") or a head word
                ("... turn"), and no item that contains the category's name.
+             - added: the UTC date ("2026-12-30") on which the category is added.
+               The daily puzzle leaves it out until two days later, so that a
+               day's puzzle is the same for a player whose copy of the page
+               predates the category. Give every new category one; those
+               without were there before dates were kept.
              - notWith (optional): ids of categories this one must never share a
                game with, for pairs whose members genuinely overlap. "Trinity" is
                an Oxford college and a Cambridge one, so the two college
@@ -1338,7 +1358,7 @@
         ];
     </script>
 
-    <script>
+    <script data-ct>
     (() => {
         'use strict';
 
@@ -1453,6 +1473,7 @@
                 let why = '';
                 if (!cat.id || ids.has(cat.id)) why = 'missing or duplicate id';
                 else if (items.length < MIN_SIZE || items.length > SIZE) why = `has ${items.length} items, needs ${MIN_SIZE} to ${SIZE}`;
+                else if (cat.added !== undefined && !/^\d{4}-\d\d-\d\d$/.test(cat.added)) why = `has the added date "${cat.added}", needs YYYY-MM-DD`;
                 else {
                     const own = new Set();
                     keys.forEach((k, i) => {
@@ -1547,8 +1568,9 @@
         const paired = (a, b, key) => (a[key] || []).includes(b.id) || (b[key] || []).includes(a.id);
 
         // size is how many items the game draws from each category; one with fewer is left out.
-        function pickCats(seed, count, avoid, size = SIZE) {
-            const all = shuffled(CATS.filter(c => c.items.length >= size), makeRng(seed + ':cats'));
+        // from is the set of categories to draw from: all of them, but for the daily puzzle.
+        function pickCats(seed, count, avoid, size = SIZE, from = CATS) {
+            const all = shuffled(from.filter(c => c.items.length >= size), makeRng(seed + ':cats'));
             // Unplayed categories come first; within each half the seed decides.
             const order = all.filter(c => !avoid.has(c.id)).concat(all.filter(c => avoid.has(c.id)));
             const picked = [];
@@ -2402,7 +2424,17 @@
         const dayDate = key => new Date(+key.slice(0, 4), key.slice(4, 6) - 1, +key.slice(6));
         const dayBefore = key => { const d = dayDate(key); d.setDate(d.getDate() - 1); return dayKey(d); };
         const dayLabel = key => dayDate(key).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-        const dailyPuzzle = key => ({ seed: 'd' + key, cats: pickCats('d' + key, DAILY_COUNT, new Set(), DAILY_DEAL), size: DAILY_DEAL });
+        // A day's puzzle must not depend on how recent the player's copy of the page is.
+        // So a category joins the daily puzzle DAILY_WAIT days after the UTC date it was
+        // added: by then that date is past in every time zone, and a copy loaded on any
+        // earlier day has the same categories to draw from as the newest one.
+        const DAILY_WAIT = 2;
+        function dailyFrom(added) {
+            const [y, m, d] = added.split('-').map(Number), t = new Date(Date.UTC(y, m - 1, d + DAILY_WAIT));
+            return `${t.getUTCFullYear()}${String(t.getUTCMonth() + 1).padStart(2, '0')}${String(t.getUTCDate()).padStart(2, '0')}`;
+        }
+        const dailyCats = key => CATS.filter(c => !c.added || key >= dailyFrom(c.added));
+        const dailyPuzzle = key => ({ seed: 'd' + key, cats: pickCats('d' + key, DAILY_COUNT, new Set(), DAILY_DEAL, dailyCats(key)), size: DAILY_DEAL });
         // The day a game is the daily puzzle of, or '' for any other game.
         function dailyOf(g) {
             const m = /^d(\d{8})$/.exec(g.seed);
@@ -2429,7 +2461,7 @@
             $('dlg-new').close();
         });
 
-        function openNew() { paintChoice(); paintBest(); paintDaily(); openDialog($('dlg-new')); }
+        function openNew() { paintChoice(); paintBest(); paintDaily(); openDialog($('dlg-new')); checkVersion(); }
 
         const confirmReplace = () =>
             ask('Leave this game?', 'You have a game in progress. Starting another one discards it.', 'Start another');
@@ -2470,7 +2502,11 @@
             const seed = p.get('seed'), n = +p.get('n'), c = p.get('c');
             const size = p.has('k') ? +p.get('k') : SIZE;
             if (!/^[a-z0-9]{1,24}$/i.test(seed) || !sizes.includes(n) || !DEALS.includes(size)) return { bad: true };
-            if (c === null) return { seed, cats: pickCats(seed, n, new Set(), size), size };
+            if (c === null) {
+                const day = /^d(\d{8})$/.exec(seed);
+                if (day && n === DAILY_COUNT && size === DAILY_DEAL) return dailyPuzzle(day[1]);
+                return { seed, cats: pickCats(seed, n, new Set(), size), size };
+            }
             const cats = (c.match(/.{4}/g) || []).map(k => byCode.get(k));
             if (c.length !== n * 4 || cats.includes(undefined) || new Set(cats).size !== n) return { bad: true };
             if (cats.some(a => cats.some(b => paired(a, b, 'notWith')))) return { bad: true };
@@ -2794,6 +2830,39 @@
         });
         addEventListener('pagehide', () => { if (!document.hidden) tick(); saveNow(); });
 
+        // ---------- new version ----------
+        // A tab can stay open for days, and the page is the whole game, so it asks the
+        // server now and then whether its own two scripts have changed and offers a
+        // refresh if so. Only those scripts are compared (not the document), because
+        // browser extensions add styles and scripts of their own. The request carries
+        // nothing; a page opened from a file, or offline, simply never finds out.
+
+        const scriptPrint = doc => {
+            const own = doc.querySelectorAll('script[data-ct]');
+            return own.length === 2 ? hash32([...own].map(e => e.textContent).join('\n')) : null;
+        };
+        const ownPrint = scriptPrint(document), VERSION_EVERY = 5 * 60 * 1000;
+        let versionAt = -Infinity, stale = false, later = false;
+        function paintUpdate() {
+            $('update').hidden = !stale || later;
+            $('update-note').hidden = !stale;
+        }
+        async function checkVersion(force) {
+            if (stale || ownPrint === null || !/^https?:$/.test(location.protocol)) return;
+            if (!force && performance.now() - versionAt < VERSION_EVERY) return;
+            versionAt = performance.now();
+            try {
+                const res = await fetch(location.pathname, { cache: 'no-cache' });
+                if (!res.ok) return;
+                const theirs = scriptPrint(new DOMParser().parseFromString(await res.text(), 'text/html'));
+                if (theirs !== null && theirs !== ownPrint) { stale = true; paintUpdate(); }
+            } catch { /* offline: ask again later */ }
+        }
+        document.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', () => { tick(); saveNow(); location.reload(); }));
+        $('btn-update-later').addEventListener('click', () => { later = true; paintUpdate(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+        setTimeout(checkVersion, 4000);
+
         // ---------- start ----------
 
         async function init() {
@@ -2848,7 +2917,7 @@
 
         if (new URLSearchParams(location.search).has('debug')) {
             formCheck().forEach(msg => console.warn('Common Thread form check: ' + msg));
-            window.commonThread = { shareText, scoreOf, formCheck, dailyPuzzle, dailyOf, dayKey, record, openSummary, finish, get game() { return game; }, els, cards, selection, live, catOf, link, startGame, CATS, validate, pickCats, saveNow, GAME_KEY, HISTORY_KEY };
+            window.commonThread = { checkVersion, dailyCats, shareText, scoreOf, formCheck, dailyPuzzle, dailyOf, dayKey, record, openSummary, finish, get game() { return game; }, els, cards, selection, live, catOf, link, startGame, CATS, validate, pickCats, saveNow, GAME_KEY, HISTORY_KEY };
         }
 
         init();

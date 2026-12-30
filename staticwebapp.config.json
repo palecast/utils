@@ -1,4 +1,7 @@
 {
+  "globalHeaders": {
+    "Cache-Control": "no-cache"
+  },
   "routes": [
     {
       "route": "/timezone-compare",
