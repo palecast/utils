@@ -2031,6 +2031,15 @@
         // ---------- popover ----------
 
         let hover = null, pin = null;          // { id, from: 'board' | 'shelf' }
+        // A group is selected in order to nickname it. Once a nickname has been typed the
+        // selection has served its purpose: drop it, or the next chip tapped would be
+        // linked to the group and counted as a mistake.
+        let nicknamed = false;
+        function doneNaming() {
+            if (!nicknamed) return;
+            nicknamed = false;
+            clearSelection();
+        }
         let popKey = '';
 
         function anchorOf(p) {
@@ -2064,15 +2073,18 @@
                 if (input) {
                     input.value = n.name;
                     input.addEventListener('input', () => {
+                        nicknamed = true;
                         n.name = input.value.trim();
                         pop.querySelector('.pop-title').textContent = labelOf(n);
                         paint(n); paintShelf(); paintMarks(); save();
                     });
                     input.addEventListener('change', () => { if (els.has(n.id)) { measure([n]); makeRoom(n); save(); } });
+                    input.addEventListener('blur', doneNaming);
                     input.addEventListener('keydown', e => {
                         if (e.key === 'Enter' || e.key === 'Escape') {
                             e.preventDefault(); e.stopPropagation();
                             input.blur();
+                            doneNaming();
                             els.get(n.id)?.focus({ preventScroll: true });
                         }
                     });
@@ -2145,6 +2157,7 @@
 
         // One click / tap on a chip or shelf card.
         function activate(id, from, additive) {
+            doneNaming();                      // a touch on a chip may not blur the nickname box
             const n = game.nodes.get(id);
             if (n.done) {
                 pin = pin?.id === id ? null : { id, from };
