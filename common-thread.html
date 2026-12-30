@@ -2009,9 +2009,11 @@
             $('results').hidden = !over;
             if (over) {
                 const solved = new Set(doneNodes().map(n => catOf(n)));
+                // Only the items dealt in this game, in the category's own order.
+                const dealt = new Set(game.items.map(it => it.cat.id + '\n' + it.text));
                 $('results').innerHTML = game.cats.map(c =>
                     `<section class="result"><h3>${escapeHtml(c.name)}</h3><div class="tag">${solved.has(c) ? 'Completed' : 'Revealed'}</div>` +
-                    `<p>${c.items.map(escapeHtml).join(', ')}</p></section>`).join('');
+                    `<p>${c.items.filter(t => dealt.has(c.id + '\n' + t)).map(escapeHtml).join(', ')}</p></section>`).join('');
             }
             let empty = board.querySelector('.empty');
             if (game) empty?.remove();
