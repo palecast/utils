@@ -492,6 +492,7 @@
         <div class="actions">
             <button class="btn outline" data-close>See the board</button>
             <button class="btn outline" id="btn-copy-result">Copy result</button>
+            <button class="btn outline" id="btn-whatsapp">Share to WhatsApp</button>
             <button class="btn" id="btn-again" autofocus>Play again</button>
         </div>
     </dialog>
@@ -2200,6 +2201,22 @@
             ].join('\n');
         }
 
+        // The WhatsApp message is shorter than the copied result. A daily puzzle is named by
+        // its day, since the reader's own daily is the same board; any other game carries
+        // its link, the only way to reach the same board. Asterisks are WhatsApp's bold.
+        function shareText() {
+            const day = dailyOf(game), found = doneNodes().length;
+            const counts = [plural(game.mistakes, 'mistake'), plural(game.hints, 'hint')].join(', ');
+            return [
+                day ? `*Common Thread* daily puzzle, ${dayLabel(day)}` : `*Common Thread*: ${game.cats.length} categories, ${game.items.length} items`,
+                game.over === 'won' ? `Score: *${scoreOf(game).points}* of 1,000\nSolved in ${clock(game.elapsed)}, ${counts}`
+                    : `Gave up after ${clock(game.elapsed)} with ${found} of ${game.cats.length} found, ${counts}`,
+                day ? `Play the daily puzzle: ${location.origin + location.pathname}#daily` : `Same puzzle: ${puzzleUrl()}`
+            ].join('\n');
+        }
+        // Nothing is sent from this page: the link hands the text to WhatsApp, where the player chooses a chat.
+        const shareToWhatsApp = () => window.open('https://wa.me/?text=' + encodeURIComponent(shareText()), '_blank', 'noopener,noreferrer');
+
         // ---------- dialogs ----------
 
         function openDialog(d) { if (!d.open) d.showModal(); }
@@ -2640,6 +2657,7 @@
         $('btn-help').addEventListener('click', openHelp);
         $('btn-again').addEventListener('click', () => { $('dlg-summary').close(); openNew(); });
         $('btn-copy-result').addEventListener('click', () => copyText(resultText(), 'Result copied.'));
+        $('btn-whatsapp').addEventListener('click', shareToWhatsApp);
         $('btn-link').addEventListener('click', () => copyText(puzzleUrl(), 'Puzzle link copied.'));
         $('btn-hint').addEventListener('click', giveHint);
         $('btn-giveup').addEventListener('click', giveUp);
@@ -2728,7 +2746,7 @@
 
         if (new URLSearchParams(location.search).has('debug')) {
             formCheck().forEach(msg => console.warn('Common Thread form check: ' + msg));
-            window.commonThread = { scoreOf, formCheck, dailyPuzzle, dailyOf, dayKey, record, openSummary, finish, get game() { return game; }, els, cards, selection, live, catOf, link, startGame, CATS, validate, pickCats, saveNow, GAME_KEY, HISTORY_KEY };
+            window.commonThread = { shareText, scoreOf, formCheck, dailyPuzzle, dailyOf, dayKey, record, openSummary, finish, get game() { return game; }, els, cards, selection, live, catOf, link, startGame, CATS, validate, pickCats, saveNow, GAME_KEY, HISTORY_KEY };
         }
 
         init();
