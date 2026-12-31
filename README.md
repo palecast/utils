@@ -62,6 +62,12 @@ Amortization schedules with monthly payment, total interest, payoff date, and th
 ### 🧵 Common Thread
 A word-grouping game. Words and phrases from several hidden categories (30 items each) are scattered over a board; link the ones that belong together and work out what the categories are. Drag, tap, multi-select or use the keyboard. Games are saved as you play, and a puzzle link lets someone else play the same board.
 
+### 🚢 Stowaway
+A quick word game built on Common Thread's categories. Each round shows twelve words: nine from one hidden category and three stowaways from another that is easily confused with it. Find the three against the clock. Daily puzzle, puzzle links and a score out of 1,000.
+
+### 🔗 Missing Link
+A word-chain game. A column of words has gaps in it; each gap takes one word that finishes a compound word or common phrase with the word above and starts another with the word below (fire, **work**, out). Ask for a letter when stuck. Daily puzzle, puzzle links and a score out of 1,000.
+
 ### 🌐 Latitude Globe
 A globe with country outlines. Pick a country and slide a copy of it east or west along its own latitudes, or flip it to the other hemisphere, to compare how far north or south countries really are. Up to six countries at once; the view is kept in the link for sharing.
 

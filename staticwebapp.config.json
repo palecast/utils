@@ -92,6 +92,14 @@
       "rewrite": "/common-thread.html"
     },
     {
+      "route": "/stowaway",
+      "rewrite": "/stowaway.html"
+    },
+    {
+      "route": "/missing-link",
+      "rewrite": "/missing-link.html"
+    },
+    {
       "route": "/latitude-globe",
       "rewrite": "/latitude-globe.html"
     },
@@ -212,6 +220,16 @@
     {
       "route": "/common-thread.html",
       "redirect": "/common-thread",
+      "statusCode": 301
+    },
+    {
+      "route": "/stowaway.html",
+      "redirect": "/stowaway",
+      "statusCode": 301
+    },
+    {
+      "route": "/missing-link.html",
+      "redirect": "/missing-link",
       "statusCode": 301
     },
     {

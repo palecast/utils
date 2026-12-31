@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <title>Stowaway</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #FAF8F5;
+            --surface: #FFFFFF;
+            --text: #3A2F28;
+            --text-muted: #6B5F54;
+            --accent: #4A5D47;
+            --accent-hover: #3D4E3B;
+            --accent-soft: #8B6F47;
+            --border: rgba(74, 93, 71, 0.12);
+            --border-strong: rgba(74, 93, 71, 0.2);
+            --tint: rgba(232, 229, 223, 0.4);
+            --pill-bg: #E8E5DF;
+            --stow-fill: #F6E3C5;
+            --stow-edge: #C49A5A;
+            --gutter: 24px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                         Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            font-size: 14px; line-height: 1.5;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh; min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+        button, input { font-family: inherit; }
+        [hidden] { display: none !important; }
+        :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+        header {
+            position: sticky; top: 0; z-index: 50;
+            padding: 12px var(--gutter);
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .logo-box {
+            width: 40px; height: 40px; border-radius: 12px; flex: none;
+            background: var(--accent); color: var(--bg);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: 14px;
+        }
+        .brand-title { font-weight: 600; font-size: 16px; letter-spacing: -0.01em; white-space: nowrap; }
+        .brand-sub { font-size: 12px; color: var(--text-muted); }
+        .header-actions { display: flex; gap: 8px; flex: none; }
+
+        .btn {
+            padding: 10px 20px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            background: var(--accent);
+            color: #FFFFFF;
+            font-weight: 600; font-size: 14px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn.outline { background: var(--surface); border-color: var(--border-strong); color: var(--accent); }
+        .btn.outline:hover { background: #F3F1EC; transform: none; }
+        .btn.danger { background: #c0392b; }
+        .btn.danger:hover { background: #a93226; }
+        .btn.compact { padding: 7px 12px; font-size: 13px; }
+        .btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+        main { flex: 1; width: 100%; max-width: 900px; margin: 0 auto; padding: 20px var(--gutter) 32px; }
+
+        /* ---- stats ---- */
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+        .stat {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+            padding: 10px 14px; box-shadow: 0 2px 8px rgba(58, 47, 40, 0.04);
+        }
+        .stat dt {
+            font-size: 10px; font-weight: 600; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.9px; line-height: 1.3; white-space: nowrap;
+        }
+        .stat dd { font-size: 18px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+        /* ---- the round ---- */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(58, 47, 40, 0.08);
+        }
+        .pips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+        .pip { width: 28px; height: 6px; border-radius: 3px; background: var(--pill-bg); }
+        .pip.clean { background: var(--accent); }
+        .pip.marked { background: var(--stow-edge); }
+        .pip.now { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+        /* The prompt and the reveal take turns in the same slot, so the grid below never jumps. */
+        .slot { min-height: 76px; display: flex; align-items: center; margin-bottom: 16px; }
+        .prompt { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; }
+        .prompt p { color: var(--text-muted); }
+        .prompt strong { display: block; font-size: 1.05rem; font-weight: 600; color: var(--text); line-height: 1.3; }
+        .prompt .hinted { color: var(--accent-soft); font-weight: 500; }
+        .found-count {
+            flex: none; background: var(--pill-bg); color: var(--accent); border-radius: 20px;
+            padding: 5px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+        }
+        .reveal {
+            display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; width: 100%;
+            background: var(--tint); border: 1px solid rgba(74, 93, 71, 0.08); border-radius: 12px; padding: 12px 16px;
+        }
+        .reveal > div { min-width: 0; }
+        .reveal .btn { margin-left: auto; }
+        .eyebrow { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; line-height: 1.4; }
+        .reveal b { font-size: 15px; font-weight: 600; line-height: 1.3; }
+        .reveal .stow-name { color: var(--accent-soft); }
+        .reveal .verdict { font-size: 13px; color: var(--text-muted); }
+
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .tile {
+            min-height: 72px; padding: 8px 10px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            background: var(--surface); color: var(--text);
+            border: 1.5px solid var(--border-strong); border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(58, 47, 40, 0.06);
+            font-size: 15px; font-weight: 500; line-height: 1.25; text-align: center;
+            cursor: pointer;
+            user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+            transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.1s;
+        }
+        .tile .word { overflow-wrap: anywhere; }
+        .tile .tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.9px; line-height: 1.3; }
+        .tile .tag:empty { display: none; }
+        .tile:not([aria-disabled="true"]):hover { border-color: var(--accent); transform: translateY(-1px); }
+        .tile[aria-disabled="true"] { cursor: default; box-shadow: none; }
+        .tile.found { background: var(--stow-fill); border-color: var(--stow-edge); }
+        .tile.found .tag { color: var(--accent-soft); }
+        .tile.wrong { background: #fef2f2; border-color: #fecaca; color: #c33; }
+        .tile.safe { background: #E6ECE3; border-color: rgba(74, 93, 71, 0.3); }
+        .tile.pop { animation: pop 0.3s ease; }
+        .tile.shake { animation: shake 0.4s ease; }
+        /* While a dialog is open the clock is stopped, so the words are hidden too. */
+        .grid.veil .tile > * { visibility: hidden; }
+
+        @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+        @keyframes pop { 40% { transform: scale(1.06); } }
+
+        .toolbar { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+        .toolbar .spacer { flex: 1; }
+
+        .notice { text-align: center; padding: 40px 24px; color: var(--text-muted); }
+        .notice h2 { font-size: 1.25rem; font-weight: 600; color: var(--accent); margin-bottom: 8px; }
+        .notice p { max-width: 460px; margin: 0 auto 16px; }
+        .loading-bar { height: 3px; background: var(--border); overflow: hidden; position: relative; border-radius: 3px; max-width: 240px; margin: 0 auto; }
+        .loading-bar::after {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            animation: loadSlide 1.4s ease-in-out infinite;
+        }
+        @keyframes loadSlide { from { transform: translateX(-150%); } to { transform: translateX(350%); } }
+
+        /* ---- end-of-game review ---- */
+        .results-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+        .results-head h2 { font-size: 1.25rem; font-weight: 600; color: var(--accent); line-height: 1.2; }
+        .results-head div { display: flex; gap: 8px; }
+        #review { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .result { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px rgba(58, 47, 40, 0.04); }
+        .result h3 { font-size: 1rem; font-weight: 600; color: var(--accent); line-height: 1.3; }
+        .result .meta { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+        .result ul { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; }
+        .result li { background: var(--pill-bg); border-radius: 20px; padding: 2px 10px; font-size: 12px; }
+        .result li.stow { background: var(--stow-fill); box-shadow: inset 0 0 0 1px var(--stow-edge); font-weight: 500; }
+        .result li.missed { box-shadow: inset 0 0 0 1px #fecaca; color: #c33; background: #fef2f2; }
+        .legend { font-size: 12px; color: var(--text-muted); margin-top: 16px; }
+
+        /* ---- dialogs ---- */
+        dialog {
+            margin: auto; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+            overflow-y: auto;
+            border: 1px solid var(--border); border-radius: 16px; padding: 28px;
+            background: var(--surface); color: var(--text);
+            box-shadow: 0 20px 60px rgba(58, 47, 40, 0.25);
+        }
+        dialog::backdrop { background: rgba(58, 47, 40, 0.45); }
+        dialog h2 { font-size: 1.25rem; font-weight: 600; color: var(--accent); margin-bottom: 8px; line-height: 1.2; }
+        dialog p { color: var(--text-muted); margin-bottom: 12px; }
+        dialog ul, dialog ol { padding-left: 18px; margin-bottom: 12px; }
+        dialog li { margin-bottom: 6px; }
+        .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+        .actions .push { margin-right: auto; }
+
+        fieldset { border: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+        legend { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+        .count { position: relative; }
+        .count input { position: absolute; opacity: 0; }
+        .count span { display: block; text-align: center; padding: 12px 4px; border: 2px solid transparent; border-radius: 12px; background: var(--pill-bg); cursor: pointer; font-size: 12px; }
+        .count b { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
+        .count input:checked + span { background: var(--surface); border-color: var(--accent); }
+        .count input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+        .daily { display: flex; align-items: center; gap: 12px; background: var(--tint); border-radius: 12px; padding: 12px 16px; margin: 12px 0 16px; }
+        .daily div { flex: 1; font-size: 13px; color: var(--text-muted); }
+        .daily b { display: block; font-size: 14px; font-weight: 600; color: var(--text); }
+        .score { text-align: center; margin: 4px 0 12px; font-size: 13px; color: var(--text-muted); }
+        .score b { display: block; font-size: 2.25rem; font-weight: 600; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
+        .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
+        .summary-grid div { background: var(--tint); border-radius: 12px; padding: 12px 8px; text-align: center; font-size: 12px; color: var(--text-muted); }
+        .summary-grid b { display: block; font-size: 1.25rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+        #sum-rounds li { color: var(--text-muted); }
+        #sum-rounds b { font-weight: 500; color: var(--text); }
+
+        .update {
+            position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 95;
+            display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px);
+            background: var(--surface); color: var(--text); border: 1px solid var(--accent);
+            padding: 8px 8px 8px 16px; border-radius: 12px; font-size: 13px;
+            box-shadow: 0 10px 30px rgba(58, 47, 40, 0.2);
+        }
+        .update-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; font-size: 13px; color: var(--text-muted); }
+        .toast {
+            position: fixed; bottom: 24px; right: 24px; z-index: 100;
+            max-width: calc(100vw - 48px);
+            background: var(--accent); color: #fff;
+            padding: 10px 18px; border-radius: 8px; font-size: 13px;
+            box-shadow: 0 10px 30px rgba(58, 47, 40, 0.2);
+            opacity: 0; transition: opacity 0.3s; pointer-events: none;
+        }
+        .toast.show { opacity: 1; }
+        .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+        footer {
+            padding: 24px;
+            text-align: center;
+            font-weight: 300; font-size: 0.875rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.3);
+        }
+        footer a { color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+        footer a:hover { color: var(--text); }
+        footer .credit { margin-top: 6px; }
+        footer .credit a { text-decoration: underline; text-underline-offset: 2px; }
+
+        @media (max-width: 768px) {
+            :root { --gutter: 12px; }
+            header { padding: 8px var(--gutter); }
+            .logo-box { width: 32px; height: 32px; border-radius: 8px; font-size: 12px; }
+            .brand { gap: 8px; }
+            .brand-sub { display: none; }
+            .brand-title { font-size: 14px; }
+            .header-actions .btn { padding: 6px 10px; font-size: 12px; }
+            main { padding-top: 12px; }
+            .stats { gap: 6px; margin-bottom: 12px; }
+            .stat { padding: 6px 8px; border-radius: 8px; }
+            .stat dt { letter-spacing: 0.3px; }
+            .stat dd { font-size: 15px; }
+            .card { padding: 14px; }
+            .pips { margin-bottom: 12px; }
+            .pip { width: 20px; }
+            .slot { min-height: 92px; margin-bottom: 12px; }
+            .prompt strong { font-size: 1rem; }
+            .grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .tile { min-height: 60px; font-size: 14px; }
+            .toolbar { gap: 6px; }
+            .toolbar .btn { padding: 6px 10px; font-size: 12px; }
+            #review { grid-template-columns: 1fr; }
+            dialog { padding: 20px; }
+            .summary-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <div class="logo-box">SW</div>
+            <div>
+                <div class="brand-title">Stowaway</div>
+                <div class="brand-sub">Twelve words. Three don't belong.</div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn outline compact" id="btn-help">How to play</button>
+            <button class="btn compact" id="btn-new">New game</button>
+        </div>
+    </header>
+
+    <main>
+        <dl class="stats" id="stats" aria-label="Game statistics"></dl>
+
+        <section class="card notice" id="loading">
+            <h2>Loading the words</h2>
+            <p>Stowaway takes its words from Common Thread.</p>
+            <div class="loading-bar"></div>
+        </section>
+
+        <section class="card notice" id="failed" hidden>
+            <h2>The words could not be loaded</h2>
+            <p>Stowaway reads its categories from the Common Thread page next to it, and could not reach that page. If you opened this file straight from a folder, serve the folder with a static file server instead.</p>
+            <button class="btn" id="btn-retry">Try again</button>
+        </section>
+
+        <section class="card notice" id="empty" hidden>
+            <h2>No game on the table</h2>
+            <p>Start one to see the first twelve words.</p>
+            <button class="btn" id="btn-empty-new">New game</button>
+        </section>
+
+        <section class="card" id="play" hidden>
+            <div class="pips" id="pips" role="img"></div>
+            <div class="slot" id="slot"></div>
+            <div class="grid" id="grid" role="group" aria-label="Words in this round"></div>
+            <div class="toolbar" role="toolbar" aria-label="Game tools">
+                <button class="btn outline compact" id="btn-hint">Name the crew</button>
+                <span class="spacer"></span>
+                <button class="btn outline compact" id="btn-link">Copy puzzle link</button>
+                <button class="btn outline compact" id="btn-giveup">Give up</button>
+            </div>
+        </section>
+
+        <section id="results" hidden>
+            <div class="results-head">
+                <h2 id="results-title"></h2>
+                <div>
+                    <button class="btn outline compact" id="btn-link-over">Copy puzzle link</button>
+                    <button class="btn outline compact" id="btn-score">See the score</button>
+                </div>
+            </div>
+            <div id="review"></div>
+            <p class="legend">Stowaways are shown in amber. A word outlined in red is one you took for a stowaway.</p>
+        </section>
+    </main>
+
+    <footer>
+        No ads, no tracking, no data leaves your browser.
+        <a href="/disclaimer.html">Disclaimer &amp; Terms</a>
+        <div class="credit">The words come from <a href="/common-thread.html">Common Thread</a>.</div>
+    </footer>
+
+    <div class="toast" id="toast"></div>
+    <div class="update" id="update" role="status" hidden>
+        <span>A newer version of the game is available.</span>
+        <button class="btn" data-refresh>Refresh</button>
+        <button class="btn outline" id="btn-update-later">Later</button>
+    </div>
+    <div class="sr" id="live" role="status" aria-live="polite"></div>
+
+    <dialog id="dlg-help" aria-labelledby="help-title">
+        <h2 id="help-title">How to play</h2>
+        <p id="help-lead"></p>
+        <ul>
+            <li><strong>Tap a word</strong> you think is a stowaway. Right, and it is marked; wrong, and it counts as a mistake. Either way you learn something.</li>
+            <li>The round ends when every stowaway is found. Both categories are then named, and the clock waits until you start the next round.</li>
+            <li>Stuck? <strong>Name the crew</strong> tells you what the larger group has in common, at a cost.</li>
+            <li>The two categories in a round are chosen because they are easy to mix up.</li>
+        </ul>
+        <p id="help-score"></p>
+        <p><strong>Keyboard:</strong> arrow keys move between words, <kbd>Enter</kbd> or <kbd>Space</kbd> picks one and starts the next round.</p>
+        <div class="actions"><button class="btn" data-close autofocus>Got it</button></div>
+    </dialog>
+
+    <dialog id="dlg-new" aria-labelledby="new-title">
+        <h2 id="new-title">New game</h2>
+        <p class="update-note" id="update-note" hidden><span>A newer version of the game is available.</span><button class="btn outline" data-refresh>Refresh</button></p>
+        <div class="daily">
+            <div><b id="daily-title">Today's puzzle</b><span id="daily-line"></span></div>
+            <button class="btn outline" id="btn-daily">Play</button>
+        </div>
+        <p>Or start a random game. Choose how many rounds to play.</p>
+        <fieldset id="counts"><legend>Rounds</legend></fieldset>
+        <p id="best-line"></p>
+        <div class="actions">
+            <button class="btn outline push" id="btn-clear-history">Clear history</button>
+            <button class="btn outline" data-close>Cancel</button>
+            <button class="btn" id="btn-start">Start</button>
+        </div>
+    </dialog>
+
+    <dialog id="dlg-ask" aria-labelledby="ask-title">
+        <h2 id="ask-title"></h2>
+        <p id="ask-body"></p>
+        <div class="actions">
+            <button class="btn outline" id="ask-no">Keep playing</button>
+            <button class="btn danger" id="ask-yes"></button>
+        </div>
+    </dialog>
+
+    <dialog id="dlg-summary" aria-labelledby="sum-title">
+        <h2 id="sum-title"></h2>
+        <div class="score" id="sum-score" hidden><b></b><span></span></div>
+        <div class="summary-grid" id="sum-grid"></div>
+        <ol id="sum-rounds"></ol>
+        <div class="actions">
+            <button class="btn outline" data-close>See the rounds</button>
+            <button class="btn outline" id="btn-copy-result">Copy result</button>
+            <button class="btn outline" id="btn-whatsapp">Share to WhatsApp</button>
+            <button class="btn" id="btn-again" autofocus>Play again</button>
+        </div>
+    </dialog>
+
+    <script data-sw>
+    /* Stowaway has no word list of its own. It reads the CATEGORY_DATA array out of
+       common-thread.html (same origin, parsed as JSON, never run as script) and builds
+       its rounds from pairs of categories that name each other in "goodWith": the
+       pairs Common Thread already knows to be easy to confuse. So a category added
+       there, with a goodWith partner, turns up here with no change to this file.
+       The one thing this file relies on is that CATEGORY_DATA stays strict JSON. */
+    (async () => {
+        'use strict';
+
+        const DATA_URL = 'common-thread.html';
+        const CREW = 9, STOW = 3;              // words in a round that belong together, and that don't
+        const ROUNDS = [5, 8, 12];             // rounds a game may have
+        const DEFAULT_ROUNDS = 8;
+        const GAME_KEY = 'stowawayGame';
+        const HISTORY_KEY = 'stowawayHistory';
+        const NUMBER = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+        const word = n => NUMBER[n] ?? String(n);
+        const Word = n => word(n).replace(/^./, c => c.toUpperCase());
+
+        const $ = id => document.getElementById(id);
+        const grid = $('grid');
+
+        // ---------- helpers ----------
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // Case- and accent-insensitive form, as Common Thread folds its items.
+        function fold(str) {
+            return String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+                .replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ß/g, 'ss').replace(/ł/g, 'l')
+                .replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
+        }
+
+        function hash32(str) {
+            let h = 2166136261;
+            for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+            h = Math.imul(h ^ (h >>> 16), 2246822507);
+            h = Math.imul(h ^ (h >>> 13), 3266489909);
+            return (h ^ (h >>> 16)) >>> 0;
+        }
+
+        function makeRng(text) {               // mulberry32
+            let a = hash32(text);
+            return () => {
+                a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function shuffled(list, rng) {
+            const a = list.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(rng() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        const plural = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+
+        function clock(ms) {
+            const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+            const ss = String(s % 60).padStart(2, '0');
+            return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+        }
+
+        let toastTimer;
+        function toast(msg, ms = 2200) {
+            $('toast').textContent = msg;
+            $('toast').classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => $('toast').classList.remove('show'), ms);
+        }
+
+        function announce(msg) {
+            // Clearing first makes a repeated message be read again.
+            $('live').textContent = '';
+            setTimeout(() => { $('live').textContent = msg; }, 30);
+        }
+
+        async function copyText(text, done) {
+            let ok = false;
+            try { await navigator.clipboard.writeText(text); ok = true; }
+            catch {
+                const t = document.createElement('textarea');
+                t.value = text;
+                t.style.cssText = 'position:fixed;opacity:0';
+                (document.querySelector('dialog[open]') || document.body).append(t);
+                t.select();
+                try { ok = document.execCommand('copy'); } catch { /* reported below */ }
+                t.remove();
+            }
+            toast(ok ? done : 'Could not reach the clipboard.');
+        }
+
+        // ---------- dataset ----------
+
+        // The array literal inside Common Thread's first script, as text and as data.
+        function extractData(html) {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const src = doc.querySelector('script[data-ct]')?.textContent || '';
+            const at = src.indexOf('const CATEGORY_DATA');
+            const from = src.indexOf('[', at), to = src.lastIndexOf(']');
+            if (at < 0 || from < 0 || to < from) throw new Error('CATEGORY_DATA not found');
+            const text = src.slice(from, to + 1);
+            return { text, data: JSON.parse(text) };
+        }
+
+        // The same checks Common Thread makes, so that a category it skips is skipped here too.
+        function validate(data) {
+            const apart = (a, b) => (a.notWith || []).includes(b.id) || (b.notWith || []).includes(a.id);
+            const seen = new Map(), ids = new Set(), good = [];
+            for (const cat of data) {
+                const items = Array.isArray(cat.items) ? cat.items : [];
+                const keys = items.map(fold);
+                let ok = cat.id && !ids.has(cat.id) && items.length >= 15 && items.length <= 30 &&
+                    (cat.added === undefined || /^\d{4}-\d\d-\d\d$/.test(cat.added)) && new Set(keys).size === keys.length;
+                if (ok) ok = !keys.some(k => (seen.get(k) || []).some(c => !apart(c, cat)));
+                if (!ok) { console.warn(`Stowaway: skipping category "${cat.name || cat.id}"`); continue; }
+                ids.add(cat.id);
+                keys.forEach(k => seen.set(k, (seen.get(k) || []).concat(cat)));
+                good.push(cat);
+            }
+            return good;
+        }
+
+        let loaded;
+        try {
+            const res = await fetch(DATA_URL, { cache: 'no-cache' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            loaded = extractData(await res.text());
+        } catch (err) {
+            console.warn('Stowaway: could not load the categories.', err);
+            $('loading').hidden = true;
+            $('failed').hidden = false;
+            $('btn-retry').addEventListener('click', () => location.reload());
+            return;
+        }
+        $('loading').hidden = true;
+
+        const CATS = validate(loaded.data);
+        const catById = new Map(CATS.map(c => [c.id, c]));
+        // True if either category names the other in its notWith / goodWith list.
+        const paired = (a, b, key) => (a[key] || []).includes(b.id) || (b[key] || []).includes(a.id);
+
+        // Every pair of categories that is easily confused and safe to put together:
+        // each goodWith link once, whichever side names it, less any that notWith forbids.
+        function edgesOf(cats) {
+            const allowed = new Set(cats), seen = new Set(), out = [];
+            for (const a of cats) for (const id of a.goodWith || []) {
+                const b = catById.get(id);
+                if (!b || b === a || !allowed.has(b) || paired(a, b, 'notWith')) continue;
+                const key = [a.id, b.id].sort().join('|');
+                if (seen.has(key)) continue;
+                seen.add(key);
+                out.push({ key, a, b });
+            }
+            return out.sort((p, q) => (p.key < q.key ? -1 : 1));
+        }
+        const pairKey = p => [p.home.id, p.stow.id].sort().join('|');
+
+        // ---------- storage ----------
+
+        function readStore(key) {
+            try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+        }
+        function writeStore(key, value) {
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage full or blocked: play on */ }
+        }
+        function dropStore(key) {
+            try { localStorage.removeItem(key); } catch { /* storage blocked: nothing was kept anyway */ }
+        }
+        const record = Object.assign({ seen: [], best: {}, seenHelp: false, daily: null }, readStore(HISTORY_KEY));
+        if (!Array.isArray(record.seen)) record.seen = [];
+        if (!record.best || typeof record.best !== 'object') record.best = {};
+        // daily.last is the latest day (YYYYMMDD) whose puzzle was solved; streak counts the run of days ending there.
+        if (!record.daily || !/^\d{8}$/.test(record.daily.last)) record.daily = { last: '', streak: 0 };
+
+        let saveTimer;
+        function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); }
+        function saveNow() {
+            clearTimeout(saveTimer);
+            if (!game) return;
+            writeStore(GAME_KEY, {
+                v: 1, seed: game.seed, pairs: game.rounds.map(r => [r.home.id, r.stow.id]), print: game.print,
+                at: game.at, elapsed: Math.round(game.elapsed), mistakes: game.mistakes, hints: game.hints, over: game.over,
+                rounds: game.rounds.map(r => ({ f: r.found, w: r.wrong, h: r.hinted, ms: Math.round(r.ms), d: r.done }))
+            });
+        }
+
+        // ---------- game model ----------
+        // A game is a list of rounds. A round has a home category (the crew), a second
+        // category (the stowaways) and its tiles: { text, stow }. found and wrong hold
+        // the indexes of the tiles the player has picked, rightly and wrongly.
+
+        let game = null;
+        let linger = false;                    // the last round stays on show until the player moves on
+
+        const cur = () => game.rounds[game.at];
+        const playing = () => game && !game.over;
+        const underway = () => playing() && (game.at > 0 || game.mistakes + game.hints + cur().found.length > 0);
+        const ticking = () => playing() && !cur().done && !document.querySelector('dialog[open]');
+
+        // Draws count pairs for a game. Pairs the player has not met come first, and
+        // no category appears twice in a game unless the pairs run out. Which of the
+        // two is the crew is settled by the seed and the pair alone, so a game that
+        // shares a seed and a pair with another deals the same round.
+        function pickRounds(seed, count, avoid, from = CATS) {
+            const all = shuffled(edgesOf(from), makeRng(seed + ':pairs'));
+            const order = all.filter(e => !avoid.has(e.key)).concat(all.filter(e => avoid.has(e.key)));
+            const picked = [], used = new Set();
+            for (const strict of [true, false]) for (const e of order) {
+                if (picked.length >= count) break;
+                if (picked.includes(e) || (strict && (used.has(e.a.id) || used.has(e.b.id)))) continue;
+                used.add(e.a.id); used.add(e.b.id);
+                picked.push(e);
+            }
+            return picked.map(e => (hash32(`${seed}:${e.key}`) & 1 ? { home: e.a, stow: e.b } : { home: e.b, stow: e.a }));
+        }
+
+        function buildGame(seed, pairs) {
+            const rounds = pairs.map(({ home, stow }, i) => {
+                const rng = makeRng(`${seed}:round:${i}:${home.id}:${stow.id}`);
+                // notWith already keeps overlapping categories apart; this is the belt to those braces.
+                const homeKeys = new Set(home.items.map(fold)), stowKeys = new Set(stow.items.map(fold));
+                const crew = shuffled(home.items.filter(t => !stowKeys.has(fold(t))), rng).slice(0, CREW);
+                const away = shuffled(stow.items.filter(t => !homeKeys.has(fold(t))), rng).slice(0, STOW);
+                const tiles = shuffled([...crew.map(text => ({ text, stow: false })), ...away.map(text => ({ text, stow: true }))], rng);
+                return { home, stow, tiles, found: [], wrong: [], hinted: false, ms: 0, done: false };
+            });
+            return {
+                seed, rounds, at: 0, elapsed: 0, mistakes: 0, hints: 0, over: null,
+                print: hash32(rounds.map(r => r.tiles.map(t => t.text).join('|')).join('||'))
+            };
+        }
+
+        function startGame(seed, pairs) {
+            game = buildGame(seed, pairs);
+            linger = false;
+            lastTick = performance.now();
+            mount();
+            saveNow();
+            announce(`New game. ${plural(game.rounds.length, 'round')}. ${Word(STOW)} of these ${word(CREW + STOW)} words are stowaways.`);
+            focusTile(0);
+        }
+
+        function restoreGame(s) {
+            if (!s || s.v !== 1 || !Array.isArray(s.pairs) || !Array.isArray(s.rounds)) return false;
+            const pairs = s.pairs.map(([h, w]) => ({ home: catById.get(h), stow: catById.get(w) }));
+            if (!pairs.length || pairs.some(p => !p.home || !p.stow || p.home === p.stow)) return false;
+            const g = buildGame(s.seed, pairs);
+            // A change to the dataset since the game was saved deals different words: start afresh.
+            if (g.print !== s.print || s.rounds.length !== g.rounds.length) return false;
+            const indexes = (list, r, want) => Array.isArray(list) && list.every(i => Number.isInteger(i) && r.tiles[i] && r.tiles[i].stow === want);
+            for (const [i, r] of g.rounds.entries()) {
+                const t = s.rounds[i] || {};
+                if (!indexes(t.f, r, true) || !indexes(t.w, r, false)) return false;
+                Object.assign(r, { found: [...new Set(t.f)], wrong: [...new Set(t.w)], hinted: !!t.h, ms: +t.ms || 0, done: !!t.d });
+            }
+            if (!Number.isInteger(s.at) || !g.rounds[s.at]) return false;
+            Object.assign(g, { at: s.at, elapsed: +s.elapsed || 0, mistakes: +s.mistakes || 0, hints: +s.hints || 0, over: s.over || null });
+            game = g;
+            linger = false;
+            mount();
+            return true;
+        }
+
+        // ---------- scoring ----------
+        // One number for a finished game, as in Common Thread: the time played, plus
+        // a charge for every mistake and hint, set against a par. Points are
+        // 1000 x par / (par + adjusted time), so par scores 500. The constants are
+        // first guesses, not yet tuned against real games.
+
+        const MISTAKE_COST = 10, HINT_COST = 10, PAR_PER_ROUND = 20;     // seconds
+        function scoreOf(g) {
+            const adjusted = g.elapsed + (g.mistakes * MISTAKE_COST + g.hints * HINT_COST) * 1000;
+            const par = g.rounds.length * PAR_PER_ROUND * 1000;
+            return { adjusted, points: Math.round(1000 * par / (par + adjusted)) };
+        }
+        const cleanRounds = g => g.rounds.filter(r => r.done && !r.wrong.length && !r.hinted).length;
+
+        $('help-lead').textContent = `Each round shows ${word(CREW + STOW)} words. ${Word(CREW)} of them belong to one category, the crew. ` +
+            `The other ${word(STOW)} are stowaways from a different category. Nobody tells you what either category is: find the ${word(STOW)}, against the clock.`;
+        $('help-score').textContent = `Finish a game and it is scored out of 1,000. Your time, plus ${MISTAKE_COST} seconds for each mistake ` +
+            `and ${HINT_COST} for each hint, is set against a par of ${PAR_PER_ROUND} seconds a round: matching par scores 500.`;
+
+        // ---------- painting ----------
+
+        function paintStats() {
+            const stats = game
+                ? [['Round', `${game.at + 1} of ${game.rounds.length}`], ['Time', clock(game.elapsed)], ['Mistakes', game.mistakes], ['Hints', game.hints]]
+                : [['Round', '–'], ['Time', '0:00'], ['Mistakes', 0], ['Hints', 0]];
+            const dl = $('stats');
+            if (dl.children.length !== stats.length) {
+                dl.innerHTML = stats.map(([k]) => `<div class="stat"><dt>${k}</dt><dd></dd></div>`).join('');
+            }
+            stats.forEach(([, v], i) => {
+                const dd = dl.children[i].lastElementChild;
+                if (dd.textContent !== String(v)) dd.textContent = v;
+            });
+        }
+
+        const verdict = r => (r.wrong.length ? plural(r.wrong.length, 'mistake') : r.hinted ? 'No mistakes, one hint' : 'Clean round') + ` in ${clock(r.ms)}`;
+
+        function paintRound() {
+            const r = cur(), last = game.at === game.rounds.length - 1;
+            $('pips').innerHTML = game.rounds.map((x, i) =>
+                `<span class="pip ${x.done ? (x.wrong.length || x.hinted ? 'marked' : 'clean') : i === game.at ? 'now' : ''}"></span>`).join('');
+            $('pips').setAttribute('aria-label', `Round ${game.at + 1} of ${game.rounds.length}`);
+
+            // The slot is rebuilt only when it changes kind, so the Next button keeps its focus.
+            const slot = $('slot'), kind = r.done ? 'reveal' : 'prompt';
+            if (slot.dataset.kind !== `${kind}:${game.at}`) {
+                slot.dataset.kind = `${kind}:${game.at}`;
+                slot.innerHTML = r.done
+                    ? `<div class="reveal">
+                           <div><div class="eyebrow">The crew</div><b>${escapeHtml(r.home.name)}</b></div>
+                           <div><div class="eyebrow">The stowaways</div><b class="stow-name">${escapeHtml(r.stow.name)}</b></div>
+                           <div class="verdict">${verdict(r)}</div>
+                           <button class="btn" id="btn-next">${last ? 'See your score' : 'Next round'}</button>
+                       </div>`
+                    : `<div class="prompt">
+                           <p><strong>${Word(STOW)} of these ${word(CREW + STOW)} are stowaways.</strong><span id="prompt-line"></span></p>
+                           <span class="found-count" id="found-count"></span>
+                       </div>`;
+            }
+            if (!r.done) {
+                const line = $('prompt-line');
+                line.className = r.hinted ? 'hinted' : '';
+                line.textContent = r.hinted ? `The crew: ${r.home.name}.` : `The other ${word(CREW)} belong together. Find the ${word(STOW)}.`;
+                $('found-count').textContent = `${r.found.length} of ${STOW} found`;
+            }
+
+            grid.querySelectorAll('.tile').forEach((el, i) => {
+                const found = r.found.includes(i), wrong = r.wrong.includes(i);
+                const safe = r.done && !r.tiles[i].stow && !wrong;
+                el.classList.toggle('found', found);
+                el.classList.toggle('wrong', wrong);
+                el.classList.toggle('safe', safe);
+                el.setAttribute('aria-disabled', String(found || wrong || r.done));
+                el.querySelector('.tag').textContent = found ? 'Stowaway' : wrong ? 'Crew' : '';
+            });
+            $('btn-hint').disabled = r.hinted || r.done;
+            $('btn-giveup').disabled = !!game.over;
+        }
+
+        function mountRound() {
+            grid.innerHTML = cur().tiles.map((t, i) =>
+                `<button type="button" class="tile" data-i="${i}"><span class="word">${escapeHtml(t.text)}</span><small class="tag"></small></button>`).join('');
+            paintRound();
+        }
+
+        function paintResults() {
+            const won = game.over === 'won';
+            const shown = game.rounds.slice(0, game.at + 1);
+            $('results-title').textContent = won ? `Every stowaway found: ${scoreOf(game).points} points` : `Gave up in round ${game.at + 1} of ${game.rounds.length}`;
+            $('review').innerHTML = shown.map((r, i) => `
+                <article class="result">
+                    <h3>${i + 1}. ${escapeHtml(r.home.name)}</h3>
+                    <div class="meta">Stowaways from ${escapeHtml(r.stow.name)}. ${r.done ? verdict(r) : 'Not finished'}.</div>
+                    <ul>${r.tiles.map((t, j) =>
+                        `<li class="${t.stow ? 'stow' : r.wrong.includes(j) ? 'missed' : ''}">${escapeHtml(t.text)}${t.stow ? '<span class="sr"> (stowaway)</span>' : ''}</li>`).join('')}</ul>
+                </article>`).join('');
+        }
+
+        // Shows whichever of the page's panels fits the state of the game.
+        function mount() {
+            const over = !!game?.over && !linger;
+            $('empty').hidden = !!game;
+            $('play').hidden = !game || over;
+            $('results').hidden = !over;
+            paintStats();
+            if (!game) return;
+            setHash();
+            if (over) paintResults(); else mountRound();
+        }
+
+        // ---------- play ----------
+
+        function focusTile(i) {
+            grid.querySelectorAll('.tile')[i]?.focus({ preventScroll: true });
+        }
+
+        function animate(el, cls) {
+            el.classList.remove(cls);
+            void el.offsetWidth;               // restarts the animation on a second mistake
+            el.classList.add(cls);
+            el.addEventListener('animationend', () => el.classList.remove(cls), { once: true });
+        }
+
+        function pick(i) {
+            if (!playing()) return;
+            const r = cur(), t = r.tiles[i];
+            if (!t || r.done || r.found.includes(i) || r.wrong.includes(i)) return;
+            tick();
+            const el = grid.querySelectorAll('.tile')[i];
+            if (t.stow) {
+                r.found.push(i);
+                animate(el, 'pop');
+                if (r.found.length === STOW) return endRound();
+                announce(`${t.text}: a stowaway. ${r.found.length} of ${STOW} found.`);
+            } else {
+                r.wrong.push(i);
+                game.mistakes++;
+                animate(el, 'shake');
+                announce(`${t.text} belongs with the crew. ${plural(game.mistakes, 'mistake')}.`);
+            }
+            paintRound();
+            paintStats();
+            save();
+        }
+
+        function endRound() {
+            const r = cur();
+            r.done = true;
+            const key = pairKey(r);
+            if (!record.seen.includes(key)) record.seen.push(key);
+            if (game.at === game.rounds.length - 1) { linger = true; finish('won'); }
+            else writeStore(HISTORY_KEY, record);
+            paintRound();
+            paintStats();
+            saveNow();
+            announce(`All ${word(STOW)} found. The crew: ${r.home.name}. The stowaways: ${r.stow.name}. ${verdict(r)}.`);
+            $('btn-next')?.focus({ preventScroll: true });
+        }
+
+        function nextRound() {
+            if (!game) return;
+            if (game.over) { linger = false; mount(); openSummary(); return; }
+            if (!cur().done) return;
+            game.at++;
+            lastTick = performance.now();
+            mountRound();
+            paintStats();
+            saveNow();
+            announce(`Round ${game.at + 1} of ${game.rounds.length}.`);
+            focusTile(0);
+        }
+
+        function giveHint() {
+            if (!playing() || cur().done || cur().hinted) return;
+            tick();
+            cur().hinted = true;
+            game.hints++;
+            paintRound();
+            paintStats();
+            save();
+            announce(`The crew: ${cur().home.name}.`);
+        }
+
+        function finish(how) {
+            tick();
+            game.over = how;
+            if (how === 'won') {
+                const n = game.rounds.length, old = record.best[n] || {}, sc = scoreOf(game).points;
+                record.best[n] = {
+                    time: Math.min(old.time ?? Infinity, Math.round(game.elapsed)),
+                    mistakes: Math.min(old.mistakes ?? Infinity, game.mistakes),
+                    score: Math.max(old.score ?? 0, sc)
+                };
+                // An old or a not-yet-due daily puzzle (from a link) leaves the streak alone.
+                const day = dailyOf(game), d = record.daily;
+                if (day && day > d.last && day <= dayKey()) {
+                    d.streak = d.last === dayBefore(day) ? d.streak + 1 : 1;
+                    d.last = day;
+                    d.score = sc;                          // the first solve of the day; a replay does not replace it
+                }
+            }
+            writeStore(HISTORY_KEY, record);
+            saveNow();
+        }
+
+        async function giveUp() {
+            if (!playing()) return;
+            const yes = await ask('Give up?', 'This round will be revealed and the game will end without a score.', 'Give up');
+            if (!yes || !playing()) return;
+            finish('gave-up');
+            mount();
+            scrollTo(0, 0);
+            openSummary();
+        }
+
+        function openSummary() {
+            const won = game.over === 'won', sc = scoreOf(game);
+            const done = game.rounds.filter(r => r.done).length;
+            $('sum-title').textContent = won ? 'Every stowaway found' : `${done} of ${plural(game.rounds.length, 'round')} finished`;
+            $('sum-score').hidden = !won;
+            $('sum-score').querySelector('b').textContent = `${sc.points} points`;
+            $('sum-score').querySelector('span').textContent = `Adjusted time ${clock(sc.adjusted)}: ${clock(game.elapsed)} played` +
+                (game.mistakes ? `, ${plural(game.mistakes, 'mistake')} at ${MISTAKE_COST} s` : '') +
+                (game.hints ? `, ${plural(game.hints, 'hint')} at ${HINT_COST} s` : '') + '.';
+            $('sum-grid').innerHTML = [['Time', clock(game.elapsed)], ['Mistakes', game.mistakes], ['Hints', game.hints], ['Clean rounds', cleanRounds(game)]]
+                .map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join('');
+            $('sum-rounds').innerHTML = game.rounds.slice(0, game.at + 1).map(r =>
+                `<li><b>${escapeHtml(r.home.name)}</b>, with stowaways from <b>${escapeHtml(r.stow.name)}</b>: ` +
+                `${r.done ? verdict(r).replace(/^./, c => c.toLowerCase()) : 'not finished'}</li>`).join('');
+            openDialog($('dlg-summary'));
+        }
+
+        // One square a round: green for a clean one, yellow for a single slip or a
+        // hint, red for more, white for a round not finished. It gives nothing away.
+        const squares = g => g.rounds.map(r => !r.done ? '\u2B1C' : r.wrong.length > 1 ? '\u{1F7E5}' : r.wrong.length || r.hinted ? '\u{1F7E8}' : '\u{1F7E9}').join('');
+
+        function resultText() {
+            const day = dailyOf(game), done = game.rounds.filter(r => r.done).length;
+            return [
+                day ? `Stowaway daily puzzle, ${dayLabel(day)}` : `Stowaway: ${plural(game.rounds.length, 'round')}`,
+                squares(game),
+                game.over === 'won' ? `Score: ${scoreOf(game).points} of 1,000 (adjusted time ${clock(scoreOf(game).adjusted)})\nFinished in ${clock(game.elapsed)}`
+                    : `Gave up after ${clock(game.elapsed)} with ${done} of ${plural(game.rounds.length, 'round')} finished`,
+                `Mistakes: ${game.mistakes}`, `Hints: ${game.hints}`,
+                `Same puzzle: ${puzzleUrl()}`
+            ].join('\n');
+        }
+
+        // The WhatsApp message is shorter than the copied result. A daily puzzle is named
+        // by its day, since the reader's own daily is the same; any other game carries its
+        // link, the only way to reach the same rounds. Asterisks are WhatsApp's bold.
+        function shareText() {
+            const day = dailyOf(game), done = game.rounds.filter(r => r.done).length;
+            const counts = [plural(game.mistakes, 'mistake'), plural(game.hints, 'hint')].join(', ');
+            return [
+                day ? `*Stowaway* daily puzzle, ${dayLabel(day)}` : `*Stowaway*: ${plural(game.rounds.length, 'round')}`,
+                squares(game),
+                game.over === 'won' ? `Score: *${scoreOf(game).points}* of 1,000\nFinished in ${clock(game.elapsed)}, ${counts}`
+                    : `Gave up after ${clock(game.elapsed)} with ${done} of ${plural(game.rounds.length, 'round')} finished, ${counts}`,
+                day ? `Play the daily puzzle: ${location.origin + location.pathname}#daily` : `Same puzzle: ${puzzleUrl()}`
+            ].join('\n');
+        }
+        // Nothing is sent from this page: the link hands the text to WhatsApp, where the player chooses a chat.
+        const shareToWhatsApp = () => window.open('https://wa.me/?text=' + encodeURIComponent(shareText()), '_blank', 'noopener,noreferrer');
+
+        // ---------- dialogs ----------
+        // The clock stops while any dialog is open, and the words are hidden, so a
+        // dialog cannot be used to study the round for free.
+
+        function veil() { grid.classList.toggle('veil', !!document.querySelector('dialog[open]') && playing() && !cur().done); }
+        function openDialog(d) {
+            if (d.open) return;
+            tick();
+            d.showModal();
+            veil();
+        }
+        document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => { lastTick = performance.now(); veil(); }));
+        document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+        function ask(title, body, yes, no = 'Keep playing') {
+            const d = $('dlg-ask');
+            $('ask-title').textContent = title;
+            $('ask-body').textContent = body;
+            $('ask-yes').textContent = yes;
+            $('ask-no').textContent = no;
+            d.returnValue = '';
+            openDialog(d);
+            return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
+        }
+        $('ask-yes').addEventListener('click', () => $('dlg-ask').close('yes'));
+        $('ask-no').addEventListener('click', () => $('dlg-ask').close(''));
+
+        for (const n of ROUNDS) {
+            const l = document.createElement('label');
+            l.className = 'count';
+            l.innerHTML = `<input type="radio" name="count" value="${n}"><span><b>${n}</b>${n * (CREW + STOW)} words</span>`;
+            $('counts').append(l);
+        }
+        const chosenCount = () => +document.querySelector('input[name="count"]:checked').value;
+        // The dialog opens on the player's last choice, or eight rounds the first time.
+        function paintChoice() {
+            const n = ROUNDS.includes(record.last) ? record.last : DEFAULT_ROUNDS;
+            document.querySelector(`input[name="count"][value="${n}"]`).checked = true;
+        }
+        function paintBest() {
+            const b = record.best[chosenCount()], pairs = edgesOf(CATS);
+            const met = pairs.filter(e => record.seen.includes(e.key)).length;
+            $('best-line').textContent = (b ? `Best score ${b.score}, best time ${clock(b.time)}, fewest mistakes ${b.mistakes}. ` : '') +
+                `Pairings met so far: ${met} of ${pairs.length}.`;
+            $('btn-clear-history').disabled = !record.seen.length && !Object.keys(record.best).length && !record.daily.last;
+        }
+        $('counts').addEventListener('change', paintBest);
+
+        // Forgets everything this browser remembers about past games. The game in
+        // progress is a separate key and is left alone.
+        $('btn-clear-history').addEventListener('click', async () => {
+            const yes = await ask('Clear history?',
+                'This removes the pairings you have met, your best results and your daily streak from this browser. It cannot be undone.' +
+                (underway() ? ' The game in progress is kept.' : ''), 'Clear history', 'Cancel');
+            if (!yes) return;
+            record.seen = [];
+            record.best = {};
+            delete record.last;
+            record.daily = { last: '', streak: 0 };
+            dropStore(HISTORY_KEY);
+            paintChoice();
+            paintBest();
+            paintDaily();
+            announce('History cleared.');
+        });
+
+        // ---------- daily puzzle ----------
+        // One puzzle per calendar day, by the player's own clock. Its seed is the date
+        // and its pairs ignore the player's history, so everybody on the same version
+        // of the dataset gets the same rounds. As in Common Thread, a category joins
+        // the daily puzzle DAILY_WAIT days after the UTC date it was added, so a copy
+        // of the page loaded before the category existed deals the same puzzle.
+
+        const DAILY_ROUNDS = 8, DAILY_WAIT = 2;
+        const dayKey = (d = new Date()) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+        const dayDate = key => new Date(+key.slice(0, 4), key.slice(4, 6) - 1, +key.slice(6));
+        const dayBefore = key => { const d = dayDate(key); d.setDate(d.getDate() - 1); return dayKey(d); };
+        const dayLabel = key => dayDate(key).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+        function dailyFrom(added) {
+            const [y, m, d] = added.split('-').map(Number), t = new Date(Date.UTC(y, m - 1, d + DAILY_WAIT));
+            return `${t.getUTCFullYear()}${String(t.getUTCMonth() + 1).padStart(2, '0')}${String(t.getUTCDate()).padStart(2, '0')}`;
+        }
+        const dailyCats = key => CATS.filter(c => !c.added || key >= dailyFrom(c.added));
+        const dailyPuzzle = key => ({ seed: 'd' + key, pairs: pickRounds('d' + key, DAILY_ROUNDS, new Set(), dailyCats(key)) });
+        const pairsPrint = pairs => pairs.map(p => `${p.home.id}>${p.stow.id}`).join();
+        // The day a game is the daily puzzle of, or '' for any other game.
+        function dailyOf(g) {
+            const m = /^d(\d{8})$/.exec(g.seed);
+            return m && pairsPrint(g.rounds) === pairsPrint(dailyPuzzle(m[1]).pairs) ? m[1] : '';
+        }
+
+        function paintDaily() {
+            const today = dayKey(), d = record.daily;
+            const mine = game && dailyOf(game) === today && underway();
+            const streak = d.last === today || d.last === dayBefore(today) ? d.streak : 0;
+            $('daily-title').textContent = `Today's puzzle, ${dayDate(today).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`;
+            $('daily-line').textContent =
+                (d.last === today ? `Solved${d.score ? ` with ${d.score} points` : ''}. ` : mine ? 'In progress. ' : `${plural(DAILY_ROUNDS, 'round')}, the same for everyone. `) +
+                (streak ? `Streak: ${plural(streak, 'day')}.` : '');
+            $('btn-daily').textContent = mine ? 'Resume' : d.last === today ? 'Play again' : 'Play';
+        }
+
+        $('btn-daily').addEventListener('click', async () => {
+            const p = dailyPuzzle(dayKey());
+            if (!(isCurrent(p) && playing())) {
+                if (underway() && !await confirmReplace()) return;
+                $('dlg-new').close();
+                return startGame(p.seed, p.pairs);
+            }
+            $('dlg-new').close();
+        });
+
+        function openNew() { paintChoice(); paintBest(); paintDaily(); openDialog($('dlg-new')); checkVersion(); }
+
+        const confirmReplace = () =>
+            ask('Leave this game?', 'You have a game in progress. Starting another one discards it.', 'Start another');
+
+        $('btn-start').addEventListener('click', async () => {
+            const count = chosenCount();
+            if (underway() && !await confirmReplace()) return;
+            $('dlg-new').close();
+            record.last = count;
+            // Once nearly every pairing has been met, start the list again.
+            if (edgesOf(CATS).filter(e => !record.seen.includes(e.key)).length < count) record.seen = [];
+            writeStore(HISTORY_KEY, record);
+            const seed = [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join('');
+            startGame(seed, pickRounds(seed, count, new Set(record.seen)));
+        });
+
+        function openHelp() {
+            openDialog($('dlg-help'));
+            if (!record.seenHelp) { record.seenHelp = true; writeStore(HISTORY_KEY, record); }
+        }
+
+        // ---------- puzzle links ----------
+        // The hash holds the seed, the number of rounds and two opaque codes a round:
+        // the crew's category, then the stowaways'. The codes matter because which
+        // pairs get drawn also depends on what the player has met before, which the
+        // recipient doesn't share. A hash with only seed and n still works: it draws
+        // from the whole dataset. "#daily" on its own opens today's puzzle.
+
+        const codeOf = id => (hash32('ct:' + id) % 1679616).toString(36).padStart(4, '0');
+        const byCode = new Map(CATS.map(c => [codeOf(c.id), c]));
+        const hashFor = g => `#seed=${g.seed}&n=${g.rounds.length}&c=${g.rounds.map(r => codeOf(r.home.id) + codeOf(r.stow.id)).join('')}`;
+        const puzzleUrl = () => location.origin + location.pathname + hashFor(game);
+        function setHash() { history.replaceState(null, '', location.pathname + location.search + hashFor(game)); }
+
+        function readHash() {
+            if (location.hash === '#daily') return dailyPuzzle(dayKey());
+            const p = new URLSearchParams(location.hash.slice(1));
+            if (!p.has('seed')) return null;
+            const seed = p.get('seed'), n = +p.get('n'), c = p.get('c');
+            if (!/^[a-z0-9]{1,24}$/i.test(seed) || !ROUNDS.includes(n)) return { bad: true };
+            if (c === null) {
+                const day = /^d(\d{8})$/.exec(seed);
+                if (day && n === DAILY_ROUNDS) return dailyPuzzle(day[1]);
+                return { seed, pairs: pickRounds(seed, n, new Set()) };
+            }
+            const cats = (c.match(/.{4}/g) || []).map(k => byCode.get(k));
+            if (c.length !== n * 8 || cats.includes(undefined)) return { bad: true };
+            const pairs = Array.from({ length: n }, (_, i) => ({ home: cats[2 * i], stow: cats[2 * i + 1] }));
+            if (pairs.some(q => q.home === q.stow || paired(q.home, q.stow, 'notWith'))) return { bad: true };
+            return { seed, pairs };
+        }
+
+        const isCurrent = p => game && game.seed === p.seed && pairsPrint(game.rounds) === pairsPrint(p.pairs);
+
+        // Returns true if the hash named a puzzle that is now on the table.
+        async function followHash(p) {
+            if (!p) return false;
+            if (p.bad || !p.pairs.length) { toast('That puzzle link does not work with this version of the game.', 5000); if (game) setHash(); return false; }
+            if (isCurrent(p)) return true;
+            if (underway() && !await confirmReplace()) { setHash(); return true; }
+            document.querySelectorAll('dialog[open]').forEach(d => d.close());
+            startGame(p.seed, p.pairs);
+            return true;
+        }
+        addEventListener('hashchange', () => followHash(readHash()));
+
+        // ---------- input ----------
+
+        grid.addEventListener('click', e => {
+            const el = e.target.closest('.tile');
+            if (el) pick(+el.dataset.i);
+        });
+
+        // Arrow keys move between the words as they are laid out, whatever the column count.
+        grid.addEventListener('keydown', e => {
+            const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+            const el = e.target.closest('.tile');
+            if (!step || !el) return;
+            const tiles = [...grid.querySelectorAll('.tile')];
+            const cols = tiles.filter(t => t.offsetTop === tiles[0].offsetTop).length;
+            const i = tiles.indexOf(el), to = i + step[0] + step[1] * cols;
+            if (step[0] && Math.floor(to / cols) !== Math.floor(i / cols)) return;
+            if (tiles[to]) { e.preventDefault(); tiles[to].focus(); }
+        });
+
+        $('slot').addEventListener('click', e => { if (e.target.id === 'btn-next') nextRound(); });
+        $('btn-hint').addEventListener('click', giveHint);
+        $('btn-giveup').addEventListener('click', giveUp);
+        $('btn-help').addEventListener('click', openHelp);
+        $('btn-new').addEventListener('click', openNew);
+        $('btn-empty-new').addEventListener('click', openNew);
+        $('btn-score').addEventListener('click', openSummary);
+        const copyLink = () => copyText(puzzleUrl(), 'Puzzle link copied.');
+        $('btn-link').addEventListener('click', copyLink);
+        $('btn-link-over').addEventListener('click', copyLink);
+        $('btn-copy-result').addEventListener('click', () => copyText(resultText(), 'Result copied.'));
+        $('btn-whatsapp').addEventListener('click', shareToWhatsApp);
+        $('btn-again').addEventListener('click', () => { $('dlg-summary').close(); openNew(); });
+
+        // ---------- clock ----------
+        // It runs only while a round is open: not between rounds, and not under a dialog.
+
+        let lastTick = performance.now(), ticks = 0;
+        function tick() {
+            const now = performance.now();
+            if (ticking()) {
+                // The cap keeps a laptop's sleep from being counted as playing time.
+                const d = Math.min(now - lastTick, 3000);
+                game.elapsed += d;
+                cur().ms += d;
+            }
+            lastTick = now;
+        }
+        setInterval(() => {
+            if (document.hidden) return;
+            tick();
+            paintStats();
+            if (++ticks % 10 === 0 && playing()) save();
+        }, 1000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { tick(); saveNow(); }
+            else lastTick = performance.now();
+        });
+        addEventListener('pagehide', () => { if (!document.hidden) tick(); saveNow(); });
+
+        // ---------- new version ----------
+        // A tab can stay open for days. Now and then the page asks the server whether
+        // its own script, or the categories it took from Common Thread, have changed,
+        // and offers a refresh if so. The requests carry nothing.
+
+        const scriptPrint = doc => {
+            const own = doc.querySelectorAll('script[data-sw]');
+            return own.length === 1 ? hash32(own[0].textContent) : null;
+        };
+        const ownPrint = scriptPrint(document), dataPrint = hash32(loaded.text), VERSION_EVERY = 5 * 60 * 1000;
+        let versionAt = performance.now(), stale = false, later = false;
+        function paintUpdate() {
+            $('update').hidden = !stale || later;
+            $('update-note').hidden = !stale;
+        }
+        async function checkVersion(force) {
+            if (stale || !/^https?:$/.test(location.protocol)) return;
+            if (!force && performance.now() - versionAt < VERSION_EVERY) return;
+            versionAt = performance.now();
+            try {
+                const [mine, theirs] = await Promise.all([fetch(location.pathname, { cache: 'no-cache' }), fetch(DATA_URL, { cache: 'no-cache' })]);
+                if (mine.ok && ownPrint !== null) {
+                    const p = scriptPrint(new DOMParser().parseFromString(await mine.text(), 'text/html'));
+                    if (p !== null && p !== ownPrint) stale = true;
+                }
+                if (theirs.ok && hash32(extractData(await theirs.text()).text) !== dataPrint) stale = true;
+                if (stale) paintUpdate();
+            } catch { /* offline, or a page half-deployed: ask again later */ }
+        }
+        document.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', () => { tick(); saveNow(); location.reload(); }));
+        $('btn-update-later').addEventListener('click', () => { later = true; paintUpdate(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+
+        // ---------- start ----------
+
+        async function init() {
+            const wanted = readHash();             // restoring rewrites the hash, so read it first
+            const saved = restoreGame(readStore(GAME_KEY));
+            if (!saved) mount();
+            const first = !record.seenHelp;
+            const linked = await followHash(wanted);
+            if (linked || saved) { if (game.over && !first) openSummary(); if (first) openHelp(); return; }
+            if (first) {
+                $('dlg-help').addEventListener('close', () => { if (!game) openNew(); }, { once: true });
+                openHelp();
+            } else openNew();
+        }
+
+        if (new URLSearchParams(location.search).has('debug')) {
+            window.stowaway = { CATS, edgesOf, pickRounds, buildGame, dailyPuzzle, dailyOf, dailyCats, dayKey, scoreOf, shareText, resultText, record, startGame, pick, nextRound, finish, openSummary, checkVersion, saveNow, GAME_KEY, HISTORY_KEY, get game() { return game; } };
+        }
+
+        init();
+    })();
+    </script>
+</body>
+</html>
