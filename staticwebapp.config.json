@@ -92,6 +92,10 @@
       "rewrite": "/common-thread.html"
     },
     {
+      "route": "/stowaway",
+      "rewrite": "/stowaway.html"
+    },
+    {
       "route": "/disclaimer",
       "rewrite": "/disclaimer.html"
     },
@@ -208,6 +212,11 @@
     {
       "route": "/common-thread.html",
       "redirect": "/common-thread",
+      "statusCode": 301
+    },
+    {
+      "route": "/stowaway.html",
+      "redirect": "/stowaway",
       "statusCode": 301
     },
     {

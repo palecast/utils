@@ -62,6 +62,9 @@ Amortization schedules with monthly payment, total interest, payoff date, and th
 ### 🧵 Common Thread
 A word-grouping game. Words and phrases from several hidden categories (30 items each) are scattered over a board; link the ones that belong together and work out what the categories are. Drag, tap, multi-select or use the keyboard. Games are saved as you play, and a puzzle link lets someone else play the same board.
 
+### 🚢 Stowaway
+A quick word game built on Common Thread's categories. Each round shows twelve words: nine from one hidden category and three stowaways from another that is easily confused with it. Find the three against the clock. Daily puzzle, puzzle links and a score out of 1,000.
+
 ---
 
 ## Design philosophy
