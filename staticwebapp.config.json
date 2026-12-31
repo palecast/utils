@@ -96,6 +96,10 @@
       "rewrite": "/stowaway.html"
     },
     {
+      "route": "/missing-link",
+      "rewrite": "/missing-link.html"
+    },
+    {
       "route": "/disclaimer",
       "rewrite": "/disclaimer.html"
     },
@@ -217,6 +221,11 @@
     {
       "route": "/stowaway.html",
       "redirect": "/stowaway",
+      "statusCode": 301
+    },
+    {
+      "route": "/missing-link.html",
+      "redirect": "/missing-link",
       "statusCode": 301
     },
     {

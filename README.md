@@ -65,6 +65,9 @@ A word-grouping game. Words and phrases from several hidden categories (30 items
 ### 🚢 Stowaway
 A quick word game built on Common Thread's categories. Each round shows twelve words: nine from one hidden category and three stowaways from another that is easily confused with it. Find the three against the clock. Daily puzzle, puzzle links and a score out of 1,000.
 
+### 🔗 Missing Link
+A word-chain game. A column of words has gaps in it; each gap takes one word that finishes a compound word or common phrase with the word above and starts another with the word below (fire, **work**, out). Ask for a letter when stuck. Daily puzzle, puzzle links and a score out of 1,000.
+
 ---
 
 ## Design philosophy
