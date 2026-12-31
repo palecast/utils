@@ -92,6 +92,10 @@
       "rewrite": "/common-thread.html"
     },
     {
+      "route": "/latitude-globe",
+      "rewrite": "/latitude-globe.html"
+    },
+    {
       "route": "/disclaimer",
       "rewrite": "/disclaimer.html"
     },
@@ -208,6 +212,11 @@
     {
       "route": "/common-thread.html",
       "redirect": "/common-thread",
+      "statusCode": 301
+    },
+    {
+      "route": "/latitude-globe.html",
+      "redirect": "/latitude-globe",
       "statusCode": 301
     },
     {

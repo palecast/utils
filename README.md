@@ -62,6 +62,9 @@ Amortization schedules with monthly payment, total interest, payoff date, and th
 ### 🧵 Common Thread
 A word-grouping game. Words and phrases from several hidden categories (30 items each) are scattered over a board; link the ones that belong together and work out what the categories are. Drag, tap, multi-select or use the keyboard. Games are saved as you play, and a puzzle link lets someone else play the same board.
 
+### 🌐 Latitude Globe
+A globe with country outlines. Pick a country and slide a copy of it east or west along its own latitudes, or flip it to the other hemisphere, to compare how far north or south countries really are. Up to six countries at once; the view is kept in the link for sharing.
+
 ---
 
 ## Design philosophy
