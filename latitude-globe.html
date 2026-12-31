@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Network access is limited to jsDelivr (libraries and boundary data, all SRI-checked) and the Inter font. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://cdn.jsdelivr.net; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Slide a country around the globe along its own latitudes to see how far north or south it really is.">
+    <title>Latitude Globe</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+    <style>
+        :root {
+            --bg: #FAF8F5; --surface: #FFFFFF; --text: #3A2F28; --text-muted: #6B5F54;
+            --accent: #4A5D47; --accent-hover: #3D4E3B; --accent-soft: #8B6F47;
+            --border: rgba(74, 93, 71, 0.12); --border-strong: rgba(74, 93, 71, 0.2);
+            --tint: rgba(232, 229, 223, 0.4); --pill-bg: #E8E5DF;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            font-size: 14px; line-height: 1.5; color: var(--text); background: var(--bg);
+        }
+        [hidden] { display: none !important; }
+
+        header {
+            position: sticky; top: 0; z-index: 50; padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .logo-box { width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--accent); color: var(--bg);
+                    display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+        h1 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: -0.01em; line-height: 1.3; }
+        .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+        main { max-width: 1400px; margin: 0 auto; padding: 20px; display: grid;
+               grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+                box-shadow: 0 10px 30px rgba(58, 47, 40, 0.08); }
+
+        .globe { position: sticky; top: 85px; height: calc(100vh - 125px); min-height: 420px; overflow: hidden; }
+        #globe { display: block; width: 100%; height: 100%; touch-action: none; border-radius: 12px; cursor: grab;
+                 user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+        #globe:focus { outline: none; }
+        #globe:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+        .view-buttons { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
+        #loading { position: absolute; left: 14px; top: 12px; font-size: 12px; color: var(--text-muted); }
+        .loading-bar { position: relative; height: 3px; margin-top: 4px; overflow: hidden; background: var(--border); }
+        .loading-bar::after { content: ''; position: absolute; inset: 0;
+                              background: linear-gradient(90deg, transparent, var(--accent), transparent);
+                              animation: loadSlide 1.4s ease-in-out infinite; }
+        @keyframes loadSlide { from { transform: translateX(-150%); } to { transform: translateX(350%); } }
+        #error { position: absolute; left: 12px; right: 12px; top: 12px; padding: 15px 22px; border-radius: 8px;
+                 display: flex; gap: 12px; align-items: center; justify-content: space-between;
+                 background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #c33; color: #c33; }
+
+        .btn { padding: 8px 14px; border: none; border-radius: 8px; background: var(--accent); color: #fff;
+               font: 600 13px 'Inter', sans-serif; cursor: pointer; transition: background 0.2s, transform 0.1s; }
+        .btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn-outline { background: var(--surface); border: 1px solid var(--border-strong); color: var(--accent); }
+        .btn-outline:hover { background: #F3F0EA; transform: none; }
+        .btn-small { padding: 5px 10px; font-size: 12px; }
+        button:focus-visible, a:focus-visible, input[type="range"]:focus-visible, input[type="checkbox"]:focus-visible
+            { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .panel { padding: 16px; }
+        .panel section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+        .eyebrow { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+
+        .search { position: relative; }
+        .search label { display: block; margin-bottom: 6px; }
+        #search { width: 100%; padding: 10px 12px; border: 2px solid var(--border); border-radius: 8px;
+                  font: 400 14px 'Inter', sans-serif; color: var(--text); background: var(--surface); transition: border-color 0.3s; }
+        #search:focus { outline: none; border-color: var(--accent); }
+        #results { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; margin: 4px 0 0; padding: 4px; list-style: none;
+                   max-height: 260px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border-strong);
+                   border-radius: 8px; box-shadow: 0 10px 30px rgba(58, 47, 40, 0.12); }
+        #results li { padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+        #results li:hover { background: #F3F0EA; }
+        #results li[aria-selected="true"] { background: var(--accent); color: #fff; }
+        #results li.none { color: var(--text-muted); cursor: default; background: none; }
+        #message:not(:empty) { margin-top: 8px; font-size: 13px; color: #856404; }
+        #empty { margin: 14px 0 0; color: var(--text-muted); }
+
+        #active h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+        .swatch { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+        dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+        dt { color: var(--text-muted); }
+        dd { margin: 0; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+        #mirrored { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); }
+        .slide { margin-top: 12px; }
+        .slide-head { display: flex; justify-content: space-between; }
+        #slider { width: 100%; margin: 6px 0 0; accent-color: var(--accent); }
+        .check { display: flex; align-items: center; gap: 8px; margin-top: 8px; cursor: pointer; }
+        .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); flex: none; }
+        .over { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--tint); }
+        #reset-pos { margin-top: 12px; }
+
+        #rows { list-style: none; margin: 0; padding: 0; }
+        #rows li { display: flex; align-items: center; border: 1px solid transparent; border-radius: 8px; }
+        #rows li.is-active { background: var(--tint); border-color: var(--border-strong); }
+        .row-main { flex: 1; min-width: 0; display: grid; grid-template-columns: 12px minmax(0, 1fr); column-gap: 10px; align-items: center;
+                    padding: 7px 4px 7px 10px; border: none; border-radius: 8px; background: none; color: inherit; font: inherit;
+                    text-align: left; cursor: pointer; }
+        .row-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .row-meta { grid-column: 2; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .flipped { margin-left: 6px; padding: 1px 7px; border-radius: 20px; background: var(--pill-bg); color: var(--accent);
+                   font-size: 11px; font-weight: 500; }
+        .row-remove { width: 32px; height: 32px; margin-right: 4px; flex: none; border: none; border-radius: 8px; background: none;
+                      color: var(--text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+        .row-remove:hover { background: var(--pill-bg); color: var(--text); }
+
+        footer { padding: 20px 24px; text-align: center; font-weight: 300; font-size: 0.875rem; color: var(--text-muted);
+                 border-top: 1px solid var(--border); background: rgba(255, 255, 255, 0.3); }
+        footer a { color: var(--text-muted); text-underline-offset: 2px; transition: color 0.2s; }
+        footer a:hover { color: var(--text); }
+        footer .credit { margin-top: 6px; }
+
+        @media (max-width: 768px) {
+            header { padding: 8px 12px; }
+            .logo-box { width: 32px; height: 32px; border-radius: 8px; font-size: 12px; }
+            .brand { gap: 8px; }
+            .brand-sub { font-size: 11px; line-height: 1.3; }
+            main { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 12px; }
+            .globe { position: relative; top: 0; height: auto; min-height: 0; aspect-ratio: 1; }
+            #search { font-size: 16px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <div class="logo-box" aria-hidden="true">LG</div>
+            <div>
+                <h1>Latitude Globe</h1>
+                <div class="brand-sub">Slide a country around the globe to see how far north or south it really is</div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="card globe">
+            <canvas id="globe" tabindex="0" role="application"
+                    aria-label="Globe with country outlines. Click a country to select it, then drag it east or west. Left and right arrow keys slide the active country, F flips it to the other hemisphere, up and down tilt the globe, plus and minus zoom."></canvas>
+            <div id="loading" role="status"><span id="loading-text">Loading globe…</span><div class="loading-bar"></div></div>
+            <div id="error" role="alert" hidden><span id="error-text"></span><button class="btn btn-small" id="retry" type="button">Retry</button></div>
+            <div class="view-buttons">
+                <button class="btn btn-outline btn-small" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+                <button class="btn btn-outline btn-small" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+                <button class="btn btn-outline btn-small" id="reset-view" type="button">Reset view</button>
+            </div>
+        </div>
+
+        <div class="card panel">
+            <div class="search">
+                <label class="eyebrow" for="search">Find a country</label>
+                <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list"
+                       autocomplete="off" spellcheck="false" placeholder="Loading countries…" disabled>
+                <ul id="results" role="listbox" aria-label="Countries" hidden></ul>
+            </div>
+            <div id="message" role="status"></div>
+            <p id="empty">Click a country on the globe, or search for one. Then drag it east or west: it keeps its latitudes, so you can hold it up against anywhere else.</p>
+
+            <section id="active" aria-label="Active country" hidden>
+                <h2><span class="swatch" id="a-swatch"></span><span id="a-name"></span></h2>
+                <dl>
+                    <dt>Northernmost</dt><dd id="a-north"></dd>
+                    <dt>Southernmost</dt><dd id="a-south"></dd>
+                    <dt>North–south span</dt><dd id="a-span"></dd>
+                </dl>
+                <p id="mirrored" hidden></p>
+                <div class="slide">
+                    <div class="slide-head"><label for="slider">Moved</label><strong id="a-offset"></strong></div>
+                    <input id="slider" type="range" min="-180" max="180" step="1">
+                </div>
+                <label class="check"><input type="checkbox" id="flip"> Flip to other hemisphere</label>
+                <label class="check" id="all-wrap"><input type="checkbox" id="all"> Include outlying territories</label>
+                <p class="over"><span class="muted">Now over:</span> <strong id="a-over"></strong></p>
+                <button class="btn btn-outline btn-small" id="reset-pos" type="button">Reset position</button>
+            </section>
+
+            <section id="list" aria-label="Countries on the globe" hidden>
+                <div class="section-head"><span class="eyebrow">On the globe</span>
+                    <button class="btn btn-outline btn-small" id="clear" type="button">Clear all</button></div>
+                <ul id="rows"></ul>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        No ads, no tracking, no data leaves your browser. <a href="/disclaimer.html">Disclaimer &amp; Terms</a>
+        <div class="credit">Boundaries: Natural Earth (public domain), via world-atlas. Borders are shown as Natural Earth draws them.</div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.5/dist/d3-array.min.js" integrity="sha384-BQcSBHiQX+gXE8wzG8NneokXdVCXRZO4OoJJ9613PsDlz2l/6IEE+M+CJchnXowh" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.2/dist/d3-geo.min.js" integrity="sha384-dmE+Pdk7NZQ/5NXfVkXAaMoLjFU2VFp0AxoKiYKNVG0xoH9ziBwCHKBTDuDo5kqc" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous"></script>
+    <script>
+    (() => {
+        'use strict';
+
+        const ATLAS = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/';
+        const DATA = {
+            low: { url: ATLAS + 'countries-110m.json', integrity: 'sha384-yOCJ+8ShBm8UDqtAVtAvxTDDf4gXo5edxl/YG0FmVC5OTmqVLl7utuVGBDEeZWHf' },
+            high: { url: ATLAS + 'countries-50m.json', integrity: 'sha384-Aw4s9pX1PTPntIYkZ/qV9IYiF5Gv8eTl6Dd/TT56zfO1Wwd+owFwYUuuXNUMrWkc' },
+        };
+        const COLORS = ['#C2502E', '#1B7A9C', '#5B3A9E', '#2E5E3A', '#A02C66', '#8F6A00'];
+        const MAX_SLID = COLORS.length;
+        const CLUSTER_KM = 500, EARTH_KM = 6371, KM_PER_DEG = 111.2;
+        const HOME = { lon: -25, lat: 28, k: 1 };
+        const ZOOM_MIN = 0.8, ZOOM_MAX = 8, IDLE_MS = 150, CLICK_PX = 5;
+        const FONT = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        // Natural Earth's short names miss some that people type.
+        const ALIASES = {
+            '840': 'usa america', '826': 'uk great britain', '807': 'north macedonia', '748': 'swaziland', '104': 'burma',
+            '203': 'czech republic', '132': 'cape verde', '626': 'east timor', '180': 'drc', '784': 'uae',
+            '528': 'holland', '792': 'türkiye', '234': 'faroe', '659': 'saint kitts', '670': 'saint vincent',
+        };
+
+        const $ = id => document.getElementById(id);
+        const canvas = $('globe'), ctx = canvas.getContext('2d');
+        const RAD = Math.PI / 180;
+        const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+        const wrap = x => ((x + 180) % 360 + 360) % 360 - 180;
+        const round2 = x => Math.round(x * 100) / 100;
+        const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+        /* ---------- State ---------- */
+
+        const view = { ...HOME };
+        const base = { low: null, high: null };   // { land, mesh } at each resolution
+        const countries = [];                     // sorted by name; empty until the 50m file is in
+        const byKey = new Map();
+        const slid = [];                          // { c, offset, flip, all, color }
+        let active = null;
+        let W = 0, H = 0, dpr = 1, projection = null, path = null;
+
+        /* ---------- Loading ---------- */
+
+        async function fetchAtlas({ url, integrity }) {
+            const res = await fetch(url, { integrity });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        }
+
+        function toBase(topo) {
+            return { land: topojson.feature(topo, topo.objects.land), mesh: topojson.mesh(topo, topo.objects.countries) };
+        }
+
+        async function load() {
+            $('error').hidden = true;
+            $('loading').hidden = false;
+            try {
+                if (!window.d3 || !d3.geoOrthographic || !window.topojson) throw new Error('library missing');
+                if (!projection) setUpProjection();
+                if (!base.low) {
+                    $('loading-text').textContent = 'Loading globe…';
+                    base.low = toBase(await fetchAtlas(DATA.low));
+                    invalidate();
+                }
+                $('loading-text').textContent = 'Loading detail…';
+                $('search').placeholder = 'Loading countries…';
+                const topo = await fetchAtlas(DATA.high);
+                buildCountries(topo);
+                base.high = toBase(topo);
+                $('search').disabled = false;
+                $('search').placeholder = 'e.g. Australia';
+                readHash();
+            } catch (err) {
+                console.warn('Latitude Globe: load failed:', err.message);
+                $('error-text').textContent = base.low
+                    ? 'The detailed country outlines could not be loaded. Check your connection and try again.'
+                    : 'The map could not be loaded. Check your connection and try again.';
+                $('error').hidden = false;
+                $('search').placeholder = 'Countries not loaded';
+            }
+            $('loading').hidden = true;
+        }
+
+        /* ---------- Countries and geometry ---------- */
+
+        const toVec = ([lon, lat]) => {
+            const c = Math.cos(lat * RAD);
+            return [c * Math.cos(lon * RAD), c * Math.sin(lon * RAD), Math.sin(lat * RAD)];
+        };
+        const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        const angle = (a, b) => Math.acos(clamp(dot(a, b), -1, 1));
+
+        /** Smallest handy circle around some points: { v: centre vector, r: radius in radians }. */
+        function capOf(points) {
+            const vs = points.map(toVec), m = [0, 0, 0];
+            for (const v of vs) { m[0] += v[0]; m[1] += v[1]; m[2] += v[2]; }
+            const len = Math.hypot(...m) || 1, c = m.map(x => x / len);
+            let min = 1;
+            for (const v of vs) min = Math.min(min, dot(v, c));
+            return { v: c, r: Math.acos(clamp(min, -1, 1)) + 0.002 };
+        }
+
+        function buildCountries(topo) {
+            const seen = new Set();
+            for (const f of topojson.feature(topo, topo.objects.countries).features) {
+                const name = f.properties.name;
+                // A few places have no ISO number (Kosovo) or share one: key those by name instead.
+                let key = f.id;
+                if (!key || seen.has(key)) key = 'x-' + fold(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                seen.add(key);
+                // Antarctica carries a stray ring round the pole itself, which would pass for its outline.
+                const polys = (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates)
+                    .map(poly => poly.filter(ring => ring.some(p => p[1] > -89.9)));
+                const c = { key, name, polys, geo: { type: 'MultiPolygon', coordinates: polys }, cap: capOf(polys.flatMap(p => p[0])), parts: {} };
+                c.words = fold(name + ' ' + (ALIASES[key] || '')).split(/[\s'-]+/).filter(Boolean);
+                countries.push(c);
+                byKey.set(key, c);
+            }
+            countries.sort((a, b) => a.name.localeCompare(b.name));
+        }
+
+        /** Indices of the polygons in the same cluster as the largest one (single linkage, CLUSTER_KM). */
+        function mainCluster(polys) {
+            const vecs = polys.map(p => p[0].map(toVec)), caps = polys.map(p => capOf(p[0]));
+            const parent = polys.map((_, i) => i);
+            const find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+            const limit = CLUSTER_KM / EARTH_KM, cosLimit = Math.cos(limit);
+            const near = (a, b) => {
+                for (const p of vecs[a]) for (const q of vecs[b]) if (dot(p, q) > cosLimit) return true;
+                return false;
+            };
+            for (let i = 0; i < polys.length; i++) for (let j = 0; j < i; j++) {
+                const a = find(i), b = find(j);
+                if (a === b || angle(caps[i].v, caps[j].v) - caps[i].r - caps[j].r > limit) continue;
+                if (near(i, j)) parent[a] = b;
+            }
+            let largest = 0, best = -1;
+            polys.forEach((p, i) => {
+                const area = d3.geoArea({ type: 'Polygon', coordinates: p });
+                if (area > best) { best = area; largest = i; }
+            });
+            const root = find(largest);
+            return polys.filter((_, i) => find(i) === root);
+        }
+
+        /** The part of a country in use: its main cluster, or all of it. Worked out once, on first use. */
+        function partOf(c, all) {
+            if (!c.parts.main) {
+                const main = mainCluster(c.polys);
+                c.hasOutlying = main.length < c.polys.length;
+                c.parts.main = measure(main);
+            }
+            if (all && c.hasOutlying && !c.parts.all) c.parts.all = measure(c.polys);
+            return all && c.hasOutlying ? c.parts.all : c.parts.main;
+        }
+
+        function measure(polys) {
+            const geo = { type: 'MultiPolygon', coordinates: polys };
+            const outer = polys.flatMap(p => p[0]);
+            let north = -90, south = 90;
+            for (const p of outer) { north = Math.max(north, p[1]); south = Math.min(south, p[1]); }
+            if (south < -60 && d3.geoContains(geo, [0, -90])) south = -90;
+            return { geo, north, south, centroid: d3.geoCentroid(geo), size: Math.sqrt(d3.geoArea(geo)), cap: capOf(outer) };
+        }
+
+        /** Slide a geometry about the Earth's axis; optionally mirror it across the equator.
+            Mirroring reverses orientation, and d3-geo reads winding as inside/outside, so rings are reversed too. */
+        function transform(geo, offset, flip) {
+            return {
+                type: 'MultiPolygon',
+                coordinates: geo.coordinates.map(poly => poly.map(ring => {
+                    const out = ring.map(p => [wrap(p[0] + offset), flip ? -p[1] : p[1]]);
+                    return flip ? out.reverse() : out;
+                })),
+            };
+        }
+
+        /** The copy as it now stands: geometry, bounding latitudes and centroid. */
+        function copyOf(s) {
+            const id = s.offset + '|' + s.flip + '|' + s.all;
+            if (s.copy && s.copy.id === id) return s.copy;
+            const part = partOf(s.c, s.all);
+            s.copy = {
+                id, part, geo: transform(part.geo, s.offset, s.flip),
+                north: s.flip ? -part.south : part.north,
+                south: s.flip ? -part.north : part.south,
+                centroid: [wrap(part.centroid[0] + s.offset), s.flip ? -part.centroid[1] : part.centroid[1]],
+            };
+            return s.copy;
+        }
+
+        const inCap = (cap, v) => dot(cap.v, v) >= Math.cos(cap.r);
+
+        function countryAt(p) {
+            const v = toVec(p);
+            return countries.find(c => inCap(c.cap, v) && d3.geoContains(c.geo, p)) || null;
+        }
+
+        /** Is a point on a copy? Undo the copy's move and test against the original shape. */
+        function onCopy(s, p) {
+            const q = [wrap(p[0] - s.offset), s.flip ? -p[1] : p[1]], part = partOf(s.c, s.all);
+            return inCap(part.cap, toVec(q)) && d3.geoContains(part.geo, q);
+        }
+
+        /* ---------- Rendering ---------- */
+
+        let frame = 0, idleTimer = 0, moving = false;
+        const stats = { frames: 0 };
+
+        function setUpProjection() {
+            projection = d3.geoOrthographic();
+            path = d3.geoPath(projection, ctx);
+            resize();
+        }
+
+        function resize() {
+            const box = canvas.parentElement;
+            W = box.clientWidth; H = box.clientHeight;
+            dpr = Math.min(2, window.devicePixelRatio || 1);
+            canvas.width = Math.round(W * dpr);
+            canvas.height = Math.round(H * dpr);
+            if (projection) { cancelAnimationFrame(frame); frame = 0; draw(); }
+        }
+
+        function invalidate() {
+            if (!frame) frame = requestAnimationFrame(() => { frame = 0; draw(); });
+        }
+
+        /** Something is moving: draw the light mesh now and the detailed one when it stops. */
+        function touch() {
+            moving = true;
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(settle, IDLE_MS);
+            invalidate();
+        }
+
+        function settle() {
+            if (animation) { idleTimer = setTimeout(settle, IDLE_MS); return; }
+            moving = false;
+            invalidate();
+            updateOver();
+            writeHash();
+        }
+
+        const fitRadius = () => Math.max(40, Math.min(W, H) / 2 - 26);
+        const radius = () => fitRadius() * view.k;
+        const visible = p => dot(toVec(p), toVec([view.lon, view.lat])) > 0;
+
+        function parallel(lat) {
+            const coordinates = [];
+            for (let lon = -180; lon <= 180; lon += 1) coordinates.push([lon, lat]);
+            return { type: 'LineString', coordinates };
+        }
+
+        /** The zone between two parallels: the cap north of `south`, less the cap north of `north`. */
+        function band(south, north) {
+            const cap = lat => d3.geoCircle().center([0, 90]).radius(90 - lat).precision(1)().coordinates[0];
+            const rings = [];
+            if (south > -89.9) rings.push(cap(south));
+            if (north < 89.9) rings.push(cap(north).reverse());
+            return rings.length ? { type: 'Polygon', coordinates: rings } : { type: 'Sphere' };
+        }
+
+        function stroke(geo, color, width, dash) {
+            ctx.beginPath(); path(geo);
+            ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
+            ctx.stroke(); ctx.setLineDash([]);
+        }
+        function fill(geo, color) {
+            ctx.beginPath(); path(geo);
+            ctx.fillStyle = color; ctx.fill();
+        }
+        /** Fill and outline together: projecting a big country's 50m outline is the costly step, so do it once. */
+        function shape(geo, fillColor, lineColor, width) {
+            fill(geo, fillColor);
+            ctx.strokeStyle = lineColor; ctx.lineWidth = width; ctx.stroke();
+        }
+
+        const SPECIAL = [
+            { lat: 0, name: 'Equator' },
+            { lat: 23.44, name: 'Tropic of Cancer', dash: [5, 4] }, { lat: -23.44, name: 'Tropic of Capricorn', dash: [5, 4] },
+            { lat: 66.56, name: 'Arctic Circle', dash: [5, 4] }, { lat: -66.56, name: 'Antarctic Circle', dash: [5, 4] },
+        ].map(s => ({ ...s, line: parallel(s.lat) }));
+        let graticule = null;
+
+        function draw() {
+            if (!projection) return;
+            const start = performance.now(), R = radius();
+            projection.rotate([-view.lon, -view.lat]).scale(R).translate([W / 2, H / 2])
+                .clipExtent(view.k > 1 ? [[-20, -20], [W + 20, H + 20]] : null)
+                .precision(moving ? 1.2 : 0.7);
+            graticule = graticule || d3.geoGraticule().stepMinor([15, 15])();
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+            ctx.lineJoin = 'round';
+
+            const map = (!moving && base.high) || base.low || base.high;
+            fill({ type: 'Sphere' }, '#E9EFEE');
+            if (map) fill(map.land, '#F1EADC');
+            stroke(graticule, 'rgba(107, 95, 84, 0.13)', 0.7);
+            for (const s of SPECIAL) stroke(s.line, 'rgba(107, 95, 84, 0.42)', s.dash ? 0.9 : 1.2, s.dash);
+            if (map) stroke(map.mesh, 'rgba(107, 95, 84, 0.62)', 0.7);
+
+            drawCircleNames();
+
+            const order = slid.filter(s => s !== active);
+            if (active) {
+                order.push(active);
+                const { north, south } = copyOf(active);
+                fill(band(south, north), active.color + '1F');
+                for (const lat of [north, south]) if (Math.abs(lat) < 89.9) stroke(parallel(lat), active.color, 1.4);
+            }
+            for (const s of order) {
+                shape(partOf(s.c, s.all).geo, s.color + '1A', s.color, s === active ? 1.5 : 1.1);
+            }
+            for (const s of order) {
+                const copy = copyOf(s);
+                shape(copy.geo, s.color + (s === active ? '80' : '66'), s.color, s === active ? 2.2 : 1.2);
+                if (tiny(s) && visible(copy.centroid)) {
+                    const [x, y] = projection(copy.centroid);
+                    ctx.beginPath(); ctx.arc(x, y, TINY_RING, 0, 7);
+                    ctx.strokeStyle = s.color; ctx.lineWidth = s === active ? 2 : 1.2; ctx.stroke();
+                }
+            }
+            stroke({ type: 'Sphere' }, 'rgba(74, 93, 71, 0.45)', 1.2);
+            if (active) drawBandLabels();
+
+            stats.frames++; stats.last = performance.now() - start; stats.detail = map === base.high ? 'high' : 'low';
+        }
+
+        // A country only a few pixels wide gets a ring, so that it can be seen and grabbed.
+        const TINY_RING = 9;
+        const tiny = s => partOf(s.c, s.all).size * radius() < 7;
+
+        /** Leftmost (-1) or rightmost (+1) on-screen point of a parallel: 90° from the view's meridian, or at the horizon if nearer. */
+        function edgePoint(lat, side) {
+            const t = -Math.tan(lat * RAD) * Math.tan(view.lat * RAD);
+            if (t > 1) return null;                               // wholly on the far side
+            const limb = t < 0 ? 90 : Math.acos(t) / RAD;
+            for (let h = limb; h > -limb; h -= 1) {
+                const p = projection([wrap(view.lon + side * h), lat]);
+                if (p[0] > 6 && p[0] < W - 6 && p[1] > 12 && p[1] < H - 12) return p;
+            }
+            return null;
+        }
+
+        const labelStyle = () => { ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; };
+
+        /** Names of the equator, tropics and circles: part of the map, so drawn beneath any country shapes. */
+        function drawCircleNames() {
+            const taken = [];
+            const free = b => taken.every(t => b.x > t.x + t.w || b.x + b.w < t.x || b.y > t.y + t.h || b.y + b.h < t.y);
+            labelStyle();
+            ctx.font = '500 10px ' + FONT;
+            for (const s of SPECIAL) {
+                const p = edgePoint(s.lat, -1);
+                if (!p) continue;
+                const b = { x: p[0] + 12, y: p[1] - 15, w: ctx.measureText(s.name).width, h: 12 };
+                if (!free(b)) continue;
+                taken.push(b);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)'; ctx.lineWidth = 3; ctx.strokeText(s.name, b.x, b.y + 6);
+                ctx.fillStyle = '#6B5F54'; ctx.fillText(s.name, b.x, b.y + 6);
+            }
+        }
+
+        /** Latitudes of the active copy's two parallels. */
+        function drawBandLabels() {
+            labelStyle();
+            const { north, south } = copyOf(active);
+            ctx.font = '600 12px ' + FONT;
+            const labels = [north, south].map(lat => {
+                const p = Math.abs(lat) < 89.9 && edgePoint(lat, 1);
+                if (!p) return null;
+                const text = formatLat(lat), w = ctx.measureText(text).width + 12;
+                return { text, w, h: 20, x: clamp(p[0] + 6, 4, W - w - 4), y: p[1] - 10 };
+            });
+            const [up, down] = labels.filter(Boolean).sort((a, b) => a.y - b.y);
+            if (down && Math.abs(up.x - down.x) < up.w && down.y - up.y < 22) {    // a short country: spread the pair
+                const mid = clamp((up.y + down.y) / 2, 13, H - 33);
+                up.y = mid - 11; down.y = mid + 11;
+            }
+            for (const l of labels) if (l) {
+                l.y = clamp(l.y, 2, H - 22);
+                ctx.beginPath(); ctx.roundRect(l.x, l.y, l.w, l.h, 6);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'; ctx.fill();
+                ctx.strokeStyle = active.color; ctx.lineWidth = 1; ctx.stroke();
+                ctx.fillStyle = active.color; ctx.fillText(l.text, l.x + 6, l.y + 10.5);
+            }
+        }
+
+        /* ---------- Formatting ---------- */
+
+        function formatLat(lat) {
+            const v = Math.abs(lat).toFixed(1);
+            return v + '°' + (v === '0.0' ? '' : lat > 0 ? 'N' : 'S');
+        }
+        const formatRange = (south, north) => formatLat(south) + ' to ' + formatLat(north);
+        function formatOffset(offset) {
+            const v = Number(Math.abs(offset).toFixed(1));
+            if (!v) return 'not moved';
+            return v + '°' + (v === 180 ? '' : offset < 0 ? ' west' : ' east');
+        }
+
+        /* ---------- Changing what is on the globe ---------- */
+
+        function say(text) { $('message').textContent = text; }
+
+        /** Put a country on the globe, or make it the active one if it is there. Returns its entry. */
+        function select(c) {
+            say('');
+            let s = slid.find(x => x.c === c);
+            if (!s) {
+                if (slid.length >= MAX_SLID) {
+                    say(`Only ${MAX_SLID} countries fit at once. Remove one to add ${c.name}.`);
+                    return null;
+                }
+                s = { c, offset: 0, flip: false, all: false, color: COLORS.find(k => !slid.some(x => x.color === k)) };
+                slid.push(s);
+            }
+            activate(s);
+            return s;
+        }
+
+        function activate(s) {
+            active = s;
+            changed();
+        }
+
+        /** The set of countries, or a setting of one, changed: refresh everything. */
+        function changed() {
+            renderPanel();
+            updateOver();
+            invalidate();
+            writeHash();
+        }
+
+        function remove(s) {
+            const i = slid.indexOf(s);
+            slid.splice(i, 1);
+            if (active === s) active = slid[Math.min(i, slid.length - 1)] || null;
+            say('');
+            changed();
+        }
+
+        function setOffset(s, offset) {
+            s.offset = round2(wrap(offset));
+            renderOffsets();
+            $('a-over').textContent = '…';        // worked out again when it stops
+            touch();
+        }
+
+        /** Slide with the slider, keys or a button, turning the globe if the copy would go out of sight. */
+        function nudge(offset) {
+            if (!active) return;
+            setOffset(active, offset);
+            const t = viewShowing(active);
+            if (t) { animation = null; view.lon = t.lon; view.lat = t.lat; }
+        }
+
+        function setFlip(on) {
+            if (!active) return;
+            active.flip = on;
+            changed();
+            const t = viewShowing(active);
+            if (t) animateTo(t);
+        }
+
+        /** The nearest view that has a copy comfortably in sight, or null if this one does. */
+        function viewShowing(s) {
+            const [lon, lat] = copyOf(s).centroid;
+            if (angle(toVec([lon, lat]), toVec([view.lon, view.lat])) < 65 * RAD) return null;
+            return {
+                lon: wrap(lon - clamp(wrap(lon - view.lon), -50, 50)),
+                lat: lat - clamp(lat - view.lat, -35, 35),
+                k: view.k,
+            };
+        }
+
+        /** Names of the countries a copy lies over, most-covered first (sampled, so approximate). */
+        function countriesUnder(s) {
+            const { geo, centroid } = copyOf(s);
+            const ring = geo.coordinates.map(p => p[0]).reduce((a, b) => b.length > a.length ? b : a);
+            const all = geo.coordinates.flatMap(p => p[0]);
+            const samples = [centroid];
+            const mid = d3.geoInterpolate;
+            for (let i = 0; i < 12; i++) {
+                samples.push(all[Math.floor(i * all.length / 12)]);
+                const v = ring[Math.floor(i * ring.length / 12)];
+                for (const t of [0.35, 0.7, 0.95]) {
+                    const p = mid(centroid, v)(t);
+                    if (onCopy(s, p)) samples.push(p);
+                }
+            }
+            const hits = new Map();
+            for (const p of samples) {
+                const c = countryAt(p);
+                if (c) hits.set(c, (hits.get(c) || 0) + 1);
+            }
+            return [...hits].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c]) => c.name);
+        }
+
+        function updateOver() {
+            if (!active) return;
+            const still = !active.flip && Math.abs(active.offset) < 0.05;
+            $('a-over').textContent = still ? 'its own place' : countriesUnder(active).join(', ') || 'open sea';
+        }
+
+        /* ---------- Panel ---------- */
+
+        function renderPanel() {
+            $('empty').hidden = slid.length > 0;
+            $('list').hidden = !slid.length;
+            $('active').hidden = !active;
+            if (active) {
+                const copy = copyOf(active), { part } = copy, span = copy.north - copy.south;
+                $('a-swatch').style.background = active.color;
+                $('a-name').textContent = active.c.name;
+                $('a-north').textContent = formatLat(copy.north);
+                $('a-south').textContent = formatLat(copy.south);
+                $('a-span').textContent = `${span.toFixed(1)}° · ${Math.round(span * KM_PER_DEG).toLocaleString('en')} km`;
+                $('mirrored').hidden = !active.flip;
+                $('mirrored').textContent = `Mirrored across the equator, from ${formatRange(part.south, part.north)}.`;
+                $('flip').checked = active.flip;
+                $('all').checked = active.all;
+                $('all-wrap').hidden = !active.c.hasOutlying;
+            }
+
+            const focused = document.activeElement, rows = $('rows');
+            const focusKey = rows.contains(focused) ? focused.dataset.key : null;
+            const focusClass = focusKey && focused.className;
+            rows.textContent = '';
+            for (const s of slid) {
+                const copy = copyOf(s), li = document.createElement('li');
+                li.className = s === active ? 'is-active' : '';
+                const main = document.createElement('button');
+                main.type = 'button'; main.className = 'row-main'; main.dataset.key = s.c.key;
+                main.setAttribute('aria-pressed', s === active);
+                const swatch = document.createElement('span');
+                swatch.className = 'swatch'; swatch.style.background = s.color;
+                const name = document.createElement('span');
+                name.className = 'row-name'; name.textContent = s.c.name;
+                if (s.flip) {
+                    const tag = document.createElement('span');
+                    tag.className = 'flipped'; tag.textContent = 'flipped';
+                    name.append(tag);
+                }
+                const meta = document.createElement('span');
+                meta.className = 'row-meta';
+                const offset = document.createElement('span');
+                s.offsetEl = offset;
+                meta.append(formatRange(copy.south, copy.north) + ' · ', offset);
+                main.append(swatch, name, meta);
+                main.addEventListener('click', () => {
+                    say('');
+                    activate(s);
+                    const t = viewShowing(s);
+                    if (t) animateTo(t);
+                });
+                const del = document.createElement('button');
+                del.type = 'button'; del.className = 'row-remove'; del.dataset.key = s.c.key;
+                del.textContent = '×'; del.setAttribute('aria-label', 'Remove ' + s.c.name);
+                del.addEventListener('click', () => remove(s));
+                li.append(main, del);
+                rows.append(li);
+            }
+            if (focusKey) {
+                const same = [...rows.querySelectorAll('button')].find(b => b.dataset.key === focusKey && b.className === focusClass);
+                (same || rows.querySelector('.is-active .row-main') || $('search')).focus();
+            }
+            renderOffsets();
+        }
+
+        function renderOffsets() {
+            for (const s of slid) s.offsetEl.textContent = formatOffset(s.offset);
+            if (!active) return;
+            const text = formatOffset(active.offset);
+            $('a-offset').textContent = text;
+            $('slider').value = active.offset;
+            $('slider').setAttribute('aria-valuetext', text);
+        }
+
+        /* ---------- URL hash: #c=826:-74:f,250:12:t&a=826 (f = flipped, t = with territories) ---------- */
+
+        function writeHash() {
+            if (!countries.length) return;
+            const hash = slid.length ? '#c=' + slid.map(s => {
+                const flags = (s.flip ? 'f' : '') + (s.all ? 't' : '');
+                return s.c.key + ':' + s.offset + (flags && ':' + flags);
+            }).join(',') + '&a=' + active.c.key : '';
+            if (hash !== location.hash) history.replaceState(null, '', hash || location.pathname + location.search);
+        }
+
+        function readHash() {
+            const params = new URLSearchParams(location.hash.slice(1));
+            slid.length = 0;
+            active = null;
+            for (const item of (params.get('c') || '').split(',')) {
+                const [key, offset, flags = ''] = item.split(':');
+                const c = byKey.get(key);
+                if (!c || slid.length >= MAX_SLID || slid.some(s => s.c === c)) continue;
+                slid.push({
+                    c, offset: round2(wrap(Number(offset) || 0)), color: COLORS[slid.length],
+                    flip: flags.includes('f'), all: flags.includes('t') && (partOf(c, false), c.hasOutlying),
+                });
+            }
+            active = slid.find(s => s.c.key === params.get('a')) || slid[slid.length - 1] || null;
+            if (active) {
+                const t = viewShowing(active);
+                if (t) Object.assign(view, t);
+            }
+            changed();
+        }
+
+        /* ---------- Moving the view ---------- */
+
+        let animation = null;
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        function animateTo(target) {
+            if (calm.matches) { Object.assign(view, target); touch(); return; }
+            const from = { ...view }, dLon = wrap(target.lon - from.lon), start = performance.now();
+            const run = animation = now => {
+                if (animation !== run) return;
+                const t = clamp((now - start) / 650, 0, 1), e = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+                view.lon = wrap(from.lon + dLon * e);
+                view.lat = from.lat + (target.lat - from.lat) * e;
+                view.k = from.k + (target.k - from.k) * e;
+                if (t < 1) requestAnimationFrame(run); else animation = null;
+                touch();
+            };
+            requestAnimationFrame(run);
+        }
+
+        function zoomBy(factor) {
+            animation = null;
+            view.k = clamp(view.k * factor, ZOOM_MIN, ZOOM_MAX);
+            touch();
+        }
+
+        function rotateBy(dLon, dLat) {
+            view.lon = wrap(view.lon + dLon);
+            view.lat = clamp(view.lat + dLat, -90, 90);
+            touch();
+        }
+
+        /* ---------- Pointer ---------- */
+
+        const pointers = new Map();   // id -> [x, y]
+        let drag = null;              // { mode: 'slide' | 'rotate' | 'pinch', ... }
+        let lastTap = { t: -1e9, x: 0, y: 0 };
+
+        const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+
+        /** Longitude/latitude under a canvas point, or null off the disc. */
+        function lonLat([x, y]) {
+            if (!projection || Math.hypot(x - W / 2, y - H / 2) >= radius()) return null;
+            return projection.invert([x, y]);
+        }
+
+        function copyAt(xy) {
+            const p = lonLat(xy);
+            const order = slid.filter(s => s !== active).reverse();
+            if (active) order.unshift(active);
+            return order.find(s => {
+                if (p && onCopy(s, p)) return true;
+                const c = copyOf(s).centroid;
+                if (!tiny(s) || !visible(c)) return false;
+                const q = projection(c);
+                return Math.hypot(q[0] - xy[0], q[1] - xy[1]) <= TINY_RING + 3;
+            }) || null;
+        }
+
+        function pinchState() {
+            const [a, b] = [...pointers.values()];
+            return { d: Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 };
+        }
+
+        function rotateByPixels(dx, dy) {
+            const s = 1 / (radius() * RAD);
+            rotateBy(-dx * s, dy * s);
+        }
+
+        canvas.addEventListener('pointerdown', e => {
+            if (!base.low || (e.pointerType === 'mouse' && e.button !== 0) || pointers.size >= 2) return;
+            canvas.setPointerCapture(e.pointerId);
+            animation = null;
+            const xy = at(e);
+            pointers.set(e.pointerId, xy);
+            if (pointers.size === 2) { drag = { mode: 'pinch', moved: true, last: pinchState() }; return; }
+            const s = copyAt(xy), from = lonLat(xy);
+            drag = s && from
+                ? { mode: 'slide', s, start: xy, lon: from[0], offset: s.offset, moved: false }
+                : { mode: 'rotate', start: xy, last: xy, moved: false };
+        });
+
+        canvas.addEventListener('pointermove', e => {
+            const xy = at(e);
+            if (!pointers.has(e.pointerId)) {
+                canvas.style.cursor = countries.length && copyAt(xy) ? 'ew-resize' : '';
+                return;
+            }
+            pointers.set(e.pointerId, xy);
+            if (!drag) return;
+            if (drag.mode === 'pinch') {
+                const now = pinchState();
+                view.k = clamp(view.k * now.d / drag.last.d, ZOOM_MIN, ZOOM_MAX);
+                rotateByPixels(now.x - drag.last.x, now.y - drag.last.y);
+                drag.last = now;
+                return;
+            }
+            if (!drag.moved) {
+                if (Math.hypot(xy[0] - drag.start[0], xy[1] - drag.start[1]) < CLICK_PX) return;
+                drag.moved = true;
+                say('');
+                if (drag.mode === 'slide' && drag.s !== active) activate(drag.s);
+                canvas.style.cursor = drag.mode === 'slide' ? 'ew-resize' : 'grabbing';
+            }
+            if (drag.mode === 'slide') {
+                const p = lonLat(xy);
+                if (p) setOffset(drag.s, drag.offset + p[0] - drag.lon);
+            } else {
+                rotateByPixels(xy[0] - drag.last[0], xy[1] - drag.last[1]);
+                drag.last = xy;
+            }
+        });
+
+        function pointerEnd(e) {
+            if (!pointers.delete(e.pointerId)) return;
+            const was = drag;
+            drag = null;
+            canvas.style.cursor = '';
+            if (pointers.size === 1) {        // one finger left after a pinch: carry on turning
+                const xy = [...pointers.values()][0];
+                drag = { mode: 'rotate', start: xy, last: xy, moved: true };
+            } else if (was && !was.moved && e.type === 'pointerup') tap(was.start, e.timeStamp);
+        }
+        canvas.addEventListener('pointerup', pointerEnd);
+        canvas.addEventListener('pointercancel', pointerEnd);
+
+        function tap(xy, t) {
+            if (t - lastTap.t < 350 && Math.hypot(xy[0] - lastTap.x, xy[1] - lastTap.y) < 24) {
+                lastTap.t = -1e9;
+                animateTo(HOME);
+                return;
+            }
+            lastTap = { t, x: xy[0], y: xy[1] };
+            if (!countries.length) return;
+            const s = copyAt(xy);
+            if (s) { say(''); activate(s); return; }
+            const p = lonLat(xy), c = p && countryAt(p);
+            if (c) select(c);
+        }
+
+        canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
+            zoomBy(Math.exp(-clamp(dy, -200, 200) * (e.ctrlKey ? 0.01 : 0.0018)));
+        }, { passive: false });
+
+        canvas.addEventListener('keydown', e => {
+            if (e.ctrlKey || e.metaKey || e.altKey || !base.low) return;
+            const step = e.shiftKey ? 10 : 1;
+            const side = { ArrowLeft: -1, ArrowRight: 1 }[e.key], tilt = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+            if (side) active ? nudge(active.offset + side * step) : rotateBy(side * step * 3, 0);
+            else if (tilt) { animation = null; rotateBy(0, tilt * step * 3); }
+            else if (e.key === '+' || e.key === '=') zoomBy(1.25);
+            else if (e.key === '-' || e.key === '_') zoomBy(0.8);
+            else if (e.key.toLowerCase() === 'f' && active && !e.repeat) setFlip(!active.flip);
+            else return;
+            e.preventDefault();
+        });
+
+        /* ---------- Search ---------- */
+
+        const search = $('search'), results = $('results');
+        let matches = [], cursor = -1;
+
+        /** Every typed word must start a word of the name; "S." and "Rep." also match "south" and "republic". */
+        function matchesQuery(c, words) {
+            return words.every(q => c.words.some(w => w.startsWith(q) || (w.endsWith('.') && q.startsWith(w.slice(0, -1)))));
+        }
+
+        function openResults() {
+            const words = fold(search.value).split(/[\s'-]+/).filter(Boolean);
+            matches = countries.filter(c => matchesQuery(c, words));
+            if (words.length) {               // names that begin with the query come first
+                const q = fold(search.value).trim(), first = c => fold(c.name).startsWith(q) ? 0 : 1;
+                matches.sort((a, b) => first(a) - first(b));
+            }
+            cursor = words.length && matches.length ? 0 : -1;
+            results.textContent = '';
+            matches.forEach((c, i) => {
+                const li = document.createElement('li');
+                li.id = 'result-' + i; li.setAttribute('role', 'option'); li.textContent = c.name;
+                li.addEventListener('mousedown', e => e.preventDefault());
+                li.addEventListener('click', () => choose(c));
+                results.append(li);
+            });
+            if (!matches.length) {
+                const li = document.createElement('li');
+                li.className = 'none'; li.textContent = 'No country matches';
+                results.append(li);
+            }
+            results.hidden = false;
+            results.scrollTop = 0;
+            search.setAttribute('aria-expanded', 'true');
+            markCursor();
+        }
+
+        function markCursor() {
+            [...results.children].forEach((li, i) => {
+                if (!matches.length) return;
+                li.setAttribute('aria-selected', i === cursor);
+                if (i === cursor) li.scrollIntoView({ block: 'nearest' });
+            });
+            if (cursor >= 0) search.setAttribute('aria-activedescendant', 'result-' + cursor);
+            else search.removeAttribute('aria-activedescendant');
+        }
+
+        function closeResults() {
+            results.hidden = true;
+            search.setAttribute('aria-expanded', 'false');
+            search.removeAttribute('aria-activedescendant');
+        }
+
+        function choose(c) {
+            closeResults();
+            const s = select(c);
+            if (!s) return;
+            search.value = '';
+            const [lon, lat] = copyOf(s).centroid;
+            animateTo({ lon, lat, k: view.k });
+        }
+
+        search.addEventListener('input', openResults);
+        search.addEventListener('focus', openResults);
+        search.addEventListener('click', () => { if (results.hidden) openResults(); });
+        search.addEventListener('blur', closeResults);
+        search.addEventListener('keydown', e => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (results.hidden) { openResults(); return; }
+                if (!matches.length) return;
+                const n = matches.length;
+                cursor = e.key === 'ArrowDown' ? (cursor + 1) % n : cursor < 0 ? n - 1 : (cursor - 1 + n) % n;
+                markCursor();
+            } else if (e.key === 'Enter') {
+                if (!results.hidden && matches[cursor]) choose(matches[cursor]);
+            } else if (e.key === 'Escape') closeResults();
+        });
+
+        /* ---------- Controls ---------- */
+
+        $('slider').addEventListener('input', e => nudge(Number(e.target.value)));
+        $('reset-pos').addEventListener('click', () => nudge(0));
+        $('flip').addEventListener('change', e => setFlip(e.target.checked));
+        $('all').addEventListener('change', e => { active.all = e.target.checked; changed(); });
+        $('clear').addEventListener('click', () => { slid.length = 0; active = null; say(''); changed(); search.focus(); closeResults(); });
+        $('reset-view').addEventListener('click', () => animateTo(HOME));
+        $('zoom-in').addEventListener('click', () => zoomBy(1.4));
+        $('zoom-out').addEventListener('click', () => zoomBy(1 / 1.4));
+        $('retry').addEventListener('click', () => window.d3 && d3.geoOrthographic && window.topojson ? load() : location.reload());
+        window.addEventListener('hashchange', () => { if (countries.length) readHash(); });
+        new ResizeObserver(resize).observe(canvas.parentElement);
+        if (document.fonts) document.fonts.ready.then(invalidate);
+
+        if (new URLSearchParams(location.search).has('debug')) {
+            window.latitudeGlobe = {
+                view, slid, countries, byKey, base, stats, partOf, copyOf, transform, countriesUnder, draw, radius,
+                get active() { return active; }, get moving() { return moving; }, get projection() { return projection; },
+                get animating() { return !!animation; }, setMoving(on) { moving = on; },
+            };
+        }
+
+        load();
+    })();
+    </script>
+</body>
+</html>
