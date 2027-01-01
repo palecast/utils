@@ -195,11 +195,33 @@
             border: 1px solid rgba(74, 93, 71, 0.08);
             border-radius: 12px;
             padding: 24px;
-            text-decoration: none;
-            color: inherit;
+            position: relative;
             display: flex;
             flex-direction: column;
             transition: box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        /* The title is the card's link, stretched over the whole card, so a tag can be
+           a link of its own on top of it (a link cannot sit inside another link). */
+        .card-link {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .card-link::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 12px;
+        }
+
+        .card-link:focus-visible {
+            outline: none;
+        }
+
+        .card-link:focus-visible::after {
+            outline: 2px solid #4A5D47;
+            outline-offset: 2px;
         }
 
         .utility-card:hover {
@@ -235,6 +257,25 @@
             color: #4A5D47;
             font-size: 0.75rem;
             white-space: nowrap;
+        }
+
+        a.card-tag {
+            position: relative;
+            z-index: 1;
+            text-decoration: none;
+            box-shadow: inset 0 0 0 1px rgba(74, 93, 71, 0.2);
+            transition: background 0.2s, color 0.2s;
+        }
+
+        a.card-tag:hover,
+        a.card-tag:focus-visible {
+            background: #4A5D47;
+            color: #FAF8F5;
+        }
+
+        a.card-tag:focus-visible {
+            outline: 2px solid #4A5D47;
+            outline-offset: 2px;
         }
 
         .utility-card:hover .utility-icon-wrap {
@@ -495,7 +536,8 @@
         ];
 
         // Each entry needs a `category` (a section id above). Optional: `tag`, a short label
-        // shown on the card, and `action`, which replaces the section's card label.
+        // shown on the card; `tagUrl`, which makes that label a link of its own; and `action`,
+        // which replaces the section's card label.
         const utilities = [
             // ---- Everyday tools: time and place ----
             {
@@ -613,7 +655,8 @@
                 icon: "\u{1F9F5}",
                 url: "/common-thread",
                 category: "games",
-                tag: "Daily puzzle"
+                tag: "Daily puzzle",
+                tagUrl: "/common-thread#daily"
             },
             {
                 title: "Stowaway",
@@ -621,7 +664,8 @@
                 icon: "\u{1F6A2}",
                 url: "/stowaway",
                 category: "games",
-                tag: "Daily puzzle"
+                tag: "Daily puzzle",
+                tagUrl: "/stowaway#daily"
             },
             {
                 title: "Missing Link",
@@ -629,7 +673,8 @@
                 icon: "\u{1F517}",
                 url: "/missing-link",
                 category: "games",
-                tag: "Daily puzzle"
+                tag: "Daily puzzle",
+                tagUrl: "/missing-link#daily"
             },
             {
                 title: "Latitude Globe",
@@ -693,15 +738,26 @@
         }
 
         function buildCard(utility, section) {
-            const card = el('a', 'utility-card');
-            card.href = utility.url;
+            const card = el('div', 'utility-card');
 
             const top = el('div', 'card-top');
             top.appendChild(el('div', 'utility-icon-wrap', utility.icon));
-            if (utility.tag) top.appendChild(el('span', 'card-tag', utility.tag));
+            if (utility.tag && utility.tagUrl) {
+                const tag = el('a', 'card-tag', utility.tag);
+                tag.href = utility.tagUrl;
+                tag.setAttribute('aria-label', utility.title + ': ' + utility.tag);
+                top.appendChild(tag);
+            } else if (utility.tag) {
+                top.appendChild(el('span', 'card-tag', utility.tag));
+            }
+
+            const heading = el('h3');
+            const link = el('a', 'card-link', utility.title);
+            link.href = utility.url;
+            heading.appendChild(link);
 
             card.appendChild(top);
-            card.appendChild(el('h3', '', utility.title));
+            card.appendChild(heading);
             card.appendChild(el('p', '', utility.description));
             card.appendChild(el('div', 'card-action', utility.action || section.action));
             return card;
