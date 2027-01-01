@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A collection of standalone, ad-free browser utilities. Each tool is a **single self-contained HTML file** with no build system, no package manager, and no server required. Open any `.html` file directly in a browser to run it.
+A collection of standalone, ad-free browser tools and games, in three groups: everyday utilities, games and curiosities, and data-centre design tools. Each tool is a **single self-contained HTML file** with no build system, no package manager, and no server required. Open any `.html` file directly in a browser to run it.
 
 ## Running / Development
 
@@ -21,11 +21,12 @@ npx serve .
 ### Adding a New Tool
 
 1. Create a new `tool-name.html` file (self-contained: HTML + inline CSS + inline `<script>`)
-2. Register it in `index.html` by adding an entry to the `utilities` array in the `<script>` block
+2. Register it in `index.html` by adding an entry to the `utilities` array in the `<script>` block, with a `category` that is the id of one of the `sections` (`tools`, `games`, `data-centre`)
+3. Add it to the matching section of `README.md`
 
 ### File Structure
 
-- `index.html` — Landing page; dynamically renders tool cards from a `utilities[]` config array. Page title changes based on `window.location.hostname`.
+- `index.html` — Landing page. `renderSections()` draws one headed section per entry in `sections[]` (Everyday tools, Games & curiosities, Data centre) and fills it with the `utilities[]` entries whose `category` is that section's id, in array order; the header nav and the phone-only jump links are built from the same list. A section sets the card label (`action`: "Open tool →", "Play →"); an entry may override it with its own `action` and may carry a short `tag` ("Daily puzzle", "How-to guide"). An entry with a missing or unknown `category` is shown in the first section with a console warning. Tool URLs stay flat (`/stowaway`, not `/games/stowaway`): shared puzzle links and Stowaway's fetch of `common-thread.html` depend on them. Page title changes based on `window.location.hostname`.
 - Each `*.html` — A standalone utility with no external file dependencies (except CDN links)
 - `disclaimer.html` — Shared terms/disclaimer page linked from tool footers
 - `org-chart-guide.html` — Static how-to guide for the Org Chart tool, linked from its header Help button

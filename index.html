@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Utilities Hub</title>
+    <meta name="description" content="Free, ad-free browser tools: time zones, currencies, PDFs, org charts and more, plus word games and design tools for data centres. Everything runs in your browser.">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
 
@@ -11,6 +12,12 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            html {
+                scroll-behavior: smooth;
+            }
         }
 
         body {
@@ -103,11 +110,12 @@
             margin-bottom: 48px;
         }
 
-        .hero-text h2 {
+        .hero-text h1 {
             font-size: 3rem;
             font-weight: 600;
             color: #3A2F28;
             letter-spacing: -0.02em;
+            line-height: 1.15;
             margin-bottom: 16px;
         }
 
@@ -118,6 +126,61 @@
             margin: 0 auto;
             font-weight: 300;
             line-height: 1.6;
+        }
+
+        /* Section jump links (phones only, where the header nav is hidden) */
+        .section-jump {
+            display: none;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 24px;
+        }
+
+        .section-jump a {
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: #E8E5DF;
+            color: #4A5D47;
+            font-size: 0.85rem;
+            text-decoration: none;
+        }
+
+        .section-jump .count {
+            color: #6B5F54;
+            font-weight: 300;
+            margin-left: 4px;
+        }
+
+        /* Sections */
+        .tool-section {
+            margin-top: 56px;
+            scroll-margin-top: 92px;
+        }
+
+        .tool-section:first-child {
+            margin-top: 0;
+        }
+
+        .section-head {
+            margin-bottom: 20px;
+        }
+
+        .section-head h2 {
+            font-size: 1.375rem;
+            font-weight: 600;
+            color: #4A5D47;
+            letter-spacing: -0.01em;
+            line-height: 1.2;
+            margin-bottom: 6px;
+        }
+
+        .section-head p {
+            font-size: 0.95rem;
+            color: #6B5F54;
+            font-weight: 300;
+            line-height: 1.6;
+            max-width: 720px;
         }
 
         /* Utilities Grid */
@@ -153,8 +216,25 @@
             align-items: center;
             justify-content: center;
             font-size: 1.5rem;
-            margin-bottom: 16px;
+            flex-shrink: 0;
             transition: background 0.2s;
+        }
+
+        .card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .card-tag {
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: #E8E5DF;
+            color: #4A5D47;
+            font-size: 0.75rem;
+            white-space: nowrap;
         }
 
         .utility-card:hover .utility-icon-wrap {
@@ -206,7 +286,7 @@
             text-align: center;
         }
 
-        .info-inner h3 {
+        .info-inner h2 {
             font-size: 1.5rem;
             font-weight: 500;
             color: #3A2F28;
@@ -287,8 +367,21 @@
         }
 
         @media (max-width: 768px) {
-            .hero-text h2 {
+            .hero {
+                padding: 40px 24px;
+            }
+
+            .hero-text h1 {
                 font-size: 2rem;
+            }
+
+            .section-jump {
+                display: flex;
+            }
+
+            .tool-section {
+                margin-top: 40px;
+                scroll-margin-top: 84px;
             }
 
             .utilities-grid {
@@ -319,33 +412,34 @@
                 <div class="header-logo">UH</div>
                 <div>
                     <div class="header-title" id="page-title">Utilities Hub</div>
-                    <div class="header-subtitle">Your everyday tools</div>
+                    <div class="header-subtitle">Ad-free tools and games</div>
                 </div>
             </div>
-            <nav class="header-nav">
-                <a href="#tools">Tools</a>
+            <nav class="header-nav" id="header-nav" aria-label="Sections">
                 <a href="/disclaimer.html">Terms</a>
             </nav>
         </div>
     </header>
 
     <!-- Hero -->
-    <section class="hero" id="tools">
+    <main class="hero">
         <div class="hero-inner">
             <div class="hero-text">
-                <h2>Essential Utilities</h2>
-                <p>A collection of thoughtfully designed tools to simplify your daily tasks</p>
+                <h1>Utilities, games and data-centre tools</h1>
+                <p>Everyday utilities, word games and design tools for data centres. Free, with no ads and no trackers.</p>
+                <nav class="section-jump" id="section-jump" aria-label="Jump to a section"></nav>
             </div>
 
-            <div class="utilities-grid" id="utilities-container">
+            <!-- One section per entry in sections[], filled by renderSections() -->
+            <div id="utilities-container">
             </div>
 
             <!-- Info Section -->
             <div class="info-section">
                 <div class="info-inner">
-                    <h3>Built for Simplicity</h3>
+                    <h2>Built for Simplicity</h2>
                     <p>
-                        All tools run entirely in your browser. No ads, no trackers, no complexity
+                        Everything here runs entirely in your browser. No ads, no trackers, no complexity
                         &mdash; just the features you need, presented in a clean and intuitive interface.
                     </p>
                     <div class="info-badges">
@@ -357,13 +451,13 @@
                 </div>
             </div>
         </div>
-    </section>
+    </main>
 
     <!-- Footer -->
     <footer class="site-footer">
         <div class="footer-inner">
             <p>
-                I built these utilities for my own learning and experimentation. And because I was tired of ads and trackers for simple apps.
+                I built these tools and games for my own learning and experimentation. And because I was tired of ads and trackers for simple apps.
                 All run entirely in your browser, though a few use APIs to fetch data.
             </p>
             <div class="footer-links">
@@ -373,138 +467,201 @@
     </footer>
 
     <script>
+        // The page is drawn from these two lists. A section shows the utilities[] entries whose
+        // `category` is its id, in the order they are listed; `nav` is its short name in the
+        // header and `action` the label at the foot of each of its cards.
+        const sections = [
+            {
+                id: "tools",
+                title: "Everyday tools",
+                nav: "Tools",
+                intro: "Time and place, money, and documents and data.",
+                action: "Open tool \u2192"
+            },
+            {
+                id: "games",
+                title: "Games & curiosities",
+                nav: "Games",
+                intro: "Three word games, each with a daily puzzle and a link for sharing a board, and a globe for comparing how far north countries really are.",
+                action: "Play \u2192"
+            },
+            {
+                id: "data-centre",
+                title: "Data centre",
+                nav: "Data centre",
+                intro: "Design and record-keeping tools for data-centre rooms, power and cabling. They work on files kept on your own machine and are best on a desktop screen.",
+                action: "Open tool \u2192"
+            }
+        ];
+
+        // Each entry needs a `category` (a section id above). Optional: `tag`, a short label
+        // shown on the card, and `action`, which replaces the section's card label.
         const utilities = [
+            // ---- Everyday tools: time and place ----
             {
                 title: "Timezone Compare",
                 description: "Compare times across different timezones easily. Perfect for scheduling international meetings and calls.",
                 icon: "\u{1F30D}",
-                url: "/timezone-compare"
+                url: "/timezone-compare",
+                category: "tools"
             },
             {
                 title: "Days Between",
                 description: "Find the numbers of days between two dates. Shows total days, working days, and shows public holidays.",
                 icon: "\u{1F4C5}",
-                url: "/days-between"
-            },
-            {
-                title: "QR Code Generator",
-                description: "Generate QR codes for emails, wifi networks, vCards and web links.",
-                icon: "\u{1F532}",
-                url: "/qr-generator"
-            },
-            {
-                title: "Currency Converter",
-                description: "Convert from one currency to another. The amount box accepts sums like 250*4 or 200+10%. Also shows a chart of historical values. Uses the ECB rates.",
-                icon: "\u{1F4B1}",
-                url: "/currency-converter"
-            },
-            {
-                title: "Currency Value",
-                description: "Compare the relative values of currencies over time as compared to a base currency. Uses the ECB rates.",
-                icon: "\u{1F4B8}",
-                url: "/ccy-tracker"
-            },
-            {
-                title: "Cost Splitter",
-                description: "Easily split costs between different sets of people. Handles non-shared costs and tips.",
-                icon: "\u{1F4B0}",
-                url: "/cost-splitter"
-            },
-            {
-                title: "Org Chart",
-                description: "Design and model org structures. Import/export Excel/CSV, filter, color-code, and visualize hierarchies.",
-                icon: "\u{1F3E2}",
-                url: "/org-chart"
-            },
-            {
-                title: "DC Room Viewer",
-                description: "Design data-centre room layouts: racks, power, cooling, sensors, cages and containment on a to-scale grid. Colour by customer, power or usage type; live capacity summary; 3D view; export PNG/PDF.",
-                icon: "\u{1F5C4}\uFE0F",
-                url: "/dc-room-viewer"
-            },
-            {
-                title: "DC Single-Line Designer",
-                description: "Design data-centre single-line diagrams from grid to rack: 2N, catcher or distributed redundancy, with a power-balance solver, failure scenarios, Sankey power flow and PUE.",
-                icon: "⚡",
-                url: "/dc-single-line"
-            },
-            {
-                title: "DC Cross-Connects",
-                description: "Register of data-centre cross-connects with hop-by-hop trace, patch-panel port maps and an overlay on a DC Room Viewer floor plan. CSV import and export.",
-                icon: "\u{1F500}",
-                url: "/dc-cross-connect"
+                url: "/days-between",
+                category: "tools"
             },
             {
                 title: "Daylight Hours",
                 description: "Visualize sunrise and sunset for every day of the year for any city. Ribbon chart with hover details.",
                 icon: "\u2600\uFE0F",
-                url: "/daylight-hours"
+                url: "/daylight-hours",
+                category: "tools"
             },
             {
                 title: "Coastal Conditions",
                 description: "Marine conditions for watersports. Wave height, swell, sea temperature, and currents at coastal locations worldwide.",
                 icon: "\u{1F30A}",
-                url: "/coastal-conditions"
-            }
-            ,{
-                title: "Field Mapper",
-                description: "Map and transform CSV/Excel fields with template expressions. Drag source fields into output expressions.",
-                icon: "\u{1F504}",
-                url: "/field-mapper"
-            }
-            ,{
-                title: "Text Diff",
-                description: "Compare two text files or snippets side by side. Highlights added, removed and changed lines.",
-                icon: "\u{1F4DD}",
-                url: "/text-diff"
-            }
-            ,{
-                title: "Markdown Editor",
-                description: "Write Markdown with a live side-by-side preview. Open and save .md files locally, export to PDF with selectable text.",
-                icon: "\u{1F4C4}",
-                url: "/markdown-editor"
-            }
-            ,{
-                title: "JSON Formatter",
-                description: "Format, minify and validate JSON. Explore documents in a collapsible tree with search and path copying.",
-                icon: "\u{1F9F0}",
-                url: "/json-formatter"
-            }
-            ,{
+                url: "/coastal-conditions",
+                category: "tools"
+            },
+            // ---- Everyday tools: money ----
+            {
+                title: "Currency Converter",
+                description: "Convert from one currency to another. The amount box accepts sums like 250*4 or 200+10%. Also shows a chart of historical values. Uses the ECB rates.",
+                icon: "\u{1F4B1}",
+                url: "/currency-converter",
+                category: "tools"
+            },
+            {
+                title: "Currency Value",
+                description: "Compare the relative values of currencies over time as compared to a base currency. Uses the ECB rates.",
+                icon: "\u{1F4B8}",
+                url: "/ccy-tracker",
+                category: "tools"
+            },
+            {
                 title: "Loan Calculator",
                 description: "Amortization schedules with monthly payment, total interest, and the effect of extra payments. Export the schedule to CSV.",
                 icon: "\u{1F3E6}",
-                url: "/loan-calculator"
-            }
-            ,{
+                url: "/loan-calculator",
+                category: "tools"
+            },
+            {
+                title: "Cost Splitter",
+                description: "Easily split costs between different sets of people. Handles non-shared costs and tips.",
+                icon: "\u{1F4B0}",
+                url: "/cost-splitter",
+                category: "tools"
+            },
+            // ---- Everyday tools: documents and data ----
+            {
                 title: "PDF Toolbox",
                 description: "Merge, split, reorder, rotate, redact and extract PDF pages. Everything runs locally — files never leave your browser.",
-                icon: "\u{1F5C2}️",
-                url: "/pdf-toolbox"
-            }
-            ,{
+                icon: "\u{1F5C2}\uFE0F",
+                url: "/pdf-toolbox",
+                category: "tools"
+            },
+            {
+                title: "Markdown Editor",
+                description: "Write Markdown with a live side-by-side preview. Open and save .md files locally, export to PDF with selectable text.",
+                icon: "\u{1F4C4}",
+                url: "/markdown-editor",
+                category: "tools"
+            },
+            {
+                title: "Text Diff",
+                description: "Compare two text files or snippets side by side. Highlights added, removed and changed lines.",
+                icon: "\u{1F4DD}",
+                url: "/text-diff",
+                category: "tools"
+            },
+            {
+                title: "JSON Formatter",
+                description: "Format, minify and validate JSON. Explore documents in a collapsible tree with search and path copying.",
+                icon: "\u{1F9F0}",
+                url: "/json-formatter",
+                category: "tools"
+            },
+            {
+                title: "Field Mapper",
+                description: "Map and transform CSV/Excel fields with template expressions. Drag source fields into output expressions.",
+                icon: "\u{1F504}",
+                url: "/field-mapper",
+                category: "tools"
+            },
+            {
+                title: "QR Code Generator",
+                description: "Generate QR codes for emails, wifi networks, vCards and web links.",
+                icon: "\u{1F532}",
+                url: "/qr-generator",
+                category: "tools"
+            },
+            {
+                title: "Org Chart",
+                description: "Design and model org structures. Import/export Excel/CSV, filter, color-code, and visualize hierarchies.",
+                icon: "\u{1F3E2}",
+                url: "/org-chart",
+                category: "tools",
+                tag: "How-to guide"
+            },
+            // ---- Games & curiosities ----
+            {
                 title: "Common Thread",
                 description: "A word-grouping game: link scattered words and phrases that belong together, and work out the hidden categories as you go.",
                 icon: "\u{1F9F5}",
-                url: "/common-thread"
-            }
-            ,{
+                url: "/common-thread",
+                category: "games",
+                tag: "Daily puzzle"
+            },
+            {
                 title: "Stowaway",
                 description: "A quick word game: twelve words, nine from one hidden category and three stowaways from another that is easy to confuse with it. Find the three, against the clock.",
                 icon: "\u{1F6A2}",
-                url: "/stowaway"
-            }
-            ,{
+                url: "/stowaway",
+                category: "games",
+                tag: "Daily puzzle"
+            },
+            {
                 title: "Missing Link",
                 description: "A word-chain game: each gap takes one word that finishes a compound with the word above and starts another with the word below. Fire, ?, out.",
                 icon: "\u{1F517}",
-                url: "/missing-link"
-            }
-            ,{
+                url: "/missing-link",
+                category: "games",
+                tag: "Daily puzzle"
+            },
+            {
                 title: "Latitude Globe",
                 description: "Slide a country around a globe along its own latitudes, or flip it to the other hemisphere, to see how far north or south it really is.",
                 icon: "\u{1F310}",
-                url: "/latitude-globe"
+                url: "/latitude-globe",
+                category: "games",
+                action: "Explore \u2192"
+            },
+            // ---- Data centre ----
+            {
+                title: "DC Room Viewer",
+                description: "Design data-centre room layouts: racks, power, cooling, sensors, cages and containment on a to-scale grid. Colour by customer, power or usage type; live capacity summary; 3D view; export PNG/PDF.",
+                icon: "\u{1F5C4}\uFE0F",
+                url: "/dc-room-viewer",
+                category: "data-centre",
+                tag: "How-to guide"
+            },
+            {
+                title: "DC Single-Line Designer",
+                description: "Design data-centre single-line diagrams from grid to rack: 2N, catcher or distributed redundancy, with a power-balance solver, failure scenarios, Sankey power flow and PUE.",
+                icon: "⚡",
+                url: "/dc-single-line",
+                category: "data-centre",
+                tag: "How-to guide"
+            },
+            {
+                title: "DC Cross-Connects",
+                description: "Register of data-centre cross-connects with hop-by-hop trace, patch-panel port maps and an overlay on a DC Room Viewer floor plan. CSV import and export.",
+                icon: "\u{1F500}",
+                url: "/dc-cross-connect",
+                category: "data-centre"
             }
             /* OBSOLETE — dc-inventory is no longer maintained; kept out of the hub deliberately.
             ,{
@@ -528,39 +685,82 @@
             }
         }
 
-        function renderUtilities() {
+        function el(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        }
+
+        function buildCard(utility, section) {
+            const card = el('a', 'utility-card');
+            card.href = utility.url;
+
+            const top = el('div', 'card-top');
+            top.appendChild(el('div', 'utility-icon-wrap', utility.icon));
+            if (utility.tag) top.appendChild(el('span', 'card-tag', utility.tag));
+
+            card.appendChild(top);
+            card.appendChild(el('h3', '', utility.title));
+            card.appendChild(el('p', '', utility.description));
+            card.appendChild(el('div', 'card-action', utility.action || section.action));
+            return card;
+        }
+
+        function renderSections() {
             const container = document.getElementById('utilities-container');
+            const headerNav = document.getElementById('header-nav');
+            const jump = document.getElementById('section-jump');
+            const known = new Set(sections.map(s => s.id));
 
-            utilities.forEach(utility => {
-                const card = document.createElement('a');
-                card.className = 'utility-card';
-                card.href = utility.url;
-
-                const iconWrap = document.createElement('div');
-                iconWrap.className = 'utility-icon-wrap';
-                iconWrap.textContent = utility.icon;
-
-                const title = document.createElement('h3');
-                title.textContent = utility.title;
-
-                const desc = document.createElement('p');
-                desc.textContent = utility.description;
-
-                const action = document.createElement('div');
-                action.className = 'card-action';
-                action.textContent = 'Open Tool \u2192';
-
-                card.appendChild(iconWrap);
-                card.appendChild(title);
-                card.appendChild(desc);
-                card.appendChild(action);
-                container.appendChild(card);
+            // An entry with no section still gets a card: it goes in the first one.
+            const sectionIdOf = utility => known.has(utility.category) ? utility.category : sections[0].id;
+            utilities.filter(u => !known.has(u.category)).forEach(u => {
+                console.warn('index: "' + u.title + '" has no known category; shown under ' + sections[0].title);
             });
+
+            sections.forEach(section => {
+                const items = utilities.filter(u => sectionIdOf(u) === section.id);
+                if (!items.length) return;
+
+                const wrap = el('section', 'tool-section');
+                wrap.id = section.id;
+                wrap.setAttribute('aria-labelledby', section.id + '-title');
+
+                const head = el('div', 'section-head');
+                const heading = el('h2', '', section.title);
+                heading.id = section.id + '-title';
+                head.appendChild(heading);
+                head.appendChild(el('p', '', section.intro));
+
+                const grid = el('div', 'utilities-grid');
+                items.forEach(utility => grid.appendChild(buildCard(utility, section)));
+
+                wrap.appendChild(head);
+                wrap.appendChild(grid);
+                container.appendChild(wrap);
+
+                const navLink = el('a', '', section.nav);
+                navLink.href = '#' + section.id;
+                headerNav.insertBefore(navLink, headerNav.lastElementChild);
+
+                const jumpLink = el('a', '', section.nav);
+                jumpLink.href = '#' + section.id;
+                jumpLink.appendChild(el('span', 'count', String(items.length)));
+                jumpLink.setAttribute('aria-label', section.title + ' (' + items.length + ')');
+                jump.appendChild(jumpLink);
+            });
+
+            // The sections did not exist when the browser first looked for the link's target.
+            if (location.hash.length > 1) {
+                const target = document.getElementById(location.hash.slice(1));
+                if (target) target.scrollIntoView();
+            }
         }
 
         document.addEventListener('DOMContentLoaded', function() {
             setPageTitle();
-            renderUtilities();
+            renderSections();
         });
     </script>
 </body>

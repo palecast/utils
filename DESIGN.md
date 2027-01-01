@@ -94,6 +94,7 @@ Heading line-height: `1.1–1.2`. Body: `1.5–1.7`. Compact UI rows: `1–1.2`.
 ### Grid
 
 - Card hub grids: `repeat(4, 1fr)` → `repeat(3, 1fr)` at ~1024px → `repeat(2, 1fr)` at 768px → `1fr` at 480px.
+- Hub sections: the landing page has one card grid per group, each under a left-aligned Section h2 (`1.375rem`, 600, `--accent`) with a one-line muted intro (`0.95rem`, 300) and `20px` below the heading block. Sections sit `56px` apart (`40px` on mobile) and carry a `scroll-margin-top` a little over the sticky header's height, so a jump link does not hide the heading. A card may carry one tag pill (see Badges / pills) in its top-right corner.
 - Two-panel layouts: `1fr 1fr` → `1fr` at 768px.
 - Metric rows: `repeat(3–4, 1fr)` → `1fr` at 768px.
 - Default gap: `14–20px`.
